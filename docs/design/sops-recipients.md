@@ -12,7 +12,6 @@ each rule lists names.
 | `recovery` | Bitwarden item `homelab sops recovery` only, never on a device | all |
 | `homelab` | The home cluster's `sops-age` Secret; Bitwarden item `homelab sops cluster` | `kubernetes/` except skylab |
 | `skylab` | Skylab's `sops-age` Secret; Bitwarden item `skylab sops cluster` | skylab only |
-| `legacy` | The shared key the per-holder keys replace; on the Mac, the Pi and the home cluster's Secret | all |
 
 A cluster key decrypts only its own tree, so a compromised cluster reads
 none of the Ansible, OpenTofu or scripts secrets. The recovery key exists so
