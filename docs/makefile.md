@@ -129,9 +129,10 @@ install directly from the registry against the committed lock files.
 
 Installs Flux CD from the committed manifests and hands the cluster over
 to it. `CLUSTER` (default `homelab`, or `skylab`) picks the tree
-`clusters/$(CLUSTER)`, the kube context of the same name and the age key
-(`$SOPS_AGE_KEY_FILE` or `$SKYLAB_AGE_KEY_FILE`). Default target `apply` =
-`build` (kubectl, the context, a non-empty key file, `FLUX_VERSION`) →
+`clusters/$(CLUSTER)`, the kube context of the same name and the cluster's
+age key (Bitwarden item `<cluster> sops cluster`; `secret` refuses to run
+while Bitwarden is locked). Default target `apply` =
+`build` (kubectl, the context, `FLUX_VERSION`) →
 `lint` (over every `clusters/*` tree whatever `CLUSTER` is:
 `gotk-components.yaml` headers match `versions.env`, each root and every
 `*/app` builds, Flux paths stay in their own tree, no manifest at
