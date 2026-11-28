@@ -25,6 +25,7 @@
         '/^versions\\.env$/',
         '/^install\\.sh$/',
         '/^ansible/roles/00-pxe/defaults/main\\.yaml$/',
+        '/^ansible/playbooks/operator\\.yaml$/',
         '/^\\.github/workflows/.+\\.ya?ml$/',
       ],
       matchStrings: [
