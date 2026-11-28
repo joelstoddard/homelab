@@ -182,7 +182,7 @@ from the host at the other end of the cable), and installs Tailscale with
 the homelab subnet routes accepted. A routing rule keeps the LAN local at
 home and sends it through the subnet router away. Reboot after the first
 apply to swap the gadget, and log in to Tailscale once with
-`sudo tailscale up`. Design: `docs/specs/2026-11-28-operator-playbook-design.md`.
+`sudo tailscale up`. Design: `docs/design/operator.md`.
 
 ## Step 5 — First apply
 
