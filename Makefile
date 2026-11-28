@@ -1,6 +1,6 @@
 .POSIX:
 .PHONY: default help homelab install bootstrap-secrets ansible opentofu dns talos kubernetes kubeconfig \
-        build dev lint lint-sops check clean check-env annotate
+        build dev lint lint-sops sops-updatekeys sops-rotate check clean check-env annotate
 .NOTPARALLEL:
 
 LIMIT ?=
@@ -55,7 +55,10 @@ help:
 	@echo "  build             - Set up dev environments in subdirs."
 	@echo "  dev               - Install / refresh dependencies."
 	@echo "  lint              - Lint everything."
-	@echo "  lint-sops         - Every file a .sops.yaml rule covers is SOPS-encrypted. Offline, no key."
+	@echo "  lint-sops         - Every file a .sops.yaml rule covers is SOPS-encrypted, to exactly its"
+	@echo "                      rule's recipients. Offline, no key."
+	@echo "  sops-updatekeys   - Re-encrypt every SOPS file to its rule's recipients."
+	@echo "  sops-rotate       - Give every SOPS file a new data key (after retiring a recipient)."
 	@echo "  kubeconfig        - Merge the cluster context into ~/.kube/config (OPERATOR_SSH=user@host)."
 	@echo "  annotate          - Mark a manual change on every dashboard: MSG=\"what changed\" [SOURCE=manual]."
 	@echo "  check             - Dry-run everything."
@@ -157,11 +160,13 @@ lint: lint-sops
 	$(MAKE) -C opentofu fmt
 
 # Files come from .sops.yaml's path_regex rules, untracked ones included.
+SOPS_FILES = git ls-files --cached --others --exclude-standard \
+	| grep -E "$$(sed -n 's/^ *- path_regex: //p' .sops.yaml | paste -sd'|' -)"
+
 # The ENC[ must sit outside the metadata, whose own `mac: ENC[` would pass a
 # file of plaintext values.
 lint-sops:
-	@files=$$(git ls-files --cached --others --exclude-standard \
-		| grep -E "$$(sed -n 's/^ *- path_regex: //p' .sops.yaml | paste -sd'|' -)"); \
+	@files=$$($(SOPS_FILES)); \
 	[ -n "$$files" ] || { echo "no file matches a .sops.yaml path_regex." >&2; exit 1; }; \
 	plaintext=; for f in $$files; do \
 		grep -Eq '^sops:$$|^sops_mac=' $$f \
@@ -173,6 +178,18 @@ lint-sops:
 		echo "run 'sops encrypt -i <file>' on each before committing; this repo is public and its history cannot be revoked." >&2; \
 		exit 1; }; \
 	echo ">> $$(echo $$files | wc -w | tr -d ' ') files under a .sops.yaml rule are encrypted"
+	@scripts/sops-recipients
+
+# Re-encrypt every file to its rule's recipients; adding a key needs only this.
+# Retiring one also needs sops-rotate: docs/design/sops-recipients.md.
+sops-updatekeys:
+	@for f in $$($(SOPS_FILES)); do sops updatekeys -y "$$f" || exit 1; done
+	@scripts/sops-recipients
+
+# A new data key for every file, so a retired key cannot read later values.
+sops-rotate:
+	@for f in $$($(SOPS_FILES)); do sops rotate -i "$$f" || exit 1; done
+	@echo ">> rotated every file under a .sops.yaml rule"
 
 # A Grafana annotation for a change no tool records (talosctl, kubectl, a UI);
 # docs/design/observability.md, "Change annotations".
