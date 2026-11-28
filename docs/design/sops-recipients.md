@@ -11,7 +11,7 @@ each rule lists names.
 | `operator` | The operator Pi, `~/.config/sops/age/keys.txt` | all |
 | `recovery` | Bitwarden item `homelab sops recovery` only, never on a device | all |
 | `homelab` | The home cluster's `sops-age` Secret; Bitwarden item `homelab sops cluster` | `kubernetes/` except skylab |
-| `skylab` | Skylab's `sops-age` Secret | skylab only |
+| `skylab` | Skylab's `sops-age` Secret; Bitwarden item `skylab sops cluster` | skylab only |
 | `legacy` | The shared key the per-holder keys replace; on the Mac, the Pi and the home cluster's Secret | all |
 
 A cluster key decrypts only its own tree, so a compromised cluster reads
@@ -70,6 +70,30 @@ its device or Bitwarden; only `age1…` public keys go into `.sops.yaml`.
 4. Delete the private key wherever it still exists.
 5. If the device was lost rather than retired, change the secret values
    (see Limits).
+
+### Switch a cluster's key
+
+`make -C kubernetes secret CLUSTER=<cluster>` replaces the cluster's
+`sops-age` Secret with its Bitwarden item, read on stdin. It refuses while
+Bitwarden is locked and when the read holds no key, so the Secret is never
+emptied. While files may still be encrypted only to the outgoing key, keep
+both keys in the Secret:
+
+```bash
+export BW_SESSION=$(bw unlock --raw)
+make -C kubernetes secret AGE_KEY_EXTRA_FILE=<outgoing key file>
+flux reconcile kustomization flux-system --with-source
+flux get kustomizations          # every one Ready
+```
+
+Rollback: the target always reads Bitwarden, so put the outgoing key back
+directly:
+
+```bash
+kubectl --context <cluster> -n flux-system create secret generic sops-age \
+  --from-file=age.agekey=<outgoing key file> --dry-run=client -o yaml \
+  | kubectl --context <cluster> apply --server-side --force-conflicts -f -
+```
 
 ### Use the recovery key
 

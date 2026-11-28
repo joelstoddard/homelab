@@ -88,11 +88,11 @@ never reach a public cluster.
 
 ### Decryption: the skylab key
 
-A second age key, the skylab key, sits at `~/.config/sops/age/skylab.txt` beside the
-operator key and is backed up the same way. One `.sops.yaml` rule, placed
+The skylab key lives in Bitwarden (item `skylab sops cluster`), like the home
+cluster's (`docs/design/sops-recipients.md`). One `.sops.yaml` rule, placed
 before the general `kubernetes/` rule, encrypts
-`kubernetes/clusters/skylab/.*\.sops\.ya?ml` to both the operator key and the
-skylab key; every other file stays on the operator key alone. Skylab's
+`kubernetes/clusters/skylab/.*\.sops\.ya?ml` to the device keys and the
+skylab key; no other rule lists the skylab key. Skylab's
 `sops-age` Secret holds only the skylab key, so a compromised skylab decrypts
 skylab's own secrets and nothing else.
 
@@ -105,9 +105,8 @@ own PKI or the Cloudflare API token.
 
 `make -C kubernetes CLUSTER=homelab|skylab`, default `homelab`, as
 `make -C ansible apply-talos CLUSTER=skylab`. `CLUSTER` sets the kube
-context, the tree (`clusters/$(CLUSTER)`) and the key file the `secret`
-target loads (`SOPS_AGE_KEY_FILE` for `homelab`, `SKYLAB_AGE_KEY_FILE` for
-`skylab`). `apply`, `check` and `status` act on one cluster.
+context, the tree (`clusters/$(CLUSTER)`) and the Bitwarden item the `secret`
+target loads (`homelab sops cluster` or `skylab sops cluster`). `apply`, `check` and `status` act on one cluster.
 
 `lint` stays offline and checks both trees whatever `CLUSTER` is, so a
 home-only change cannot break skylab unseen:

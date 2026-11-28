@@ -248,7 +248,9 @@ and `kubernetes/` itself holds no `kustomization.yaml` and no manifest
 by default, which picks the tree, kube context and age key) installs the
 tree's committed `flux-system/gotk-components.yaml`
 (`flux install --export`, pinned by `FLUX_VERSION` in `versions.env`), lands
-the operator's Age key as the `sops-age` Secret, and applies `gotk-sync.yaml`
+the cluster's own age key (Bitwarden item `<cluster> sops cluster`, read by
+`bw` on stdin, never a file; refused unless Bitwarden is unlocked and the
+read holds a key) as the `sops-age` Secret, and applies `gotk-sync.yaml`
 — a `GitRepository` for this public repo's `main` plus a `Kustomization`
 reconciling `./kubernetes/clusters/homelab` with `prune: true` and SOPS
 decryption. The path includes `flux-system/`, so Flux manages itself after

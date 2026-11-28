@@ -101,7 +101,7 @@ Flux CD, one tree per cluster under `kubernetes/clusters/`; the home
 cluster's is `kubernetes/clusters/homelab/`. `make -C kubernetes` installs
 the tree's committed `flux-system/gotk-components.yaml` (the output of
 `flux install --export`, pinned by `FLUX_VERSION` in `versions.env`), lands
-the operator's Age key as the `sops-age` Secret, and applies a
+the cluster's own age key (from Bitwarden) as the `sops-age` Secret, and applies a
 `GitRepository` + `Kustomization` that reconcile
 `./kubernetes/clusters/homelab` from this repo's `main`. The path includes
 `flux-system/`, so Flux manages its own controllers from then on;
@@ -156,7 +156,7 @@ Eight encrypted artifacts, three different lifecycles:
 | `opentofu/secrets.sops.yaml` | Age (via SOPS) | Committed. Encrypted at rest. | State encryption passphrase, Proxmox endpoint URL, LAN gateway. |
 | `opentofu/resources/<dir>/secrets.env` | Age (via SOPS) | Committed. Encrypted at rest. | Resource-scoped `TF_VAR_*` (e.g. the Pi-hole pair's client set). |
 | `kubernetes/**/*.sops.yaml` | Age (via SOPS), `data`/`stringData` only | Committed. Encrypted at rest. | Kubernetes Secrets, decrypted in-cluster by kustomize-controller. |
-| Secret `flux-system/sops-age` | n/a (it *is* the Age private key) | In-cluster only. Never in git. | Created by `make -C kubernetes` from `$SOPS_AGE_KEY_FILE`; what lets Flux decrypt the row above. |
+| Secret `flux-system/sops-age` | n/a (it *is* the Age private key) | In-cluster only. Never in git. | The cluster's own key, created by `make -C kubernetes` from Bitwarden item `<cluster> sops cluster`; what lets Flux decrypt the row above. |
 
 The repo-root `.sops.yaml` names one Age key per holder (each device, an
 offline recovery key, each cluster) and lists, per path, which of them can
@@ -246,7 +246,7 @@ deadlocks). Anything once-bootstrapped *could* migrate inward later.
 | **github.com/getsops/sops**, **github.com/opentofu/opentofu** | `install.sh` pulls SOPS and OpenTofu binaries that aren't in Debian apt. | Upstream releases; pinned by version in `install.sh`, each download checked against its release's SHA-256 checksum file. |
 | **Quad9 (`9.9.9.9`)** | Default DNS server during install (`ansible/inventory/group_vars/all.yaml` lists it first in `public_dns_servers`). The DNS chain takes over post-install for in-lab clients. | DNS resolution must work before anything else (including before the DNS chain exists). |
 | **`pool.ntp.org`-style NTP** | Time sync during install (`ntp_server: "192.168.1.1"` in `00-pxe/defaults`, which delegates to the LAN gateway → upstream NTP). | Time has to work before TLS, which has to work before package installs. |
-| **operator's Age key** | All SOPS-encrypted material in the repo. | Operator-private by design; can be generated fresh per workstation, or copied between operator machines (no central key escrow). |
+| **Age keys** | All SOPS-encrypted material in the repo. | One per device and per cluster, plus an offline recovery key; the recovery and cluster keys live in Bitwarden (`docs/design/sops-recipients.md`). |
 
 The corollary: a password manager that holds the secrets for
 bootstrapping this lab *can't be self-hosted on this lab*. Vault, a
