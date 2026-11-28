@@ -1,0 +1,28 @@
+#!/bin/sh
+# ECM-only USB Ethernet gadget. Replaces g_ether, whose RNDIS+ECM pair an iPad
+# enumerates but passes no traffic through. Fixed MACs keep the host's view stable.
+set -eu
+G=/sys/kernel/config/usb_gadget/operator
+modprobe libcomposite
+if [ -s "$G/UDC" ]; then exit 0; fi
+mkdir -p "$G" && cd "$G"
+echo 0x1d6b > idVendor
+echo 0x0104 > idProduct
+echo 0x0100 > bcdDevice
+echo 0x0200 > bcdUSB
+mkdir -p strings/0x409 configs/c.1/strings/0x409 functions/ecm.usb0
+echo operator > strings/0x409/serialnumber
+echo "Raspberry Pi" > strings/0x409/manufacturer
+echo "operator USB Ethernet" > strings/0x409/product
+echo ECM > configs/c.1/strings/0x409/configuration
+echo 250 > configs/c.1/MaxPower
+echo 02:00:00:00:00:01 > functions/ecm.usb0/dev_addr
+echo 02:00:00:00:00:02 > functions/ecm.usb0/host_addr
+[ -e configs/c.1/ecm.usb0 ] || ln -s functions/ecm.usb0 configs/c.1/
+for _ in $(seq 1 20); do
+  UDC=$(ls /sys/class/udc 2>/dev/null | head -1)
+  [ -n "$UDC" ] && break
+  sleep 0.5
+done
+[ -n "$UDC" ] || { echo "no USB device controller found" >&2; exit 1; }
+echo "$UDC" > UDC
