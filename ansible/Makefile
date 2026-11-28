@@ -43,6 +43,8 @@ help:
 	@echo "  apply-alloy	- Install Grafana Alloy on the Proxmox NUCs."
 	@echo "  check-dns	- Dry run the DNS appliance config (bind9)."
 	@echo "  apply-dns	- Configure the DNS appliances tagged dns in NetBox."
+	@echo "  check-operator	- Dry run the operator workstation config, on the operator."
+	@echo "  apply-operator	- Configure the operator workstation, on the operator."
 	@echo "  kubeconfig	- Merge the cluster context into this machine's ~/.kube/config (OPERATOR_SSH=user@host)."
 	@echo "  ping     	- Ping hosts."
 	@echo "  clean    	- Clean temporary files."
@@ -175,6 +177,16 @@ check-dns:
 .PHONY: apply-dns
 apply-dns:
 	$(call run_playbook,playbooks/dns.yaml,,LIMIT TAGS)
+
+# The operator workstation itself, run on the operator — see
+# docs/specs/2026-11-28-operator-playbook-design.md.
+.PHONY: check-operator
+check-operator:
+	$(call run_playbook,playbooks/operator.yaml,--check --diff,)
+
+.PHONY: apply-operator
+apply-operator:
+	$(call run_playbook,playbooks/operator.yaml,,)
 
 .PHONY: apply
 apply:

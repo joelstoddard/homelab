@@ -1,0 +1,16 @@
+[Unit]
+Description=Prefer directly connected routes over Tailscale subnet routes
+# With --accept-routes, Tailscale's table 52 (rule 5270) would carry the home LAN
+# even when the Pi sits on it. This rule consults the main table first but ignores
+# its default route, so a connected LAN wins at home and table 52 wins away.
+Before=tailscaled.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-/usr/sbin/ip rule del priority 5260
+ExecStart=/usr/sbin/ip rule add priority 5260 lookup main suppress_prefixlength 0
+ExecStop=/usr/sbin/ip rule del priority 5260
+
+[Install]
+WantedBy=multi-user.target

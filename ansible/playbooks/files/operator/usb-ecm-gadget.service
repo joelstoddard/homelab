@@ -1,0 +1,15 @@
+[Unit]
+Description=USB ECM Ethernet gadget (iPad and macOS)
+Requires=sys-kernel-config.mount
+# Bind only once NetworkManager runs, so the shared-mode DHCP server answers the
+# host's first requests; an iPad that gets no answer falls back to 169.254/16.
+Wants=NetworkManager.service
+After=sys-kernel-config.mount NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/usb-ecm-gadget
+
+[Install]
+WantedBy=multi-user.target
