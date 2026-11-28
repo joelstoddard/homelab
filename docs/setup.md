@@ -179,6 +179,24 @@ make console                   # interactive ansible-console
 installed yet. That's fine; it's testing the NetBox connection and
 inventory resolution, not the targets.
 
+### Operator on a Raspberry Pi 4
+
+When the operator is a Pi 4 flashed with Raspberry Pi OS and cloud-init's
+`rpi.enable_usb_gadget: true`, configure the operator itself:
+
+```bash
+make check-operator            # dry run: changed=0 means nothing to do
+make apply-operator
+```
+
+It installs an ECM-only USB gadget (an iPad passes no traffic through
+`g_ether`), names the Pi `operator` on the USB link (`ssh <user>@operator`
+from the host at the other end of the cable), and installs Tailscale with
+the homelab subnet routes accepted. A routing rule keeps the LAN local at
+home and sends it through the subnet router away. Reboot after the first
+apply to swap the gadget, and log in to Tailscale once with
+`sudo tailscale up`. Design: `docs/specs/2026-11-28-operator-playbook-design.md`.
+
 ## Step 5 — First apply
 
 You have two ways to drive the first apply:

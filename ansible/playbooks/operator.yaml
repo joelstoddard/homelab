@@ -1,0 +1,128 @@
+---
+# The operator workstation configures itself: it is the only machine that runs
+# this repo. Assumes a Pi 4 flashed with cloud-init's rpi.enable_usb_gadget —
+# docs/specs/2026-11-28-operator-playbook-design.md.
+
+- name: Configure the operator workstation.
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: false
+  vars:
+    operator_files: "{{ playbook_dir }}/files/operator"
+    # renovate: datasource=github-releases depName=tailscale/tailscale extractVersion=^v(?<version>.+)$
+    operator_tailscale_version: "1.104.7"
+    # False until Tailscale is installed, which a first dry run never does.
+    operator_routes_accepted: >-
+      {{ operator_tailscale_prefs.rc == 0
+         and (operator_tailscale_prefs.stdout | from_json).RouteAll }}
+
+  tasks:
+    - name: Require the USB gadget connection that rpi-usb-gadget creates.
+      ansible.builtin.command: nmcli -g connection.id connection show "USB Gadget (shared)"
+      changed_when: false
+      check_mode: false
+
+    # g_ether's RNDIS+ECM pair enumerates on an iPad but passes no traffic.
+    - name: Stop loading g_ether at boot.
+      ansible.builtin.file:
+        path: /etc/modules-load.d/usb-gadget.conf
+        state: absent
+
+    - name: Install the ECM-only gadget script.
+      ansible.builtin.copy:
+        src: "{{ operator_files }}/usb-ecm-gadget"
+        dest: /usr/local/sbin/usb-ecm-gadget
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install the systemd units.
+      ansible.builtin.copy:
+        src: "{{ operator_files }}/{{ item }}"
+        dest: /etc/systemd/system/{{ item }}
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - usb-ecm-gadget.service
+        - tailscale-local-routes.service
+      notify: Reload systemd
+
+    # Not started: g_ether holds the USB controller until the next boot.
+    - name: Enable the gadget at boot.
+      ansible.builtin.systemd_service:
+        name: usb-ecm-gadget.service
+        enabled: true
+        daemon_reload: true
+
+    - name: Name the Pi on the USB link.
+      ansible.builtin.copy:
+        src: "{{ operator_files }}/operator.conf"
+        dest: /etc/NetworkManager/dnsmasq-shared.d/operator.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Add the Tailscale apt signing key.
+      ansible.builtin.get_url:
+        url: https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg
+        dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+        checksum: sha256:3e03dacf222698c60b8e2f990b809ca1b3e104de127767864284e6c228f1fb39
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Add the Tailscale apt repository.
+      ansible.builtin.copy:
+        src: "{{ operator_files }}/tailscale.list"
+        dest: /etc/apt/sources.list.d/tailscale.list
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install Tailscale.
+      ansible.builtin.apt:
+        name: tailscale={{ operator_tailscale_version }}
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Prefer connected routes over Tailscale subnet routes.
+      ansible.builtin.systemd_service:
+        name: tailscale-local-routes.service
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Read the Tailscale route preference.
+      ansible.builtin.command: tailscale debug prefs
+      register: operator_tailscale_prefs
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # Check mode skips commands, so without this a dry run hides the drift.
+    - name: Report that the subnet routes are not accepted.
+      ansible.builtin.debug:
+        msg: tailscale set --accept-routes=true would run.
+      when: ansible_check_mode and not operator_routes_accepted
+      changed_when: true
+
+    # Away from home, the homelab is reached through the subnet router.
+    - name: Accept the homelab subnet routes.
+      ansible.builtin.command: tailscale set --accept-routes=true
+      when: not operator_routes_accepted
+      changed_when: true
+
+    - name: Say a reboot switches the gadget over.
+      ansible.builtin.debug:
+        msg: >-
+          If this run removed /etc/modules-load.d/usb-gadget.conf, reboot so
+          the ECM gadget replaces g_ether. Log in to Tailscale once with
+          `sudo tailscale up`.
+
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
