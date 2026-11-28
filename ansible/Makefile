@@ -179,7 +179,7 @@ apply-dns:
 	$(call run_playbook,playbooks/dns.yaml,,LIMIT TAGS)
 
 # The operator workstation itself, run on the operator — see
-# docs/specs/2026-11-28-operator-playbook-design.md.
+# docs/design/operator.md.
 .PHONY: check-operator
 check-operator:
 	$(call run_playbook,playbooks/operator.yaml,--check --diff,)

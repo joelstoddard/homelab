@@ -4,15 +4,14 @@
 
 The operator workstation is a Raspberry Pi 4 on Raspberry Pi OS (Trixie),
 reached from an iPad over its USB-C port and from anywhere over Tailscale.
-Its first setup was done by hand. This playbook puts that state in git, so a
-reflashed or replaced operator is rebuilt by `make -C ansible apply-operator`
-instead of from memory.
+This playbook holds that setup in git, so a reflashed or replaced operator is
+rebuilt by `make -C ansible apply-operator` instead of from memory.
 
 ## Goals
 
 - One playbook, `ansible/playbooks/operator.yaml`, on `hosts: localhost`: the
   operator is the only machine that runs this repo, so it configures itself.
-- Apply exactly the hand-made state, nothing new:
+- Apply:
   1. An ECM-only USB Ethernet gadget (`usb-ecm-gadget.service`), replacing
      `rpi-usb-gadget`'s `g_ether`, which an iPad enumerates but passes no
      traffic through. The unit binds after NetworkManager, so the shared-mode
