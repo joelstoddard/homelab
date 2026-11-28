@@ -101,20 +101,22 @@ With every device lost, from any machine with sops and the Bitwarden CLI:
 ```bash
 bw config server https://vault.bitwarden.eu
 export BW_SESSION=$(bw unlock --raw)
-export SOPS_AGE_KEY_FILE=/dev/null
 export SOPS_AGE_KEY_CMD="bw get notes 'homelab sops recovery'"
 ```
 
-`SOPS_AGE_KEY_FILE=/dev/null` stops sops falling back to a default key
-file, so a decrypt proves the recovery key itself. Then add a new device
-key as above.
+Then add a new device key as above. To prove the recovery key alone, run
+the check below with `SOPS_AGE_KEY_CMD` in place of a key file.
 
 ### Check that a key decrypts
 
-Decrypt to `/dev/null`, so no value is printed:
+sops also loads its default key file, `$XDG_CONFIG_HOME/sops/age/keys.txt`
+(on Linux that is the device key's own path), whatever `SOPS_AGE_KEY_FILE`
+says. A proof of one key therefore points `XDG_CONFIG_HOME` at an empty
+directory; without it, a retired key appears to decrypt on the Pi. Decrypt to
+`/dev/null`, so no value is printed:
 
 ```bash
-SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt \
+XDG_CONFIG_HOME=$(mktemp -d) SOPS_AGE_KEY_FILE=<key file> \
   sops -d ansible/inventory/group_vars/dns.sops.yaml >/dev/null && echo ok
 ```
 
