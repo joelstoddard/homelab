@@ -14,18 +14,21 @@ TREES   := $(sort $(shell find clusters -mindepth 1 -maxdepth 1 -type d))
 KUBE_CONTEXT ?= $(CLUSTER)
 KUBECTL      := kubectl --context $(KUBE_CONTEXT)
 
-# Default matches the root Makefile so a standalone `make -C kubernetes`
-# finds the same key `make homelab` would. Skylab's sops-age Secret holds its
-# own key only, so a compromised skylab decrypts nothing of the home tree's.
-SOPS_AGE_KEY_FILE   ?= $(HOME)/.config/sops/age/keys.txt
-SKYLAB_AGE_KEY_FILE ?= $(HOME)/.config/sops/age/skylab.txt
+# The device key decrypts for lint; default matches the root Makefile.
+SOPS_AGE_KEY_FILE ?= $(HOME)/.config/sops/age/keys.txt
+
+# Each cluster's own key, which only its sops-age Secret and Bitwarden hold,
+# so a lost device or compromised cluster exposes no other tree
+# (docs/design/sops-recipients.md).
 ifeq ($(CLUSTER),homelab)
-AGE_KEY_FILE := $(SOPS_AGE_KEY_FILE)
+AGE_KEY_ITEM := homelab sops cluster
 else ifeq ($(CLUSTER),skylab)
-AGE_KEY_FILE := $(SKYLAB_AGE_KEY_FILE)
+AGE_KEY_ITEM := skylab sops cluster
 else
 $(error CLUSTER must be homelab or skylab, not '$(CLUSTER)')
 endif
+# A key file appended to the Secret, for the switch off the legacy key.
+AGE_KEY_EXTRA_FILE ?=
 
 # Single source of truth for the Flux and Cilium versions (shared with
 # install.sh and the talos role respectively).
@@ -85,17 +88,13 @@ help:
 	@echo "  probe     - CLUSTER=skylab: NodePort and metadata-service probes against the live cluster."
 	@echo "  status    - flux get all -A + pods, on CLUSTER."
 	@echo
-	@echo "CLUSTER=$(CLUSTER)  KUBE_CONTEXT=$(KUBE_CONTEXT)  AGE_KEY_FILE=$(AGE_KEY_FILE)  FLUX_VERSION=$(FLUX_VERSION)  CILIUM_VERSION=$(CILIUM_VERSION)"
+	@echo "CLUSTER=$(CLUSTER)  KUBE_CONTEXT=$(KUBE_CONTEXT)  AGE_KEY_ITEM='$(AGE_KEY_ITEM)'  FLUX_VERSION=$(FLUX_VERSION)  CILIUM_VERSION=$(CILIUM_VERSION)"
 
 build:
 	@command -v kubectl >/dev/null 2>&1 || { echo "kubectl not installed; run install.sh." >&2; exit 1; }
 	@[ -n "$(FLUX_VERSION)" ] || { echo "FLUX_VERSION missing from $(VERSIONS_ENV)." >&2; exit 1; }
 	@[ -n "$(CILIUM_VERSION)" ] || { echo "CILIUM_VERSION missing from $(VERSIONS_ENV)." >&2; exit 1; }
 	@[ -d "$(TREE)" ] || { echo "$(TREE) does not exist." >&2; exit 1; }
-	@[ -s "$(AGE_KEY_FILE)" ] || { \
-		echo "the $(CLUSTER) age key ($(AGE_KEY_FILE)) is missing or empty." >&2; \
-		echo "run 'make bootstrap-secrets' from repo root, or export SOPS_AGE_KEY_FILE / SKYLAB_AGE_KEY_FILE." >&2; \
-		exit 1; }
 	@kubectl config get-contexts $(KUBE_CONTEXT) >/dev/null 2>&1 || { \
 		echo "kube context '$(KUBE_CONTEXT)' not found; run 'make -C ../ansible kubeconfig'." >&2; \
 		exit 1; }
@@ -309,9 +308,21 @@ components:
 
 # kustomize-controller reads the key from a Secret in the Kustomization's
 # namespace at the start of every reconcile; key names must end in .agekey.
+# The key travels on stdin only, and an empty or partial read stops before
+# the apply: an empty Secret would stop Flux decrypting anything.
 secret:
-	$(KUBECTL) -n flux-system create secret generic sops-age \
-		--from-file=age.agekey=$(AGE_KEY_FILE) --dry-run=client -o yaml \
+	@command -v bw >/dev/null 2>&1 || { echo "bw (Bitwarden CLI) not installed." >&2; exit 1; }
+	@bw status | grep -q '"status":"unlocked"' || { \
+		echo "Bitwarden is locked; run: export BW_SESSION=\$$(bw unlock --raw)" >&2; exit 1; }
+	@want=$(if $(AGE_KEY_EXTRA_FILE),2,1); \
+	key=$$(bw get notes "$(AGE_KEY_ITEM)" && echo \
+		$(if $(AGE_KEY_EXTRA_FILE),&& cat "$(AGE_KEY_EXTRA_FILE)")) || exit 1; \
+	have=$$(printf '%s\n' "$$key" | grep -c '^AGE-SECRET-KEY-1'); \
+	[ "$$have" -eq "$$want" ] || { \
+		echo "expected $$want age keys, read $$have; sops-age left unchanged." >&2; exit 1; }; \
+	printf '%s\n' "$$key" \
+		| $(KUBECTL) -n flux-system create secret generic sops-age \
+			--from-file=age.agekey=/dev/stdin --dry-run=client -o yaml \
 		| $(KUBECTL) apply --server-side --force-conflicts -f -
 
 sync:
