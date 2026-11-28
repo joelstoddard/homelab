@@ -52,14 +52,14 @@ dhcp-boot=tag:ipxe,tag:install,http://{{ pxe_server_ip }}/boot/${mac:hexhyp}.ipx
 {% endif %}
 
 # Restrict DHCP responses to known PXE-managed hosts (rumba, tango, …).
-{% for host in groups['pxe'] %}
+{% for host in groups['pxe'] | sort %}
 dhcp-mac=set:known,{{ hostvars[host]['mac_address'] }}
 {% endfor %}
 dhcp-ignore=tag:!known
 
 # Pis currently being (re)provisioned (talos_pi_provision_hosts). Only these
 # are offered network boot — see the pxe-service above.
-{% for host in talos_pi_provision_hosts %}
+{% for host in talos_pi_provision_hosts | sort %}
 dhcp-mac=set:provision,{{ hostvars[host]['mac_address'] }}
 {% endfor %}
 # Every other Pi firmware gets NO reply at all, so its network attempt fails
@@ -71,7 +71,7 @@ dhcp-ignore=tag:rpi-fw,tag:!provision
 # NUCs being installed (proxmox_install_hosts). Every other x86 client gets no
 # reply and boots its disk; its preseed, which carries the root password hash,
 # is not on the HTTP tree at all.
-{% for host in proxmox_install_hosts %}
+{% for host in proxmox_install_hosts | sort %}
 dhcp-mac=set:install,{{ hostvars[host]['mac_address'] }}
 {% endfor %}
 dhcp-ignore=tag:efi-x86_64,tag:!install
