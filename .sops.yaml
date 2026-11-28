@@ -6,7 +6,6 @@
 # fails when a file's recipients differ from its rule's. Adding or retiring a
 # key, and why retiring also rotates: docs/design/sops-recipients.md.
 recipients:
-  legacy: &legacy age1h5hafnt22aqn7uahcsmv5v8gfgwcxanypw0lantcush7jppt99fskz6vcv
   mac: &mac age1jskxmrru07dkelsjawtycgfw5cscysjp2ya4hlfg4878n5ly0egqgmsj8j
   operator: &operator age10a4r4as6x0m7ke3h20s654t5eqg9jzv7m35zlmml2m8cjl2jdprsw0590z
   # Held in Bitwarden only, never on a device.
@@ -16,34 +15,34 @@ recipients:
   skylab: &skylab age16ua3q4295kd5dgzp8qjdtu5rqguhalyw488dv22ppcsa30jdfqxqhud5vc
 creation_rules:
   - path_regex: ansible/inventory/host_vars/.*\.sops\.ya?ml$
-    age: [*legacy, *mac, *operator, *recovery]
+    age: [*mac, *operator, *recovery]
   - path_regex: ansible/inventory/group_vars/.*\.sops\.ya?ml$
-    age: [*legacy, *mac, *operator, *recovery]
+    age: [*mac, *operator, *recovery]
   # Talos cluster secrets bundle (CA keys + join tokens), generated once by
   # the talos role and reused so the cluster PKI never rotates underneath
   # running nodes.
   - path_regex: ansible/roles/talos/files/.*\.sops\.ya?ml$
-    age: [*legacy, *mac, *operator, *recovery]
+    age: [*mac, *operator, *recovery]
   # Per-cluster talos role vars that are secret or not public (skylab's
   # Tailscale auth key and tailnet name), loaded by tasks/cluster.yaml.
   - path_regex: ansible/roles/talos/vars/.*\.sops\.ya?ml$
-    age: [*legacy, *mac, *operator, *recovery]
+    age: [*mac, *operator, *recovery]
   - path_regex: opentofu/.*\.sops\.ya?ml$
-    age: [*legacy, *mac, *operator, *recovery]
+    age: [*mac, *operator, *recovery]
   # Per-resource secrets files (dotenv format; the Makefile
   # eval-sources them as `export TF_VAR_*=...` lines).
   - path_regex: opentofu/resources/.*/secrets\.env$
-    age: [*legacy, *mac, *operator, *recovery]
+    age: [*mac, *operator, *recovery]
   # scripts/annotate's Grafana URL and token (dotenv).
   - path_regex: scripts/.*\.sops\.env$
-    age: [*legacy, *mac, *operator, *recovery]
+    age: [*mac, *operator, *recovery]
   # Skylab's tree: the device keys and the skylab key, the only key in
   # skylab's sops-age Secret, so a compromised skylab decrypts nothing else.
   # Must precede the general kubernetes/ rule (first match wins);
   # docs/design/skylab-flux.md, "Decryption: the skylab key".
   - path_regex: kubernetes/clusters/skylab/.*\.sops\.ya?ml$
     encrypted_regex: ^(data|stringData|spec)$
-    age: [*legacy, *mac, *operator, *recovery, *skylab]
+    age: [*mac, *operator, *recovery, *skylab]
   # Kubernetes resources under kubernetes/ — decrypted in-cluster by Flux's
   # kustomize-controller (any Kustomization with a decryption block, secretRef
   # sops-age). Only data/stringData (Secrets) and spec (CRs whose values are
@@ -51,4 +50,4 @@ creation_rules:
   # still read apiVersion/kind/metadata. Always edit with `sops <file>`.
   - path_regex: kubernetes/.*\.sops\.ya?ml$
     encrypted_regex: ^(data|stringData|spec)$
-    age: [*legacy, *mac, *operator, *recovery, *homelab]
+    age: [*mac, *operator, *recovery, *homelab]

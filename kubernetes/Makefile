@@ -27,7 +27,7 @@ AGE_KEY_ITEM := skylab sops cluster
 else
 $(error CLUSTER must be homelab or skylab, not '$(CLUSTER)')
 endif
-# A key file appended to the Secret, for the switch off the legacy key.
+# A key file appended to the Secret while a cluster switches keys.
 AGE_KEY_EXTRA_FILE ?=
 
 # Single source of truth for the Flux and Cilium versions (shared with
