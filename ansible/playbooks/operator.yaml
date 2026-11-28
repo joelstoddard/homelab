@@ -1,7 +1,7 @@
 ---
 # The operator workstation configures itself: it is the only machine that runs
 # this repo. Assumes a Pi 4 flashed with cloud-init's rpi.enable_usb_gadget —
-# docs/specs/2026-11-28-operator-playbook-design.md.
+# docs/design/operator.md.
 
 - name: Configure the operator workstation.
   hosts: localhost
