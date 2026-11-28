@@ -68,9 +68,9 @@ else
             age-keygen -o "$AGE_KEY_FILE" 2>&1
             chmod 600 "$AGE_KEY_FILE"
             echo
-            echo "  Add the public key above to .sops.yaml under 'creation_rules',"
-            echo "  then re-encrypt covered files:"
-            echo "    sops updatekeys ansible/inventory/host_vars/<host>.sops.yaml"
+            echo "  From a device whose key is already a recipient, name the public"
+            echo "  key above in .sops.yaml and run 'make sops-updatekeys':"
+            echo "    docs/design/sops-recipients.md"
             ;;
         2)
             echo "  Paste the full key file contents (including '# created:' /"

@@ -108,24 +108,11 @@ state file unreadable, *and* re-prompts every other key.
 ### Adding yourself as a SOPS recipient
 
 If you generated a *new* Age key in Step 2, your public key isn't yet
-authorised to decrypt the host_vars files. Two paths:
-
-- **If you're the only operator** (true today): append your public key
-  to every rule in `.sops.yaml` under `age:`, then re-encrypt each
-  covered file:
-
-  ```bash
-  for f in ansible/inventory/host_vars/*.sops.yaml \
-           ansible/inventory/group_vars/*.sops.yaml \
-           opentofu/*.sops.yaml \
-           opentofu/resources/*/secrets.env; do
-    [ -f "$f" ] && sops updatekeys "$f"
-  done
-  ```
-
-- **If a teammate already has access**: get them to add your key, then
-  pull. You don't need to re-encrypt yourself — `sops updatekeys` on
-  their workstation is enough.
+authorised to decrypt anything. A device whose key already is a recipient
+names your public key in `.sops.yaml` and runs `make sops-updatekeys`;
+`updatekeys` has to decrypt with an authorised key first, so the new
+device cannot do it itself. The full runbook, including retiring a key:
+`docs/design/sops-recipients.md`.
 
 ## Step 3 — Pick up the env vars
 
@@ -303,13 +290,8 @@ cd ~/homelab
 make bootstrap-secrets         # interactive: age key, NetBox env, SSH key, tofu secrets, ~/.bashrc
 exec $SHELL -l
 
-# If new Age key: append public key to .sops.yaml, then:
-for f in ansible/inventory/host_vars/*.sops.yaml \
-         ansible/inventory/group_vars/*.sops.yaml \
-         opentofu/*.sops.yaml \
-         opentofu/resources/*/secrets.env; do
-  [ -f "$f" ] && sops updatekeys "$f"
-done
+# If new Age key: from an authorised device, name it in .sops.yaml, then:
+make sops-updatekeys           # docs/design/sops-recipients.md
 
 # Build + apply:
 make -C ansible build
@@ -338,9 +320,9 @@ make homelab                   # or one layer at a time per Step 5b
   the leader and start clean.
 
 - **`sops` decrypt errors with "no key could decrypt"** — your Age public
-  key isn't in the file's recipients list. Run `sops updatekeys` from a
-  workstation whose key *is* a recipient, or add yourself to `.sops.yaml`
-  and have an authorised operator re-encrypt.
+  key isn't in the file's recipients list. From a device whose key *is* a
+  recipient, name yours in `.sops.yaml` and run `make sops-updatekeys`
+  (`docs/design/sops-recipients.md`).
 
 - **NetBox returns 401** — token missing or expired. Generate a new one
   at `$NETBOX_API/account/personal-access-tokens/` and re-run
