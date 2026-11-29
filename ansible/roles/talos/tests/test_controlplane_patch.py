@@ -78,6 +78,26 @@ class ControlplanePatchTest(unittest.TestCase):
     def test_no_rule_without_static_node_addresses(self):
         self.assertEqual(self._etcd_metrics_rule(self._render(static_network=False)), [])
 
+    def _api_server(self):
+        machine = next(d for d in self._render(static_network=True) if "cluster" in d)
+        return machine["cluster"]["apiServer"]
+
+    def test_audit_events_go_to_stdout(self):
+        # The node Alloy ships kube-apiserver's pod log; a file on the node would reach no one.
+        self.assertEqual(self._api_server()["extraArgs"]["audit-log-path"], "-")
+
+    def test_audit_policy_records_only_writes_and_never_bodies(self):
+        # Request bodies can carry Secret data, and controllers would flood Loki (#547).
+        policy = self._api_server()["auditPolicy"]
+        self.assertIn("RequestReceived", policy["omitStages"])
+        recorded = [r for r in policy["rules"] if r["level"] != "None"]
+        self.assertEqual({r["level"] for r in recorded}, {"Metadata"})
+        for r in recorded:
+            self.assertTrue(set(r["verbs"]) <= {"create", "update", "patch", "delete", "deletecollection"}, r)
+        excluded = policy["rules"][: policy["rules"].index(recorded[0])]
+        self.assertTrue(any("system:serviceaccounts" in r.get("userGroups", []) for r in excluded))
+        self.assertEqual(policy["rules"][-1]["level"], "None")
+
     def test_no_default_action_is_set(self):
         docs = self._render(static_network=True)
         self.assertFalse([d for d in docs if d.get("kind") == "NetworkDefaultActionConfig"])
