@@ -28,11 +28,9 @@ _netbox_routers: >-
      | selectattr('ansible_host', 'defined') | list }}
 
 # /etc/resolv.conf order: the Pi-hole VIP (dns_pihole_vip, which resolv.yaml
-# loads from dns.sops.yaml), then the public fallbacks; docs/design/host-monitoring.md.
+# reads from the NetBox tag pihole-vip), then the public fallbacks; docs/design/host-monitoring.md.
 # Three entries is glibc's MAXNS, and dns_search is the NetBox dns_name minus its first label.
-dns_servers: >-
-  {{ ([dns_pihole_vip | default('', true)]
-      | reject('equalto', '') | list) + public_dns_servers }}
+dns_servers: "{{ [dns_pihole_vip] + public_dns_servers }}"
 dns_search: "{{ (dns_name | default('')).split('.')[1:] | join('.') }}"
 
 # Kernel cmdline parameters baked into the installed system. Two

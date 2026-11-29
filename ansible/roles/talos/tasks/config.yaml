@@ -32,34 +32,17 @@
       carries the NetBox tag {{ talos_controlplane_netbox_tag }}.
     quiet: true
 
-# A module, not nb_lookup: macOS getaddrinfo segfaults in the forked worker
-# that runs lookup plugins.
-- name: Look up the control-plane VIP from NetBox.
+- name: Read the control-plane VIP from NetBox.
+  ansible.builtin.include_role:
+    name: netbox
+    tasks_from: tagged-ips
+    # The included tasks do not inherit the tag this file is imported under.
+    apply:
+      tags: [always]
+  vars:
+    netbox_ip_tags:
+      talos_vip: "{{ talos_vip_netbox_tag }}"
   when: talos_static_network
-  block:
-    - name: Query NetBox for the VIP-tagged IP.
-      ansible.builtin.uri:
-        url: >-
-          {{ lookup('ansible.builtin.env', 'NETBOX_API') | regex_replace('/+$', '') }}/api/ipam/ip-addresses/?tag={{ talos_vip_netbox_tag }}&brief=1
-        headers:
-          Authorization: "Token {{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') }}"
-          Accept: application/json
-      register: _vip_query
-      check_mode: false
-      no_log: true
-
-    # Two records would make the VIP depend on NetBox's result order.
-    - name: Require exactly one tagged IP.
-      ansible.builtin.assert:
-        that: _vip_query.json.results | length == 1
-        fail_msg: >-
-          The NetBox tag {{ talos_vip_netbox_tag }} is on
-          {{ _vip_query.json.results | length }} IP addresses; put it on exactly one.
-        quiet: true
-
-    - name: Use the NetBox VIP.
-      ansible.builtin.set_fact:
-        talos_vip: "{{ _vip_query.json.results[0].address.split('/') | first }}"
 
 # upgrade.yaml pushes any diff, so a prefix or gateway that cannot be right
 # stops the render here instead of re-addressing every node.

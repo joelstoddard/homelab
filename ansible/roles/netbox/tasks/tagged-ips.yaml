@@ -1,0 +1,43 @@
+---
+# Sets one fact per entry of netbox_ip_tags ({fact name: NetBox tag}) to the
+# address of the one IP carrying that tag: the floating addresses no host owns,
+# which the inventory cannot carry. See docs/design/netbox-source-of-truth.md.
+
+- name: Query NetBox for each tagged IP.
+  # A module, not nb_lookup: macOS getaddrinfo segfaults in the forked worker
+  # that runs lookup plugins. NetBox answers 400 for a tag that does not exist.
+  ansible.builtin.uri:
+    url: >-
+      {{ lookup('ansible.builtin.env', 'NETBOX_API') | regex_replace('/+$', '') }}/api/ipam/ip-addresses/?tag={{ item.value }}&brief=1
+    headers:
+      Authorization: "Token {{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') }}"
+      Accept: application/json
+    status_code: [200, 400]
+  loop: "{{ netbox_ip_tags | dict2items }}"
+  loop_control:
+    label: "{{ item.value }}"
+  register: _netbox_tagged
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  no_log: true
+
+# Two records would make the address depend on NetBox's result order.
+- name: Require exactly one IP per tag.
+  ansible.builtin.assert:
+    that: item.status == 200 and item.json.results | length == 1
+    fail_msg: >-
+      The NetBox tag '{{ item.item.value }}' is on
+      {{ (item.json.results | default([]) | length) if item.status == 200 else 'no' }}
+      IP addresses; put it on exactly one.
+    quiet: true
+  loop: "{{ _netbox_tagged.results }}"
+  loop_control:
+    label: "{{ item.item.value }}"
+
+- name: Set each fact to its address, without the mask.
+  ansible.builtin.set_fact:
+    "{{ item.item.key }}": "{{ item.json.results[0].address.split('/') | first }}"
+  loop: "{{ _netbox_tagged.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"

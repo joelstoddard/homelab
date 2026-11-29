@@ -1,6 +1,5 @@
 dns_domain: ENC[AES256_GCM,data:4Y2jtcMqYU+06+Q=,iv:Hnw7gVxXXbvNnjES8AoTLJ9mAXCbaZ4P4PJKIcScD58=,tag:wrzV073GXvAhco4hfgz1fw==,type:str]
 dns_traefik_lb_ip: ENC[AES256_GCM,data:ZgAvuYK1G61dKA==,iv:UQuxwCVpV7pPc47k4XqrtTqpavlf7s+vilTCcsn9iHk=,tag:QH6MiLJ8XOrP+JPnrtjLQg==,type:str]
-dns_pihole_vip: ENC[AES256_GCM,data:Kc06SoXGtKI=,iv:nht9Q9qg5iTlbjUO1VF8srmtWoHNxNZUyyv7sSPSPdM=,tag:PQZ6k52HadvNkFQf0NIxCA==,type:str]
 dns_lancache_lb_ip: ENC[AES256_GCM,data:X1FZOcX1JNqMaQ==,iv:SOSB6Ssi3V/+3B16Iru77bkapVJBm+440T/cmcVI2HA=,tag:qEvKBX+fCbdU8NenvY8BRw==,type:str]
 dns_passthrough_names:
     - ENC[AES256_GCM,data:NK2r6MFAcTpPKJzirTe6hBHWfUU=,iv:VssIhdYR+gD/d6isIY0qHD8PbvabHDpxMgJ8WeSfCS0=,tag:dJk28p8b8+EfuDEMG2fZCQ==,type:str]
@@ -35,7 +34,7 @@ sops:
             U21rQ2FuamwvK1oxakdmcUJSaCs4VkUKOVk2fvJXBbM6BXSSWduvMwgcWSvxH+T1
             4BGEdxLvWlRnvQFGKmgu9ArIUstG6E2gzxd7wdHTtEDoWGxGSp7k5g==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-11-29T15:46:50Z"
-    mac: ENC[AES256_GCM,data:S+O1X7rNnnCKpdXwfCoVE0qRLYr0DzuxeCd105OwfSyEFQXxI3dmMQuNWKCP5oJ+8iBbOf2MoQsA3lcR/hg0tX+lKstSAdgiOV+U2Ba2VfW5GDvPrYIm4pzhV9eI2DV6SZ290UVUeI+1CEWJxn0lkp6jydmHiGbXDQScP7zmhns=,iv:6PTkQbMhC+jp9vYNCHjSqJwWdIPvhGFJHU0Ad35tyu0=,tag:J69Nc1Os0ecjd/jV0cWt6Q==,type:str]
+    lastmodified: "2026-11-29T16:09:52Z"
+    mac: ENC[AES256_GCM,data:l6bYvwV7273Zb0xt3J9IZZ+HJhWodjav9/L9LxyRJDEcoVUNmEgzWy8UGb3IpBd3qYwhkt1fSm7zsnuQKH7MywA2/TvQ4NHCEIBP0YCthwl2Ltox2KkDu4k5bq+upylSnIL6KvrMinX/Z5YL1GLPS9GXcSP19cqtR+qpiBZ4JSw=,iv:C3uw19dSC5o2tz5BJHpgal1eflE0sWhxTom2Li9rZ6o=,tag:RshY+kSjUkUJvnopK05A2A==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.12.2
