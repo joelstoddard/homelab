@@ -47,7 +47,12 @@
              | selectattr('tags', 'defined')
              | selectattr('tags', 'contains', talos_controlplane_netbox_tag)
              | map(attribute='inventory_hostname') | list }}
-      when: resize_cp_derived | length > 0
+
+    # An empty control plane would let the refusal below pass every target.
+    - name: Require a control plane tagged in NetBox.
+      ansible.builtin.assert:
+        that: talos_controlplane_hosts | length > 0
+        fail_msg: "No Talos host carries the NetBox tag {{ talos_controlplane_netbox_tag }}."
 
     # A failed render leaves a stub behind, so presence is not usability:
     # ask talosctl which candidate it can actually open.

@@ -60,12 +60,8 @@ talos_api_address: ""
 # --- Cluster identity ---------------------------------------------------
 talos_cluster_name: "homelab"
 
-# Shared control-plane VIP. Talos floats this across the control-plane
-# nodes, so the kube-apiserver endpoint survives any single control-plane
-# node going down. SOURCED FROM NETBOX in config.yaml: the IP tagged
-# `talos_vip_netbox_tag` is fetched from the NetBox API with `uri`. The
-# literal below is only a fallback used when no such IP is tagged.
-talos_vip: "192.168.1.100"
+# Shared control-plane VIP, which Talos floats across the control-plane nodes.
+# config.yaml sets talos_vip to the one NetBox IP carrying this tag.
 talos_vip_netbox_tag: "talos-vip"
 talos_cluster_endpoint: "https://{{ talos_vip }}:6443"
 
@@ -82,26 +78,22 @@ talos_nameservers:
   - "1.1.1.1"
 
 # Node addressing is static, from NetBox: primary IP + a MAC selector, since
-# Talos renames NICs (eth0→end0 on the Pis, enp* on VMs). config.yaml takes
-# the prefix length from the NetBox VIP, so these renderer facts are only
-# fallbacks: docs/design/talos-machine-config.md.
-talos_network_prefixlen: "{{ ansible_default_ipv4.prefix | default(24) }}"
-talos_network_gateway: "{{ ansible_default_ipv4.gateway | default('192.168.1.1') }}"
+# Talos renames NICs (eth0→end0 on the Pis, enp* on VMs). Both values are the
+# node's own, for the `node` a template or loop is rendering, never the
+# renderer's default route: docs/design/talos-machine-config.md.
+talos_network_prefixlen: "{{ hostvars[node].netbox_prefixlen }}"
+talos_network_gateway: "{{ netbox_gateways[hostvars[node].site] }}"
 
 # --- Node roles ---------------------------------------------------------
-# Control-plane membership is DERIVED FROM NETBOX in config.yaml: any host
-# in groups['talos'] carrying the `talos_controlplane_netbox_tag` tag is a
-# control-plane node, everything else a worker. The static list below is
-# only a fallback for when no host is tagged yet. Designed target: 5
-# members, each on a distinct physical host (the 4 k8s-server VMs + the
-# kosmos Pi) so the etcd/kube-apiserver quorum survives any single host.
+# A host of this cluster carrying the tag is a control-plane node, everything
+# else a worker. Designed target: 5 members, each on a distinct physical host
+# (the 4 k8s-server VMs + the kosmos Pi), so quorum survives any single host.
 talos_controlplane_netbox_tag: "k8s-controlplane"
-talos_controlplane_hosts:
-  - "k8s-server-01"
-  - "k8s-server-02"
-  - "k8s-server-03"
-  - "k8s-server-04"
-  - "Kosmos"   # NetBox device names are capitalised — this must match the inventory hostname
+talos_controlplane_hosts: >-
+  {{ talos_cluster_hosts | map('extract', hostvars)
+     | selectattr('tags', 'defined')
+     | selectattr('tags', 'contains', talos_controlplane_netbox_tag)
+     | map(attribute='inventory_hostname') | list }}
 
 # First control-plane node — `talosctl bootstrap` is issued here exactly
 # once to initialise etcd. Its maintenance-mode IP is the NetBox primary
