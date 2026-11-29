@@ -2,17 +2,22 @@
 # main plans nothing (docs/design/skylab-provisioning.md).
 
 # The snapshot `make -C opentofu skylab-image` uploads; the newest wins, so a
-# versions.env bump never leaves the plan without an image.
+# versions.env bump never leaves the plan without an image. Hetzner label values
+# stop at 63 characters, so the label holds the 64-character ID's first 32.
+locals {
+  schematic_label = substr(var.talos_skylab_schematic_id, 0, 32)
+}
+
 data "hcloud_images" "talos" {
   count             = local.in_eu ? 1 : 0
-  with_selector     = "talos_schematic=${var.talos_skylab_schematic_id}"
+  with_selector     = "talos_schematic=${local.schematic_label}"
   with_architecture = ["x86"]
   most_recent       = true
 
   lifecycle {
     postcondition {
       condition     = length(self.images) > 0
-      error_message = "No snapshot labelled talos_schematic=${var.talos_skylab_schematic_id}. Run 'make -C opentofu skylab-image' first."
+      error_message = "No snapshot labelled talos_schematic=${local.schematic_label}. Run 'make -C opentofu skylab-image' first."
     }
   }
 }

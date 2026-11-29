@@ -41,7 +41,11 @@ Skylab commands run from the Mac, switched to the personal tailnet
 
 ## The gate
 
-8. `make -C ansible apply-talos CLUSTER=skylab TAGS=config`, then
+8. Rename Ashburn's tailnet device from `skylab` to `skylab-ashburn` in the
+   Tailscale admin console, so the new node joins as `skylab`: its endpoint
+   and certificate SANs name `skylab.<tailnet>`, and a second `skylab` would
+   become `skylab-1`. Then
+   `make -C ansible apply-talos CLUSTER=skylab TAGS=config`, then
    `make -C opentofu skylab-image`, then `make -C opentofu` apply
    (`docs/design/skylab-provisioning.md`). Billing starts here.
 9. Wait for `skylab` to appear on the tailnet, then
