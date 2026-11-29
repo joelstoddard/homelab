@@ -211,14 +211,23 @@ Create it with `sops ansible/inventory/group_vars/dns.sops.yaml`:
 | Variable | Type | Purpose |
 |---|---|---|
 | `dns_domain` | string | The LAN domain Bind9 is authoritative for |
-| `dns_traefik_lb_ip` | string | Cluster ingress; target of the apex and wildcard records |
-| `dns_bind9_addresses` | map | NetBox name → LAN address, one per Bind9 instance |
-| `dns_pihole_addresses` | map | Same, for the Pi-hole pair; gates the ACL |
-| `dns_lancache_addresses` | map | Same, for the lancache-dns pair; gates the ACL |
-| `dns_pihole_vip` | string | The address keepalived floats between the Pi-hole pair; reserved in NetBox with tag `pihole-vip` |
 | `dns_pihole_web_password` | string | The Pi-hole admin password, the same on both instances, and its only source: `opentofu/Makefile` reads it for `resources/pihole-config`. Flux can decrypt only its own layer, so `kubernetes/clusters/homelab/nebula-sync/app/secret.sops.yaml` holds a copy, and `make -C kubernetes lint` fails if the two differ |
 | `dns_passthrough_names` | list | FQDNs under the domain that public DNS really hosts |
-| `dns_lancache_lb_ip` | string | The LANCache HTTP address in the cluster; what the RPZ points at |
+
+The chain's own addresses are not in that file. `group_vars/dns.yaml` builds
+`dns_bind9_addresses`, `dns_pihole_addresses` and `dns_lancache_addresses`
+(NetBox name → primary IPv4) from the `bind9`, `pihole` and `lancache`
+groups, so the tag on a NetBox VM is what puts its address in the ACLs, the
+zone's NS records and the forwarder lists.
+
+Three floating addresses are each the one NetBox IP carrying a tag, and the
+role stops unless exactly one address carries it:
+
+| Variable | NetBox tag | Purpose |
+|---|---|---|
+| `dns_pihole_vip` | `pihole-vip` | The address keepalived floats between the Pi-hole pair |
+| `dns_traefik_lb_ip` | `traefik-lb` | Cluster ingress; target of the apex and wildcard records |
+| `dns_lancache_lb_ip` | `lancache-lb` | The LANCache HTTP address in the cluster; what the RPZ points at |
 
 Non-secret settings — forwarders, the record TTLs, the lancache-dns image
 digest and the Pi-hole installer URL — are in `defaults/main.yaml`.

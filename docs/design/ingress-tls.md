@@ -414,8 +414,9 @@ A rebuild re-creates all of this from git except what lives outside it:
 Then the encrypted inputs: `cluster-secrets/app/secrets.sops.yaml` (the three
 keys above), `cert-manager-issuers/app/secret.sops.yaml` (`api-token`),
 `traefik/app/secret-basic-auth.sops.yaml` (`users`, bcrypt), and the `dns`
-role's `dns_traefik_lb_ip` and `dns_passthrough_names` in
-`ansible/inventory/group_vars/dns.sops.yaml`.
+role's `dns_passthrough_names` in
+`ansible/inventory/group_vars/dns.sops.yaml`. The role's `dns_traefik_lb_ip`
+is not a secret in git: it is the NetBox IP tagged `traefik-lb`.
 
 ## Known limitations
 

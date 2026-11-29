@@ -67,6 +67,8 @@ compose:
   # The plugin already sets ansible_host in _fill_host_variables, but this
   # makes the stripping explicit and survives if primary_ip4 has no primary_ip.
   ansible_host: "(primary_ip4.address | default('')) | regex_replace('/.*$', '') | default(omit)"
+  # The mask NetBox holds for the same address; group_vars/all.yaml builds cidr_subnet from it.
+  netbox_prefixlen: "(primary_ip4.address | default('')) | regex_replace('^.*/', '')"
   # Note: mac_address and fqdn are NOT computed here. compose: only sees the
   # raw NetBox API dict; the `interfaces` list (from `interfaces: true`) and
   # `dns_name` (from `dns_name: true`) aren't visible until task time. They're

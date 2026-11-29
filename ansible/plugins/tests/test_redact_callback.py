@@ -43,12 +43,13 @@ def tag(value):
     return f"<REDACTED sha256:{hashlib.sha256(value.encode()).hexdigest()[:8]}>"
 
 
-def make_callback(decrypt):
-    """Load the plugin as ansible-playbook would, with SOPS replaced by `decrypt`."""
+def make_callback(decrypt, netbox=([], None)):
+    """Load the plugin as ansible-playbook would, with SOPS replaced by `decrypt` and NetBox by `netbox`."""
     cls = callback_loader.get("redact", class_only=True)
     module = sys.modules[cls.__module__]
     with mock.patch.object(module, "find_sops_files", return_value=["a.sops.yaml", "b.sops.yaml"]), \
-            mock.patch.object(module, "sops_decrypt", side_effect=decrypt):
+            mock.patch.object(module, "sops_decrypt", side_effect=decrypt), \
+            mock.patch.object(module, "load_netbox", return_value=netbox):
         cb = cls()
     cb.set_options()
     return cb, Display()
@@ -56,11 +57,12 @@ def make_callback(decrypt):
 
 class CallbackCase(unittest.TestCase):
     decrypt = staticmethod(lambda path: BUNDLE if path == "a.sops.yaml" else {"empty": None})
+    netbox = ([], None)
 
     def setUp(self):
         self.out, self.err = io.StringIO(), io.StringIO()
         with self.capture():
-            self.cb, self.display = make_callback(self.decrypt)
+            self.cb, self.display = make_callback(self.decrypt, self.netbox)
         self.addCleanup(self.display.__dict__.pop, "display", None)
         self.addCleanup(setattr, self.display, "verbosity", self.display.verbosity)
         self.task = Task.load({"name": "a task", "ansible.builtin.command": "echo hi"})
@@ -172,6 +174,80 @@ class DegradeTest(CallbackCase):
         self.assertIn("hunter2-decoy", self.out.getvalue())
 
 
+def redact_module():
+    return sys.modules[callback_loader.get("redact", class_only=True).__module__]
+
+
+class NetboxValuesTest(unittest.TestCase):
+    """Which strings a NetBox IP record contributes to the redaction list."""
+
+    def test_address_loses_its_mask_and_the_name_adds_its_zone(self):
+        got = redact_module().netbox_values([
+            {"address": "192.168.1.10/24", "dns_name": "rumba.example.com"},
+            {"address": "192.168.1.11/24", "dns_name": ""},
+        ])
+        self.assertEqual(sorted(got), ["192.168.1.10", "192.168.1.11", "example.com", "rumba.example.com"])
+
+    def test_a_two_label_name_adds_no_zone(self):
+        # Its parent is a public suffix, and redacting "com" would mangle unrelated output.
+        got = redact_module().netbox_values([{"address": "192.168.1.10/24", "dns_name": "example.com"}])
+        self.assertEqual(sorted(got), ["192.168.1.10", "example.com"])
+
+
+class LoadNetboxTest(unittest.TestCase):
+    """Reading the records: every page, and an error instead of an exception."""
+
+    def test_missing_environment_is_reported_not_raised(self):
+        values, error = redact_module().load_netbox("", "")
+        self.assertEqual(values, [])
+        self.assertIn("NETBOX_API", error)
+
+    def test_every_page_is_read(self):
+        pages = {
+            "https://nb.example.com/api/ipam/ip-addresses/?limit=1000":
+                {"next": "https://nb.example.com/page2", "results": [{"address": "192.168.1.10/24", "dns_name": ""}]},
+            "https://nb.example.com/page2":
+                {"next": None, "results": [{"address": "192.168.1.11/24", "dns_name": ""}]},
+        }
+        with mock.patch.object(redact_module(), "fetch_json", side_effect=lambda url, token: pages[url]):
+            values, error = redact_module().load_netbox("https://nb.example.com/", "t")
+        self.assertIsNone(error)
+        self.assertEqual(sorted(values), ["192.168.1.10", "192.168.1.11"])
+
+    def test_a_failed_request_is_reported_not_raised(self):
+        with mock.patch.object(redact_module(), "fetch_json", side_effect=OSError("connection refused")):
+            values, error = redact_module().load_netbox("https://nb.example.com", "t")
+        self.assertEqual(values, [])
+        self.assertIn("connection refused", error)
+
+
+class NetboxRedactionTest(CallbackCase):
+    """A NetBox address or name is redacted like a SOPS value."""
+
+    netbox = (["192.168.1.10", "rumba.example.com", "example.com"], None)
+
+    def test_address_and_name_are_redacted(self):
+        with self.capture():
+            self.display.display("ok: 192.168.1.10 is traefik.example.com")
+        out = self.printed()
+        self.assertNotIn("192.168.1.10", out)
+        self.assertNotIn("example.com", out)
+        self.assertIn(tag("192.168.1.10"), out)
+
+
+class NetboxDegradeTest(CallbackCase):
+    """Without NetBox, warn once and keep the other rules; never fail the run."""
+
+    netbox = ([], "NETBOX_API is not set")
+
+    def test_warns_once_and_still_redacts_sops_values(self):
+        self.assertEqual(self.err.getvalue().count("[WARNING]"), 1, self.err.getvalue())
+        self.assertIn("NetBox", self.err.getvalue())
+        with self.capture():
+            self.display.display("password hunter2-decoy")
+        self.assertNotIn("hunter2-decoy", self.printed())
+
+
 class RedactionErrorTest(CallbackCase):
     """A redaction bug prints a placeholder and a warning, never the raw text."""
 
@@ -242,7 +318,8 @@ class PlaybookTest(unittest.TestCase):
             f.write("password = old\n")
         with open(os.path.join(self.tmp, "play.yaml"), "w") as f:
             f.write(PLAYBOOK)
-        self.env = dict(os.environ, SOPS_AGE_KEY_FILE=key, ANSIBLE_LOG_PATH=os.path.join(self.tmp, "ansible.log"))
+        # An empty NETBOX_API keeps the subprocess off the network.
+        self.env = dict(os.environ, SOPS_AGE_KEY_FILE=key, ANSIBLE_LOG_PATH=os.path.join(self.tmp, "ansible.log"), NETBOX_API="")
 
     def run_play(self, **env):
         return subprocess.run(

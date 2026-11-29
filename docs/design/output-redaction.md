@@ -43,6 +43,13 @@ The rules live in `ansible/plugins/redact_rules.py`, shared with the
    punctuation around the word are ignored, so a value inside a printed
    result dict is still caught.
 
+Addresses are not in SOPS files: the plays read them from NetBox
+(`docs/design/netbox-source-of-truth.md`). So at start-up the callback also
+reads every NetBox IP address, its DNS name and that name's parent zone
+(`NETBOX_API`, `NETBOX_TOKEN`), and treats them as rule 1 values. The LAN
+domain itself is the SOPS value `dns_domain`, which covers every name under
+it.
+
 Why these two rules and not key names: `docs/design/talos-machine-config.md`,
 "Redacting talosctl output".
 
@@ -58,6 +65,9 @@ The cost is readability in two places:
 - **No Age key, or no `sops`.** The callback warns once, naming the files it
   could not decrypt, and redacts their values by shape only. The run goes on;
   a task that loads the same file fails on its own.
+- **No NetBox access.** The callback warns once and the run goes on.
+  Addresses and host names print unredacted; SOPS values and opaque strings
+  are still redacted.
 - **A bug in redaction.** The message is replaced by
   `<output withheld: redaction failed>` with a warning. The raw text is never
   printed.

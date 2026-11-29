@@ -1,16 +1,4 @@
 dns_domain: ENC[AES256_GCM,data:4Y2jtcMqYU+06+Q=,iv:Hnw7gVxXXbvNnjES8AoTLJ9mAXCbaZ4P4PJKIcScD58=,tag:wrzV073GXvAhco4hfgz1fw==,type:str]
-dns_traefik_lb_ip: ENC[AES256_GCM,data:ZgAvuYK1G61dKA==,iv:UQuxwCVpV7pPc47k4XqrtTqpavlf7s+vilTCcsn9iHk=,tag:QH6MiLJ8XOrP+JPnrtjLQg==,type:str]
-dns_bind9_addresses:
-    bind9-01: ENC[AES256_GCM,data:qnp2QfvkUm0=,iv:Z3CXyDpxHUaMzE7QmSKDq1r+BmBNiLev3KpQrN7c5c8=,tag:TaEYcoRyhAjQHsz3p3p7Sg==,type:str]
-    bind9-02: ENC[AES256_GCM,data:azAV5AUZTIo=,iv:iyJqmZffYmd/nvZrU2ocM6CM2I0IwnMpU9pJWWcYWUY=,tag:Unv3qdYslm1+rny3OSmavQ==,type:str]
-dns_pihole_addresses:
-    pihole-01: ENC[AES256_GCM,data:mAMyMZgzQ3Y=,iv:FG4pbveYQk6GO5QOnMzpXZqpd8yDd6E3Ab2guMJnFqs=,tag:3M57vYEpD40sbxehYLfn4A==,type:str]
-    pihole-02: ENC[AES256_GCM,data:I0dVFvCdq0Y=,iv:oSEtu6D1HSNKEpVuQCQeRrjmaV43V+/YPDbHxi4xDjc=,tag:TUl4CIcC/KBspPiykT6HUw==,type:str]
-dns_lancache_addresses:
-    lancache-01: ENC[AES256_GCM,data:xOMoG77FZrc=,iv:uWcj+0ULXmAKLlzucQ6HCkgo2S2nh4DqSrXn202741A=,tag:A2Z73R50NNGNA5QBXKTM6w==,type:str]
-    lancache-02: ENC[AES256_GCM,data:Tfsb1JNx77A=,iv:JV+e3n78JG9zeVbhv8bdSppYKJqdnwRrfqgZGNonpXg=,tag:nBSluaOjBOJsfjrpWXBiig==,type:str]
-dns_pihole_vip: ENC[AES256_GCM,data:Kc06SoXGtKI=,iv:nht9Q9qg5iTlbjUO1VF8srmtWoHNxNZUyyv7sSPSPdM=,tag:PQZ6k52HadvNkFQf0NIxCA==,type:str]
-dns_lancache_lb_ip: ENC[AES256_GCM,data:X1FZOcX1JNqMaQ==,iv:SOSB6Ssi3V/+3B16Iru77bkapVJBm+440T/cmcVI2HA=,tag:qEvKBX+fCbdU8NenvY8BRw==,type:str]
 dns_passthrough_names:
     - ENC[AES256_GCM,data:NK2r6MFAcTpPKJzirTe6hBHWfUU=,iv:VssIhdYR+gD/d6isIY0qHD8PbvabHDpxMgJ8WeSfCS0=,tag:dJk28p8b8+EfuDEMG2fZCQ==,type:str]
     - ENC[AES256_GCM,data:JmAlRU11/QlZMbNrdRqRT9IN,iv:cbtzS3H1IDwH++qPKnyRBXrR8rF1mDZxepZ8Ed0oUzk=,tag:ebu6JZbHHh6UkGSyBWccoA==,type:str]
@@ -44,7 +32,7 @@ sops:
             U21rQ2FuamwvK1oxakdmcUJSaCs4VkUKOVk2fvJXBbM6BXSSWduvMwgcWSvxH+T1
             4BGEdxLvWlRnvQFGKmgu9ArIUstG6E2gzxd7wdHTtEDoWGxGSp7k5g==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-11-28T20:41:17Z"
-    mac: ENC[AES256_GCM,data:an0oY2gaoEHJaxl31WskNuB1/hhcF7tS2qMRDp/gBXb/gXIWlnp7j9y9PMonovKF0MRB/jKCeheZIt5IiifRa44axU7swjZYzc64CGPEz5KAM4Mqa1sjJdakAsaRxUXPYdaVBYeugjasSAcnX0kErzPZHcxjusQQFrffZjQPRO8=,iv:GU+Ay9Dk4lpm+Xnn8kuRZyG3N9xXLpHcVJm0GJRFxdg=,tag:LvwqNRm4ZoynMwSKj7qeYA==,type:str]
+    lastmodified: "2026-11-29T16:27:34Z"
+    mac: ENC[AES256_GCM,data:2lxO7D1SQ8/yTC4yjQYCS2jKkXbdoEZj+wyymc7B9oDwpyYouTw6mcLedHlu5sc3EoNpAvHQ8b1UGU8wCLHKm20+CeMM+/VgnTJTjgV+Uy61hqamwHf1MM+lra6qE/kHqoNlfRY1T0+3EJ0VW+Hx/LEh9huCW5xfIF7vLG/G10Y=,iv:7ldByT6PfcXz93Dy8u+RfWtbD68lLr8HsUUu8X3yI8c=,tag:SrcDHKhB1DtNgRXz2pvmqQ==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.12.2

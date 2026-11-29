@@ -24,74 +24,24 @@
     - "{{ talos_secrets_sops | dirname }}"
 
 # --- NetBox-sourced facts (the source of truth) ------------------------
-# Control-plane membership: any host of this cluster carrying the
-# controlplane tag. The inventory plugin exposes NetBox tags as a flat list.
-- name: Derive control-plane membership from the NetBox tag.
-  ansible.builtin.set_fact:
-    talos_controlplane_hosts: "{{ _derived }}"
-  vars:
-    _derived: >-
-      {{ talos_cluster_hosts | map('extract', hostvars)
-         | selectattr('tags', 'defined')
-         | selectattr('tags', 'contains', talos_controlplane_netbox_tag)
-         | map(attribute='inventory_hostname') | list }}
-  when: _derived | length > 0
-
-# The fallback list names home-cluster hosts, so another cluster must tag its own.
-- name: Require a control plane drawn from this cluster.
+- name: Require a control plane tagged in NetBox.
   ansible.builtin.assert:
-    that:
-      - talos_controlplane_hosts | length > 0
-      - talos_controlplane_hosts | difference(talos_cluster_hosts) | length == 0
+    that: talos_controlplane_hosts | length > 0
     fail_msg: >-
-      Control plane {{ talos_controlplane_hosts }} is not within cluster
-      '{{ talos_cluster }}' ({{ talos_cluster_hosts | join(', ') }}). Tag its
-      control-plane hosts {{ talos_controlplane_netbox_tag }} in NetBox.
+      No host of cluster '{{ talos_cluster }}' ({{ talos_cluster_hosts | join(', ') }})
+      carries the NetBox tag {{ talos_controlplane_netbox_tag }}.
     quiet: true
 
-# A failed lookup is fatal once the inventory holds Talos hosts; the default
-# VIP literal is only for an empty one. A module, not nb_lookup: macOS
-# getaddrinfo segfaults in the forked worker that runs lookup plugins.
-- name: Look up the control-plane VIP from NetBox.
-  when: talos_static_network
-  block:
-    - name: Query NetBox for the VIP-tagged IP.
-      ansible.builtin.uri:
-        url: >-
-          {{ lookup('ansible.builtin.env', 'NETBOX_API') | regex_replace('/+$', '') }}/api/ipam/ip-addresses/?tag={{ talos_vip_netbox_tag }}&brief=1
-        headers:
-          Authorization: "Token {{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') }}"
-          Accept: application/json
-      register: _vip_query
-      check_mode: false
-      no_log: true
-
-    - name: Keep the tagged records.
-      ansible.builtin.set_fact:
-        _vip_records: "{{ _vip_query.json.results }}"
-  rescue:
-    # Real hosts mean NetBox answered the inventory, so a failed query here is
-    # an error; upgrade.yaml would push the placeholder VIP.
-    - name: Refuse to render live nodes on the placeholder VIP.
-      ansible.builtin.fail:
-        msg: >-
-          The NetBox VIP lookup failed while the inventory holds
-          {{ groups['talos'] | length }} Talos hosts. Fix NetBox access and re-run.
-      when: groups['talos'] | default([]) | length > 0
-
-    - name: No Talos hosts — fall back to the default VIP literal.
-      ansible.builtin.set_fact:
-        _vip_records: []
-
-# Every node shares the VIP's segment, so the VIP's NetBox prefix length is
-# theirs too; the renderer's default route is not (a Mac reports /24).
-- name: Use the NetBox VIP and its prefix length when one is tagged (else keep the defaults).
-  ansible.builtin.set_fact:
-    talos_vip: "{{ _vip_cidr.split('/') | first }}"
-    talos_network_prefixlen: "{{ _vip_cidr.split('/') | last }}"
+- name: Read the control-plane VIP and the cluster's other tagged addresses from NetBox.
+  ansible.builtin.include_role:
+    name: netbox
+    tasks_from: tagged-ips
+    # The included tasks do not inherit the tag this file is imported under.
+    apply:
+      tags: [always]
   vars:
-    _vip_cidr: "{{ _vip_records | map(attribute='address') | list | first | default('') }}"
-  when: talos_static_network and _vip_cidr is search('/')
+    netbox_ip_tags: "{{ {'talos_vip': talos_vip_netbox_tag} | combine(talos_netbox_ip_tags) }}"
+  when: talos_static_network
 
 # upgrade.yaml pushes any diff, so a prefix or gateway that cannot be right
 # stops the render here instead of re-addressing every node.
@@ -105,7 +55,7 @@
         == (talos_network_gateway ~ '/' ~ talos_network_prefixlen) | ansible.utils.ipaddr('network')
     fail_msg: >-
       {{ node }}: prefix /{{ talos_network_prefixlen }} or the gateway does not fit its
-      address. Check the NetBox talos-vip record's prefix and the renderer's default route.
+      address. Check the mask on its NetBox primary IPv4 and the wan-router device at its site.
     quiet: true
   loop: "{{ talos_cluster_hosts }}"
   loop_control:
@@ -117,7 +67,7 @@
     msg:
       - >-
         Cluster {{ talos_cluster_name }}, endpoint {{ talos_cluster_endpoint }}{{
-        (', VIP ' ~ talos_vip ~ ', node prefix /' ~ talos_network_prefixlen) if talos_static_network else '' }}
+        (', VIP ' ~ talos_vip) if talos_static_network else '' }}
       - "Control plane ({{ talos_controlplane_hosts | length }}): {{ talos_controlplane_hosts | join(', ') }}"
       - >-
         Workers ({{ (talos_cluster_hosts | difference(talos_controlplane_hosts)) | length }}):

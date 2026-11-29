@@ -40,8 +40,13 @@ List everything with `ansible-inventory --graph`.
 
 ## Per-host vars
 
-The plugin populates `ansible_host` from `primary_ip4.address`.
-`group_vars/all.yaml` carries two
+The plugin populates `ansible_host` from `primary_ip4.address`, and
+`compose:` adds `netbox_prefixlen`, the mask of that address.
+`group_vars/all.yaml` builds `cidr_subnet` from it and `gateway` from the
+primary IPv4 of the device with role `wan-router` at the host's site, so a
+site with static hosts needs exactly one such device. A play on `localhost`
+reads a target's gateway as `netbox_gateways[hostvars[<target>].site]`.
+`group_vars/all.yaml` also carries two
 runtime aliases that the plugin's `compose:` can't construct directly
 (it doesn't see fields enriched by `interfaces: true` / `dns_name: true`):
 

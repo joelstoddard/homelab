@@ -7,10 +7,15 @@
 # to the next nameserver on timeout, so the public fallback never masks
 # the chain with a cached NXDOMAIN — docs/design/host-monitoring.md.
 
-- name: Load the DNS chain group vars for the Pi-hole VIP (SOPS-encrypted).
-  community.sops.load_vars:
-    file: "{{ inventory_dir }}/group_vars/dns.sops.yaml"
-  no_log: true
+- name: Read the Pi-hole VIP from NetBox.
+  ansible.builtin.include_role:
+    name: netbox
+    tasks_from: tagged-ips
+    apply:
+      tags: [always]
+  vars:
+    netbox_ip_tags:
+      dns_pihole_vip: pihole-vip
 
 - name: Point name resolution at the Pi-hole VIP first, a public resolver second.
   ansible.builtin.template:

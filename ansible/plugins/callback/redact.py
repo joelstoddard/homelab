@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from ansible import constants as C
@@ -19,7 +20,7 @@ from redact_rules import redact  # noqa: E402
 DOCUMENTATION = """
     name: redact
     type: stdout
-    short_description: default output with SOPS values and opaque strings redacted
+    short_description: default output with SOPS values, NetBox addresses and opaque strings redacted
     description:
       - The default callback, with every message Display prints passed through the redaction rules.
     extends_documentation_fragment:
@@ -28,6 +29,7 @@ DOCUMENTATION = """
     requirements:
       - set as stdout in configuration
       - sops on PATH, and the Age key, for the SOPS-value rule
+      - NETBOX_API and NETBOX_TOKEN, for the NetBox addresses and names
 """
 
 ANSIBLE_DIR = os.path.dirname(PLUGINS_DIR)
@@ -70,6 +72,42 @@ def load_secrets(paths):
     return secrets, failures
 
 
+def fetch_json(url, token):
+    request = urllib.request.Request(url, headers={"Authorization": f"Token {token}", "Accept": "application/json"})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        return json.load(response)
+
+
+def netbox_values(records):
+    """Every address without its mask, every DNS name, and each name's parent zone."""
+    values = set()
+    for record in records:
+        values.add(record["address"].split("/")[0])
+        name = record.get("dns_name") or ""
+        if name:
+            values.add(name)
+            # The zone covers names NetBox does not list; a bare public suffix is no zone.
+            zone = name.partition(".")[2]
+            if "." in zone:
+                values.add(zone)
+    return sorted(values)
+
+
+def load_netbox(api, token):
+    """Return (values to redact, None), or ([], reason) when NetBox cannot be read."""
+    if not api or not token:
+        return [], "NETBOX_API or NETBOX_TOKEN is not set"
+    records, url = [], f"{api.rstrip('/')}/api/ipam/ip-addresses/?limit=1000"
+    try:
+        while url:
+            page = fetch_json(url, token)
+            records += page["results"]
+            url = page.get("next")
+    except Exception as e:
+        return [], f"{type(e).__name__}: {e}"
+    return netbox_values(records), None
+
+
 def _with_msg(args, kwargs, change):
     if args and isinstance(args[0], str):
         return (change(args[0]),) + args[1:], kwargs
@@ -109,7 +147,12 @@ class CallbackModule(DefaultCallback):
     def __init__(self):
         super().__init__()
         secrets, failures = load_secrets(find_sops_files(ANSIBLE_DIR))
-        install(self._display, secrets)
+        addresses, netbox_error = load_netbox(os.environ.get("NETBOX_API", ""), os.environ.get("NETBOX_TOKEN", ""))
+        install(self._display, secrets + [addresses])
+        if netbox_error:
+            self._display.warning(
+                f"redact: NetBox not read ({netbox_error}); addresses and the domain print unredacted"
+            )
         if failures:
             names = ", ".join(os.path.relpath(p, ANSIBLE_DIR) for p in failures)
             self._display.warning(

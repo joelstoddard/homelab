@@ -45,8 +45,6 @@ ALLOY_CONFIG   := $(HOME_TREE)/alloy/app/config
 DNS_VARS_FILE      := ../ansible/inventory/group_vars/dns.sops.yaml
 PIHOLE_PASSWORD_COPIES := $(HOME_TREE)/nebula-sync/app/secret.sops.yaml \
                           $(HOME_TREE)/host-monitoring/app/secret-pihole-exporter.sops.yaml
-# The talos role's copy of INGEST_LB_IP: Ansible cannot read Flux's Secret.
-TALOS_VARS_FILE    := ../ansible/roles/talos/vars/homelab.sops.yaml
 CLUSTER_SECRETS    := $(HOME_TREE)/cluster-secrets/app/secrets.sops.yaml
 TALOS_LOGS_SERVICE := $(HOME_TREE)/host-monitoring/app/alloy-talos/service-talos-logs.yaml
 INGEST_SERVICES    := $(HOME_TREE)/host-monitoring/app/alloy-gateway/service-syslog.yaml \
@@ -78,7 +76,7 @@ help:
 	@echo "              OCIRepository matches CILIUM_VERSION, kubectl kustomize builds each root and"
 	@echo "              every */app, every Flux path stays in its own tree, kubernetes/ holds no"
 	@echo "              manifest, every *.sops.yaml is encrypted, every *.json parses, and every"
-	@echo "              PIHOLE_PASSWORD copy and talos_logging_address match their sources (need the"
+	@echo "              PIHOLE_PASSWORD copy matches its source (needs the"
 	@echo "              age key), and skylab's NodePort bind, metadata deny, app egress policies and"
 	@echo "              no NodePort/LB Service."
 	@echo "  lint-offline - lint without the age-key comparisons. CI runs it."
@@ -267,12 +265,6 @@ lint: lint-offline
 			exit 1; }; \
 	done
 	@echo ">> every PIHOLE_PASSWORD copy matches dns_pihole_web_password"
-	@a=$$(sops -d --extract '["talos_logging_address"]' $(TALOS_VARS_FILE)) || exit 1; \
-	b=$$(sops -d --extract '["stringData"]["INGEST_LB_IP"]' $(CLUSTER_SECRETS)) || exit 1; \
-	[ -n "$$a" ] && [ "$$a" = "$$b" ] || { \
-		echo "$(TALOS_VARS_FILE) talos_logging_address is empty or differs from INGEST_LB_IP; change both." >&2; \
-		exit 1; }
-	@echo ">> talos_logging_address matches INGEST_LB_IP"
 	@sops -d --extract '["stringData"]["TALOS_NODE_SOURCE_RANGES"]' $(CLUSTER_SECRETS) | python3 -c 'import ipaddress, json, sys; r = json.load(sys.stdin); sys.exit(not (r and all(ipaddress.ip_network(c).prefixlen == 32 for c in r)))' || { \
 		echo "TALOS_NODE_SOURCE_RANGES in $(CLUSTER_SECRETS) must be a non-empty JSON list of /32s." >&2; \
 		exit 1; }

@@ -45,6 +45,17 @@
             file: "{{ inventory_dir }}/group_vars/dns.sops.yaml"
           no_log: true
 
+        - name: Read the VIP and the ingress address from NetBox.
+          ansible.builtin.include_role:
+            name: netbox
+            tasks_from: tagged-ips
+            apply:
+              tags: [always]
+          vars:
+            netbox_ip_tags:
+              dns_pihole_vip: pihole-vip
+              dns_traefik_lb_ip: traefik-lb
+
         - name: Read each instance's FTL version.
           ansible.builtin.command:
             cmd: pihole-FTL --version

@@ -81,7 +81,7 @@ Current implementation:
   up sleeping target hosts.
 - `02-preflights` — OS-agnostic orchestrator. Generic hygiene first:
   `resolv.yaml` writes `/etc/resolv.conf` with the Pi-hole pair's VIP
-  (`dns_pihole_vip`, loaded from `dns.sops.yaml`) ahead of a public fallback,
+  (`dns_pihole_vip`, the NetBox IP tagged `pihole-vip`) ahead of a public fallback,
   because only the DNS chain answers the LAN domain the hosts push metrics
   and logs to.
   `zram.yaml` (tag `zram`, proxmox-group only) then gives the hypervisors a
@@ -106,9 +106,10 @@ Current implementation:
   the terraform token as `pve_exporter_token`).
 - `talos` — OS library driving the Talos Kubernetes cluster from the operator
   workstation (Talos has no SSH/Python). Config generation uses plain
-  `talosctl`: `config.yaml` resolves the VIP and the nodes' prefix length
+  `talosctl`: `config.yaml` resolves the VIP
   (NetBox IP tagged `talos-vip`, via `uri`, not `nb_lookup`, which segfaults
-  in the forked worker on macOS) and control-plane membership (NetBox tag
+  in the forked worker on macOS), each node's prefix length and gateway (the
+  mask on its primary IPv4, the `wan-router` device at its site) and control-plane membership (NetBox tag
   `k8s-controlplane`, within the cluster's site), generates/reuses the SOPS-encrypted secret bundle at
   `roles/talos/files/secrets.sops.yaml`, renders `templates/patches/` from
   NetBox/inventory, and runs `talosctl gen config` + `machineconfig patch`
@@ -125,8 +126,8 @@ Current implementation:
   `CILIUM_VERSION`, once, only if the release is absent; Flux owns it after
   that) and `health.yaml` (`talosctl health`, last, because Ready needs the
   CNI). That order is load-bearing: `docs/design/cilium-bootstrap.md`. Cluster
-  identity lives in `roles/talos/defaults/main.yaml` (fallbacks for the
-  NetBox-derived values), not in a group_vars file, because the `localhost`
+  identity lives in `roles/talos/defaults/main.yaml` (expressions over
+  NetBox, with no literal fallback), not in a group_vars file, because the `localhost`
   config/bootstrap plays are not members of the `talos` inventory group.
   Nodes carry `topology.kubernetes.io/zone` = physical host (NUC from NetBox
   for VMs, the Pi itself) and a kubelet bind mount of `/var/lib/longhorn` —
@@ -160,8 +161,15 @@ Current implementation:
   every subnet-routed tailnet client shares. `resolv.yaml` asserts that no link resolves
   through the chain itself. Every container must run Debian 13, and the role
   asserts it: Debian 12's BIND 9.18 rejects `tls` in `forwarders` and its
-  `docker-compose` is the Python v1. Addresses are in
-  `group_vars/dns.sops.yaml`. See `roles/dns/README.md`.
+  `docker-compose` is the Python v1. The six container addresses and the VIP
+  and the two LB addresses come from NetBox (`group_vars/dns.yaml`; the tags
+  `pihole-vip`, `traefik-lb`, `lancache-lb`); the domain, the web password and
+  the passthrough names are in `group_vars/dns.sops.yaml`. See `roles/dns/README.md`.
+- `netbox` — one task file, `tagged-ips.yaml`: sets a fact to the address of
+  the one NetBox IP carrying a tag, for the floating addresses no host owns,
+  and fails unless exactly one record carries it. NetBox is the only source
+  of network facts and no value has a literal fallback:
+  `docs/design/netbox-source-of-truth.md`.
 - Post-cluster orchestrators (external services, extras, tests) are planned,
   not yet implemented and so not yet numbered. Cluster bootstrap is
   deliberately not one of them: it is the `talos` library +
@@ -170,7 +178,7 @@ Current implementation:
 
 Per-host secrets (e.g., `root_password`) live in `ansible/inventory/host_vars/<hostname>.sops.yaml`, SOPS+Age encrypted. Each play loads them via a `community.sops.load_vars` pre-task that maps the NetBox-capitalized inventory hostname to the lowercase filename on disk. Recipients are configured in the repo-root `.sops.yaml`: one named age key per holder (each device, an offline `recovery` key in Bitwarden, each cluster), listed per rule; add or retire one with `make sops-updatekeys`, plus `make sops-rotate` on retirement (`updatekeys` keeps the data key). See `docs/design/sops-recipients.md`.
 
-Ansible output is redacted by the `redact` stdout callback (`ansible.cfg`, `ansible/plugins/callback/redact.py`): at start-up it decrypts every `*.sops.yaml` under `ansible/` into memory, then every message `Display` prints or logs (results at any verbosity, `--diff`, warnings, failures) has those values and any opaque 24+-character token replaced by `<REDACTED sha256:xxxxxxxx>`. The rules live in `ansible/plugins/redact_rules.py`, shared with the `talos_redact` filter. Without the Age key it warns once and redacts by shape only. It does not cover output printed before callbacks load (the NetBox inventory's `-v` lines), ad-hoc `ansible`, or an `ANSIBLE_STDOUT_CALLBACK` override. Keep `no_log` anyway. See `docs/design/output-redaction.md`.
+Ansible output is redacted by the `redact` stdout callback (`ansible.cfg`, `ansible/plugins/callback/redact.py`): at start-up it decrypts every `*.sops.yaml` under `ansible/` into memory and reads every NetBox IP address, DNS name and zone (addresses are NetBox data, not SOPS values), then every message `Display` prints or logs (results at any verbosity, `--diff`, warnings, failures) has those values and any opaque 24+-character token replaced by `<REDACTED sha256:xxxxxxxx>`. The rules live in `ansible/plugins/redact_rules.py`, shared with the `talos_redact` filter. Without the Age key it warns once and redacts by shape only. It does not cover output printed before callbacks load (the NetBox inventory's `-v` lines), ad-hoc `ansible`, or an `ANSIBLE_STDOUT_CALLBACK` override. Keep `no_log` anyway. See `docs/design/output-redaction.md`.
 
 A second callback, `annotate` (`ansible/plugins/callback/annotate.py`), posts a Grafana Operator annotation through `scripts/annotate` for every playbook run that changed something and was not `--check`; OpenTofu applies (`scripts/annotate-tofu`) and `make -C kubernetes apply` do the same. It never fails a run. See `docs/design/observability.md`, "Change annotations".
 
@@ -725,15 +733,16 @@ fallback schema for environments without NetBox.
 - Group vars in `ansible/inventory/group_vars/` (inventory-adjacent so they load for every playbook) — default SSH user is `admin` with key-based auth, overridden to `root` for the `proxmox` group during the Debian → Proxmox conversion phase.
 - Jinja2 templates in role `templates/` dirs generate per-host configs (iPXE scripts, Debian preseeds, dnsmasq).
 - Commit messages follow `type: Description` format (e.g., `chore: Add PXELINUX...`).
-- Cluster identity (`proxmox_cluster_name`, `proxmox_cluster_leader`) lives in
-  `group_vars/proxmox.yaml`. The leader runs `pvecm create`; followers run
+- Cluster identity (`proxmox_cluster_name`, `proxmox_cluster_leader`) is read
+  from NetBox in `group_vars/proxmox.yaml`: the NUC's cluster, and the one NUC
+  tagged `proxmox-leader`. The leader runs `pvecm create`; followers run
   `pvecm add <leader>`.
 - Talos cluster identity lives in `roles/talos/defaults/main.yaml` — NOT a
   group_vars file — because the Talos bootstrap runs from `localhost`, which is
   not in the `talos` inventory group. NetBox is the source of truth: the
   control-plane VIP comes from the NetBox IP tagged `talos-vip`, and
-  control-plane membership from the `k8s-controlplane` tag; the literals in the
-  defaults are fallbacks. The control plane is 5 nodes, one per physical host
+  control-plane membership from the `k8s-controlplane` tag; a missing answer
+  stops the render. The control plane is 5 nodes, one per physical host
   (the 4 `k8s-server` VMs + the `kosmos` Pi), so the quorum survives any single
   host failure.
 - Renovate (Mend-hosted app, `renovate.json5`) opens PRs for outdated pins, grouping paired versions;
