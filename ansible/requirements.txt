@@ -10,6 +10,7 @@ cffi==2.1.1
 charset-normalizer==3.5.3
 click==8.5.1
 click-help-colors==0.9.4
+coverage==7.17.5
 cryptography==50.0.2
 docker==7.2.0
 enrich==1.2.7

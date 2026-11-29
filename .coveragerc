@@ -1,0 +1,18 @@
+[run]
+branch = true
+parallel = true
+patch = subprocess
+source =
+    ansible/plugins
+    ansible/roles/talos/filter_plugins
+    kubernetes/clusters/homelab/monitoring/app/dashboards
+    kubernetes/clusters/homelab/monitoring/app/proxmox-annotations
+    scripts
+omit =
+    */test_*.py
+
+# A ratchet: raise it as tests are added, never lower it.
+[report]
+fail_under = 74
+show_missing = true
+skip_covered = true
