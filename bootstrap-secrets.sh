@@ -178,24 +178,12 @@ else
         echo "  Press Ctrl-C in the next 5s to abort." >&2
         sleep 5
     fi
-    read -rp "  Proxmox API endpoint URL (e.g. https://<leader>.example.com:8006/): " proxmox_endpoint
-    if [[ -z "$proxmox_endpoint" ]]; then
-        echo "Endpoint URL is required." >&2
-        exit 1
-    fi
-    read -rp "  LAN gateway IPv4 (e.g. 192.168.1.1): " lan_gateway
-    if [[ -z "$lan_gateway" ]]; then
-        echo "LAN gateway IPv4 is required." >&2
-        exit 1
-    fi
     PASSPHRASE="$(openssl rand -base64 32)"
     SOPS_AGE_KEY_FILE="$AGE_KEY_FILE" \
         sops --encrypt --input-type yaml --output-type yaml \
         --filename-override "$OPENTOFU_SECRETS_FILE" /dev/stdin \
         > "$OPENTOFU_SECRETS_FILE" <<EOF
 state_encryption_passphrase: "$PASSPHRASE"
-proxmox_endpoint: "$proxmox_endpoint"
-lan_gateway: "$lan_gateway"
 EOF
     echo "  Wrote $OPENTOFU_SECRETS_FILE. Commit it."
 fi

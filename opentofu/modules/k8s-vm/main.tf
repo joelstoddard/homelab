@@ -30,6 +30,20 @@ data "netbox_device" "host" {
   }
 }
 
+# The MAC is read from NetBox, and must equal the convention below: a typo in
+# NetBox would otherwise change the MAC of a running node.
+data "netbox_mac_address" "nic" {
+  virtual_machine_name = var.vm_name
+  vminterface_name     = "01"
+
+  lifecycle {
+    postcondition {
+      condition     = lower(self.mac_address) == local.convention_mac
+      error_message = "NetBox records a MAC for '${var.vm_name}' interface 01 that is not ${local.convention_mac}. Correct NetBox."
+    }
+  }
+}
+
 locals {
   nb_vm = try(data.netbox_virtual_machines.match.virtual_machines[0], null)
 
@@ -41,8 +55,9 @@ locals {
   #   servers: vm_id = 100 + N, mac = 52:54:00:00:01:NN
   #   agents:  vm_id = 200 + N, mac = 52:54:00:00:02:NN
   vm_id    = local.is_server ? (100 + local.idx) : (200 + local.idx)
-  mac      = format("52:54:00:00:%s:%02d", local.is_server ? "01" : "02", local.idx)
   role_tag = local.is_server ? "k8s-server" : "k8s-agent"
+
+  convention_mac = format("52:54:00:00:%s:%02d", local.is_server ? "01" : "02", local.idx)
 
   # Workers balloon down to 4000 MB; the control plane keeps etcd fully
   # resident — docs/design/zram-swap.md, "Ballooning the workers".
@@ -64,7 +79,7 @@ module "vm" {
 
   disk_datastore_id = var.disk_datastore_id
   network_bridge    = var.network_bridge
-  mac_address       = local.mac
+  mac_address       = lower(data.netbox_mac_address.nic.mac_address)
   iso_file_id       = var.iso_file_id
 
   tags        = ["k8s", local.role_tag]

@@ -19,7 +19,6 @@ module "bind9_01" {
   name             = "bind9-01"
   node_name        = "Rumba"
   template_file_id = proxmox_download_file.debian_13.id
-  ipv4_gateway     = var.lan_gateway
   ssh_public_keys  = [trimspace(file(pathexpand(var.operator_ssh_public_key_path)))]
 }
 
@@ -28,7 +27,6 @@ module "lancache_02" {
   name             = "lancache-02"
   node_name        = "Rumba"
   template_file_id = proxmox_download_file.debian_13.id
-  ipv4_gateway     = var.lan_gateway
   ssh_public_keys  = [trimspace(file(pathexpand(var.operator_ssh_public_key_path)))]
 }
 

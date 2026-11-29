@@ -19,7 +19,6 @@ module "bind9_02" {
   name             = "bind9-02"
   node_name        = "Salsa"
   template_file_id = proxmox_download_file.debian_13.id
-  ipv4_gateway     = var.lan_gateway
   ssh_public_keys  = [trimspace(file(pathexpand(var.operator_ssh_public_key_path)))]
 }
 
@@ -28,7 +27,6 @@ module "lancache_01" {
   name             = "lancache-01"
   node_name        = "Salsa"
   template_file_id = proxmox_download_file.debian_13.id
-  ipv4_gateway     = var.lan_gateway
   ssh_public_keys  = [trimspace(file(pathexpand(var.operator_ssh_public_key_path)))]
 }
 
