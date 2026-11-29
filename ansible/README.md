@@ -34,9 +34,9 @@ The machine you run `make apply-pxe` on (the PXE server) needs:
 - **No conflicting services on UDP/67 (DHCP), UDP/69 (TFTP), UDP/53
   (DNS) on the host.** `systemd-resolved` in particular binds UDP/53
   — disable or move it before bringing up the 00-pxe stack.
-- **Python 3.11+** (ansible-core 2.18 requirement). The
-  `ansible/Makefile` `build` target enforces this floor. Pi OS Bullseye
-  ships 3.10 — upgrade to Bookworm or override with
+- **Python 3.13+** (ansible-core 2.22 requirement). The
+  `ansible/Makefile` `build` target enforces this floor. Pi OS Bookworm
+  ships 3.11 — upgrade to Trixie or override with
   `PYTHON=python3.13 make build` if you've sideloaded a newer
   interpreter.
 - **Operator account in the `docker` group.** `install.sh` adds the
