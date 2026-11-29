@@ -14,6 +14,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from ansible._internal._task import UnifiedTaskResult
 from ansible.executor.task_result import TaskResult
 from ansible.inventory.host import Host
 from ansible.playbook.task import Task
@@ -71,7 +72,8 @@ class CallbackCase(unittest.TestCase):
         return stack
 
     def result(self, data):
-        return TaskResult(Host("h1"), self.task, data)
+        # Since ansible-core 2.19 a callback's TaskResult wraps a UnifiedTaskResult, not a dict.
+        return TaskResult(Host("h1"), self.task, UnifiedTaskResult.from_action_result_dict(data))
 
     def printed(self):
         return self.out.getvalue() + self.err.getvalue()
