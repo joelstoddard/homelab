@@ -18,6 +18,8 @@
   tags: [zram]
 
 - name: Run the proxmox-group lifecycle (debian-to-pve, cluster, api-token, monitoring-token).
+  # The tag lets `TAGS=proxmox-install` load this dynamic include; inside, only
+  # debian-to-pve's tasks carry it. No `apply`: that would tag the cluster join too.
   ansible.builtin.include_role:
     name: proxmox
     tasks_from: "{{ item }}"
@@ -27,6 +29,7 @@
     - api-token
     - monitoring-token
   when: "'proxmox' in group_names"
+  tags: [proxmox-install]
 
 - name: Run the alloy-group lifecycle.
   ansible.builtin.include_role:
