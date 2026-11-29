@@ -24,6 +24,9 @@ a moved gateway or a new control-plane node is one NetBox edit.
 | DNS chain addresses | VMs tagged `bind9`, `pihole`, `lancache` | `dns_*_addresses` in `group_vars/dns.yaml` |
 | Pi-hole VIP | the IP tagged `pihole-vip` | `roles/netbox/tasks/tagged-ips.yaml` |
 | Talos VIP | the IP tagged `talos-vip` | `roles/netbox/tasks/tagged-ips.yaml` |
+| Ingress address | the IP tagged `traefik-lb` | `tagged-ips.yaml`, as `dns_traefik_lb_ip` |
+| LANCache address | the IP tagged `lancache-lb` | `tagged-ips.yaml`, as `dns_lancache_lb_ip` |
+| Talos log receiver | the IP tagged `ingest-lb` | `tagged-ips.yaml`, as `talos_logging_address` (home cluster only) |
 | Control plane | hosts tagged `k8s-controlplane` | `talos_controlplane_hosts` |
 | Proxmox cluster name | the NUC's cluster | `proxmox_cluster_name` |
 | Proxmox leader | the NUC tagged `proxmox-leader` | `proxmox_cluster_leader` |
@@ -44,9 +47,15 @@ order.
   `gateway`, by design.
 - **Every primary IPv4 carries the LAN's real mask.** The mask is what the
   hosts are configured with.
-- **The discovered LoadBalancer records are not a source.** The cluster
-  writes them, so reading them into the cluster's own config is circular, and
-  they vanish on a rebuild.
+- **The LoadBalancer tags sit on records the Kubernetes discovery created.**
+  The cluster writes those records, so a discovery sync that drops a tag, or
+  a rebuild that removes a record, leaves the tag on no address. The lookup
+  then stops the run; it never substitutes. Re-tag the record, or tag a
+  hand-made one.
+- **`cluster-secrets` is a hand-kept copy of these addresses.** Flux cannot
+  query NetBox, so `INGEST_LB_IP`, `TRAEFIK_LB_IP` and the others in
+  `kubernetes/clusters/homelab/cluster-secrets/` must be changed together
+  with NetBox.
 
 ## What stays local, and why
 

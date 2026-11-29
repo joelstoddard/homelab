@@ -282,8 +282,8 @@ defaults that hide the control-plane components.
   machined and kernel logs live outside `/var/log/pods`, and Talos ships them
   only as JSON lines over TCP or UDP. The talos role's node patch points
   `machine.logging.destinations` at `tcp://<ingest address>:5170/`, tagged
-  with the node name (`talos_logging_address`, from
-  `ansible/roles/talos/vars/homelab.sops.yaml`). That stream carries kernel
+  with the node name (`talos_logging_address`, the NetBox IP tagged
+  `ingest-lb`, named in `ansible/roles/talos/vars/homelab.yaml`). That stream carries kernel
   messages too, as `service="kernel"`, so there is no `KmsgLogConfig`: its
   lines duplicate the service stream, take no tags, and arrive from the
   node's Cilium internal address, which Alloy cannot map to a node name. The

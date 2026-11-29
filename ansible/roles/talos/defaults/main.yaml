@@ -63,6 +63,8 @@ talos_cluster_name: "homelab"
 # Shared control-plane VIP, which Talos floats across the control-plane nodes.
 # config.yaml sets talos_vip to the one NetBox IP carrying this tag.
 talos_vip_netbox_tag: "talos-vip"
+# More {fact: NetBox tag} pairs a cluster on the LAN resolves the same way.
+talos_netbox_ip_tags: {}
 talos_cluster_endpoint: "https://{{ talos_vip }}:6443"
 
 # Resolvers for the installed nodes. Talos configures none, so they fall
@@ -109,7 +111,7 @@ talos_install_disk: "/dev/sda"
 
 # --- Machine logs ---------------------------------------------------------
 # Where nodes send service and kernel logs; an empty address sends none. The
-# home cluster sets it in vars/homelab.sops.yaml, and the port must match the
+# home cluster reads it from NetBox (vars/homelab.yaml), and the port must match the
 # talos-logs Service in kubernetes/clusters/homelab/host-monitoring/app/alloy-talos/.
 talos_logging_address: ""
 talos_logging_port: 5170

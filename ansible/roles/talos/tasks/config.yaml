@@ -32,7 +32,7 @@
       carries the NetBox tag {{ talos_controlplane_netbox_tag }}.
     quiet: true
 
-- name: Read the control-plane VIP from NetBox.
+- name: Read the control-plane VIP and the cluster's other tagged addresses from NetBox.
   ansible.builtin.include_role:
     name: netbox
     tasks_from: tagged-ips
@@ -40,8 +40,7 @@
     apply:
       tags: [always]
   vars:
-    netbox_ip_tags:
-      talos_vip: "{{ talos_vip_netbox_tag }}"
+    netbox_ip_tags: "{{ {'talos_vip': talos_vip_netbox_tag} | combine(talos_netbox_ip_tags) }}"
   when: talos_static_network
 
 # upgrade.yaml pushes any diff, so a prefix or gateway that cannot be right

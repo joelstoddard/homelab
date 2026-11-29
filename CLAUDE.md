@@ -162,8 +162,9 @@ Current implementation:
   through the chain itself. Every container must run Debian 13, and the role
   asserts it: Debian 12's BIND 9.18 rejects `tls` in `forwarders` and its
   `docker-compose` is the Python v1. The six container addresses and the VIP
-  come from NetBox (`group_vars/dns.yaml`, the `pihole-vip` tag); the domain
-  and the LB addresses are in `group_vars/dns.sops.yaml`. See `roles/dns/README.md`.
+  and the two LB addresses come from NetBox (`group_vars/dns.yaml`; the tags
+  `pihole-vip`, `traefik-lb`, `lancache-lb`); the domain, the web password and
+  the passthrough names are in `group_vars/dns.sops.yaml`. See `roles/dns/README.md`.
 - `netbox` — one task file, `tagged-ips.yaml`: sets a fact to the address of
   the one NetBox IP carrying a tag, for the floating addresses no host owns,
   and fails unless exactly one record carries it. NetBox is the only source

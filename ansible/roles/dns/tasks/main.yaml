@@ -24,7 +24,7 @@
   no_log: true
   tags: [always]
 
-- name: Read the Pi-hole VIP from NetBox.
+- name: Read the floating addresses from NetBox.
   ansible.builtin.include_role:
     name: netbox
     tasks_from: tagged-ips
@@ -33,6 +33,8 @@
   vars:
     netbox_ip_tags:
       dns_pihole_vip: pihole-vip
+      dns_traefik_lb_ip: traefik-lb
+      dns_lancache_lb_ip: lancache-lb
   tags: [always]
 
 - name: Require the chain inputs.
@@ -46,8 +48,8 @@
       - dns_bind9_addresses is defined
       - dns_bind9_addresses | length > 0
     fail_msg: >-
-      dns_domain, dns_traefik_lb_ip and dns_bind9_addresses must be set — see
-      the "Group variables" section of ansible/roles/dns/README.md.
+      dns_domain must be set in dns.sops.yaml, and NetBox must tag the Bind9
+      VMs bind9 — see "Group variables" in ansible/roles/dns/README.md.
 
 - name: Refuse to configure a link that resolves through the chain.
   ansible.builtin.import_tasks: resolv.yaml
