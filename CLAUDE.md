@@ -599,8 +599,9 @@ an API key. One Rails container with Sidekiq embedded, whose entrypoint copies
 `public_dist` into an `emptyDir` `public/` and migrates and seeds on every
 start — the seed creates the admin `demo@dawarich.app` / `safepassword` on an
 empty database, deleted by hand after every fresh install. Its own PostGIS
-(`imresamu/postgis` 17, the multi-arch build; 5Gi, volume one level above
-`PGDATA`) and a `noeviction` Valkey; the Sure `TMPDIR` init container.
+(`imresamu/postgis` 17, the multi-arch build; 5Gi, volume on the image's
+`VOLUME` path `/var/lib/postgresql/data`, `PGDATA` its `pgdata` subdirectory —
+mounted anywhere else, an anonymous node-disk volume hides the claim) and a `noeviction` Valkey; the Sure `TMPDIR` init container.
 `APPLICATION_HOSTS` must name every `Host` it is reached by, or Rails answers
 403; `/api/v1/health` is exempt, so the probes use it. Its Yabeda `/metrics`
 needs basic auth, so `cluster.alloy` scrapes it explicitly on the Service name
