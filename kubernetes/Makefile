@@ -1,5 +1,5 @@
 # GNU make required.
-.PHONY: default help build lint lint-offline check apply components secret sync generate probe status
+.PHONY: default help build lint lint-offline check apply components secret sync generate generate-secrets probe status
 .NOTPARALLEL:
 
 # One Flux installation per cluster, each reconciling its own clusters/<name>
@@ -46,6 +46,9 @@ DNS_VARS_FILE      := ../ansible/inventory/group_vars/dns.sops.yaml
 PIHOLE_PASSWORD_COPIES := $(HOME_TREE)/nebula-sync/app/secret.sops.yaml \
                           $(HOME_TREE)/host-monitoring/app/secret-pihole-exporter.sops.yaml
 CLUSTER_SECRETS    := $(HOME_TREE)/cluster-secrets/app/secrets.sops.yaml
+# Which NetBox object each address key of cluster-secrets copies.
+NETBOX_MAPPING     := $(HOME_TREE)/cluster-secrets/netbox.json
+TS_ROUTES_FILE     := $(HOME_TREE)/tailscale/app/deployment.yaml
 TALOS_LOGS_SERVICE := $(HOME_TREE)/host-monitoring/app/alloy-talos/service-talos-logs.yaml
 INGEST_SERVICES    := $(HOME_TREE)/host-monitoring/app/alloy-gateway/service-syslog.yaml \
                       $(HOME_TREE)/host-monitoring/app/graphite-exporter.yaml
@@ -76,10 +79,11 @@ help:
 	@echo "              OCIRepository matches CILIUM_VERSION, kubectl kustomize builds each root and"
 	@echo "              every */app, every Flux path stays in its own tree, kubernetes/ holds no"
 	@echo "              manifest, every *.sops.yaml is encrypted, every *.json parses, and every"
-	@echo "              PIHOLE_PASSWORD copy matches its source (needs the"
-	@echo "              age key), and skylab's NodePort bind, metadata deny, app egress policies and"
+	@echo "              PIHOLE_PASSWORD copy matches its source and the address keys of cluster-secrets"
+	@echo "              match NetBox (need the age key, NETBOX_API and NETBOX_TOKEN), and skylab's NodePort bind, metadata deny, app egress policies and"
 	@echo "              no NodePort/LB Service."
-	@echo "  lint-offline - lint without the age-key comparisons. CI runs it."
+	@echo "  lint-offline - lint without the age-key and NetBox comparisons. CI runs it."
+	@echo "  generate-secrets - Write the cluster-secrets address keys that differ from NetBox."
 	@echo "  check     - Server-side dry run of CLUSTER's flux-system/ (client-side before the first install)."
 	@echo "  apply     - components -> sops-age secret -> sync, on CLUSTER. Idempotent. Default."
 	@echo "  generate  - Regenerate every tree's gotk-components.yaml from FLUX_VERSION (needs the flux CLI)."
@@ -269,6 +273,18 @@ lint: lint-offline
 		echo "TALOS_NODE_SOURCE_RANGES in $(CLUSTER_SECRETS) must be a non-empty JSON list of /32s." >&2; \
 		exit 1; }
 	@echo ">> TALOS_NODE_SOURCE_RANGES is a list of node /32s"
+	@../scripts/cluster-secrets --check $(NETBOX_MAPPING) $(CLUSTER_SECRETS)
+	@a=$$(awk '/name: TS_ROUTES/ { getline; print $$2 }' $(TS_ROUTES_FILE)); \
+	b=$$(sops -d --extract '["stringData"]["LAN_PREFIX"]' $(CLUSTER_SECRETS)) || exit 1; \
+	[ -n "$$a" ] && [ "$$a" = "$$b" ] || { \
+		echo "TS_ROUTES in $(TS_ROUTES_FILE) is empty or differs from LAN_PREFIX, the NetBox prefix tagged lan." >&2; \
+		exit 1; }
+	@echo ">> TS_ROUTES matches LAN_PREFIX"
+
+# Flux cannot query NetBox, so the address keys of cluster-secrets are a copy:
+# this writes the keys that differ from NetBox, and lint fails while any does.
+generate-secrets:
+	@../scripts/cluster-secrets $(NETBOX_MAPPING) $(CLUSTER_SECRETS)
 
 # Only flux-system/ is dry-run: SOPS-encrypted Secrets elsewhere fail a
 # server dry run (top-level `sops:` field, non-base64 values). Before the
