@@ -64,6 +64,7 @@
   ansible.builtin.get_url:
     url: "{{ proxmox_apt_key_url }}"
     dest: /etc/apt/keyrings/proxmox-release.gpg
+    checksum: "{{ proxmox_apt_key_checksum }}"
     mode: "0644"
   tags: [proxmox-install]
 
@@ -92,10 +93,12 @@
 # the dpkg lock for several minutes. Default lock_timeout (60s) loses
 # the race; bump it on every apt task so we wait it out instead of
 # failing the play.
+# A day: Proxmox's daily pveupdate keeps the index younger than that, so a run
+# on an installed host changes nothing, while a fresh install still refreshes.
 - name: Update apt cache.
   ansible.builtin.apt:
     update_cache: true
-    cache_valid_time: 0
+    cache_valid_time: 86400
     lock_timeout: 600
   tags: [proxmox-install]
 
