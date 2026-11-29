@@ -6,12 +6,12 @@ TAGS ?=
 VERBOSITY ?=
 EXTRA_VARS ?=
 VENV ?= .venv
-# ansible-core 2.18 needs Python >= 3.11. Default to whatever `python3`
+# ansible-core 2.22 needs Python >= 3.13. Default to whatever `python3`
 # resolves to; override with `PYTHON=python3.13 make build` if you need
 # a specific interpreter (e.g. to dodge wheel gaps on bleeding-edge
 # 3.14). The `build` target enforces the floor.
 PYTHON ?= python3
-PYTHON_MIN_VERSION ?= 3.11
+PYTHON_MIN_VERSION ?= 3.13
 
 default: apply-pxe apply
 

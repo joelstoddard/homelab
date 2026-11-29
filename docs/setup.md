@@ -7,8 +7,9 @@ If you've done this before and just want the commands, jump to
 
 ## What you need before starting
 
-- **A Linux machine.** Debian 12+, Ubuntu 22.04+, or Raspberry Pi OS
-  Bookworm+, amd64 or arm64. This box doubles as the PXE server.
+- **A Linux machine.** Debian 13+, Ubuntu 25.04+, or Raspberry Pi OS
+  Trixie+, amd64 or arm64: they ship the Python 3.13 that ansible-core 2.22
+  needs. This box doubles as the PXE server.
   macOS / Docker Desktop is out — the PXE stack uses host networking,
   which Docker Desktop doesn't support.
 - **Root access** on that machine. A bare Debian install is enough:
@@ -44,8 +45,8 @@ clone does the same.
 `install.sh` is idempotent. It lands:
 
 - `docker-ce` + compose plugin (for the PXE stack).
-- From apt: `age`, `python3` + `python3-venv` + `python3-pip` (3.11+
-  required for `ansible-core 2.18`), `git`, `make`, `rsync`, `arp-scan`,
+- From apt: `age`, `python3` + `python3-venv` + `python3-pip` (3.13+
+  required for `ansible-core 2.22`), `git`, `make`, `rsync`, `arp-scan`,
   `jq`, `openssl`, `sudo`, `openssh-client`.
 - From upstream releases, at the versions pinned in `versions.env` and
   `install.sh`: `sops`, `tofu`, `talosctl`, `kubectl`, `flux`, `helm`,
@@ -148,7 +149,7 @@ Galaxy collections in `collections/requirements.yaml`. Re-run with
 `make dev` if you only need to refresh deps (e.g. after a `git pull`
 that bumps versions).
 
-If your distro's `python3` is older than 3.11, the build target refuses
+If your distro's `python3` is older than 3.13, the build target refuses
 to run. Either upgrade the OS or sideload a newer Python and override:
 
 ```bash
@@ -300,9 +301,9 @@ make homelab                   # or one layer at a time per Step 5b
 
 ## Troubleshooting
 
-- **`make build` says "Python 3.11+ required"** — distro Python is too
-  old. Either upgrade (Debian 12 → 13, Ubuntu 22.04 → 24.04, RasPi
-  Bullseye → Bookworm) or `PYTHON=python3.13 make build` if you've
+- **`make build` says "Python 3.13+ required"** — distro Python is too
+  old. Either upgrade (Debian 12 → 13, Ubuntu 24.04 → 25.04, RasPi
+  Bookworm → Trixie) or `PYTHON=python3.13 make build` if you've
   sideloaded a newer interpreter.
 
 - **`docker info` fails with permission denied after install.sh** — you

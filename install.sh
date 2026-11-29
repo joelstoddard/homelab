@@ -255,11 +255,11 @@ verify ssh -V
 verify rsync
 verify arp-scan
 
-# Python 3.11+ matches ansible/Makefile's PYTHON_MIN_VERSION floor.
-if python3 -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 11) else 1)' 2>/dev/null; then
-    echo "  ok: python3 >= 3.11"
+# Python 3.13+ matches ansible/Makefile's PYTHON_MIN_VERSION floor.
+if python3 -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 13) else 1)' 2>/dev/null; then
+    echo "  ok: python3 >= 3.13"
 else
-    echo "  WARN: python3 is < 3.11; 'make build' in ansible/ will refuse to run."
+    echo "  WARN: python3 is < 3.13; 'make build' in ansible/ will refuse to run."
     echo "        Upgrade the distro or set PYTHON=python3.13 (etc.) on make calls."
 fi
 

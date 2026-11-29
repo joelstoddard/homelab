@@ -82,8 +82,6 @@ when something breaks.
   with no version. Every entry in `ansible/collections/requirements.yaml`
   carries the version that runs today. The venv holds `ansible-core` only,
   so `~/.ansible/collections` is the one copy of each collection.
-  `community.general` stays below 14, whose `requires_ansible` is 2.19:
-  it follows the `ansible-core` hold, and the two lift together.
 
 - **A HelmRepository name used in two namespaces needs `metadata.namespace`.**
   Renovate matches a HelmRelease's `sourceRef` by name and namespace, and
@@ -96,9 +94,8 @@ when something breaks.
   merge into sets that do not install. All its updates share the
   `ansible python deps` group, majors included: a minor in one pin can
   require a major in another (wcmatch 10.2 needs bracex 3), so a split
-  PR does not install. `ansible-core` stays below 2.19, and `resolvelib`
-  below 1.1 with it: 2.19 changes the callback API the `redact` callback
-  uses and breaks the pinned `community.sops` (#404). `passlib` stays below
+  PR does not install. `ansible-core` needs Python 3.13 since 2.22, the
+  version CI and the operator run. `passlib` stays below
   1.8: PyPI's 1.9.5 comes from the `libpass` fork's repository with no
   announced transfer of the name, and passlib hashes the preseed root
   passwords. Lift the rule once the fork or PyPI confirms the transfer.

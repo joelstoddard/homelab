@@ -1,5 +1,5 @@
 ansible-compat==26.11.1
-ansible-core==2.18.20
+ansible-core==2.22.0
 ansible-lint==26.11.1
 argcomplete==3.8.0
 attrs==26.1.0
@@ -39,7 +39,7 @@ pytz==2026.6
 PyYAML==6.0.4
 referencing==0.37.0
 requests==2.34.2
-resolvelib==1.0.1
+resolvelib==1.2.1
 rich==15.0.0
 rpds-py==0.30.0
 ruamel.yaml==0.19.1
