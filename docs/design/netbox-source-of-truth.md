@@ -31,6 +31,21 @@ a moved gateway or a new control-plane node is one NetBox edit.
 | Proxmox cluster name | the NUC's cluster | `proxmox_cluster_name` |
 | Proxmox leader | the NUC tagged `proxmox-leader` | `proxmox_cluster_leader` |
 
+OpenTofu reads the same objects through the NetBox provider's data sources:
+
+| Fact | NetBox source | Read by |
+|---|---|---|
+| Proxmox API endpoint | primary IPv4 of the device tagged `proxmox-leader` | `opentofu/modules/proxmox-endpoint` |
+| Container gateway | primary IPv4 of the `wan-router` device at the container's site | `opentofu/modules/dns-lxc` |
+| k8s VM MAC | the MAC on the VM's interface `01` | `opentofu/modules/k8s-vm` |
+| Size, placement, address | the VM record | `modules/k8s-vm`, `modules/dns-lxc` |
+
+`modules/k8s-vm` also computes the MAC from the VM's name and fails the plan
+when NetBox disagrees: a typo in NetBox would otherwise change the MAC of a
+running node. The provider returns a device's `primary_ip4_id` and `site_id`
+but leaves `primary_ip4` and `site_slug` null, so every lookup goes through
+the ID.
+
 A floating address belongs to no host, so the inventory cannot carry it. It
 is an unassigned NetBox IP with a tag, and `tagged-ips.yaml` requires exactly
 one record per tag: two would make the address depend on NetBox's result

@@ -14,7 +14,7 @@ module "lxc" {
   disk_datastore_id = "local"
 
   static_ipv4_cidr = data.netbox_ip_address.primary4.ip_address
-  ipv4_gateway     = var.ipv4_gateway
+  ipv4_gateway     = split("/", data.netbox_ip_address.gateway.ip_address)[0]
   # Never the chain itself, or a cold rebuild cannot resolve apt.
   dns_servers     = ["9.9.9.9", "149.112.112.112"]
   ssh_public_keys = var.ssh_public_keys

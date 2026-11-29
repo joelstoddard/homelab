@@ -36,3 +36,21 @@ data "netbox_ip_address" "primary4" {
     }
   }
 }
+
+# The LAN gateway: the wan-router device at the container's site
+# (docs/design/netbox-source-of-truth.md).
+data "netbox_device" "router" {
+  role_slug = "wan-router"
+  site_id   = data.netbox_device.host.site_id
+
+  lifecycle {
+    postcondition {
+      condition     = self.primary_ip4_id != null
+      error_message = "NetBox's wan-router device at the site of '${var.node_name}' (${self.name}) has no primary IPv4."
+    }
+  }
+}
+
+data "netbox_ip_address" "gateway" {
+  id = data.netbox_device.router.primary_ip4_id
+}

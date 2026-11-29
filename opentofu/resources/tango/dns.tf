@@ -18,7 +18,6 @@ module "pihole_01" {
   name             = "pihole-01"
   node_name        = "Tango"
   template_file_id = proxmox_download_file.debian_13.id
-  ipv4_gateway     = var.lan_gateway
   ssh_public_keys  = [trimspace(file(pathexpand(var.operator_ssh_public_key_path)))]
 }
 

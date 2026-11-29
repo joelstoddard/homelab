@@ -53,19 +53,22 @@
   notify: Reboot into Proxmox kernel
   tags: [proxmox-install]
 
-- name: Ensure /etc/apt/keyrings exists.
-  ansible.builtin.file:
-    path: /etc/apt/keyrings
-    state: directory
-    mode: "0755"
+- name: Check for Proxmox's archive keyring.
+  ansible.builtin.stat:
+    path: "{{ proxmox_apt_keyring }}"
+    get_checksum: false
+  register: proxmox_keyring_stat
   tags: [proxmox-install]
 
-- name: Install Proxmox apt signing key.
+# Only where it is missing: once installed, the package keeps a newer keyring
+# than the pinned one, and overwriting it would undo a key rotation.
+- name: Install Proxmox's archive keyring on a host that has none.
   ansible.builtin.get_url:
     url: "{{ proxmox_apt_key_url }}"
-    dest: /etc/apt/keyrings/proxmox-release.gpg
+    dest: "{{ proxmox_apt_keyring }}"
     checksum: "{{ proxmox_apt_key_checksum }}"
     mode: "0644"
+  when: not proxmox_keyring_stat.stat.exists
   tags: [proxmox-install]
 
 - name: Add Proxmox VE no-subscription repo.
@@ -73,6 +76,13 @@
     src: pve-sources.list.j2
     dest: /etc/apt/sources.list.d/pve-install-repo.list
     mode: "0644"
+  tags: [proxmox-install]
+
+# The repo trusts the archive keyring; a static key copy would never see a rotation.
+- name: Remove the static Proxmox key copy.
+  ansible.builtin.file:
+    path: /etc/apt/keyrings/proxmox-release.gpg
+    state: absent
   tags: [proxmox-install]
 
 - name: Remove the Proxmox enterprise repos if present.

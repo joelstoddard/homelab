@@ -188,14 +188,17 @@ Inventory is dynamic from NetBox via the `netbox.netbox.nb_inventory` plugin (`a
 
 Provisions Proxmox resources on the PXE-installed fleet. The 12 k8s VMs are
 declared per-NUC under `resources/{rumba,tango,salsa,samba}/` via the
-`modules/k8s-vm` wrapper (NetBox-driven sizing, deterministic vm_id/MAC), which
+`modules/k8s-vm` wrapper (NetBox-driven sizing and MAC, the MAC checked against the convention; deterministic vm_id), which
 builds an empty UEFI shell with `modules/vm`. For Talos, `resources/*/talos.tf`
 stages the Talos amd64 ISO on each node via `modules/talos-image` and threads
 its file ID into the VMs, which then boot the ISO disk-first into Talos
 maintenance mode. The 12 VMs must be modelled in NetBox (platform `talos`,
 per-NUC placement, deterministic vm_id/MAC/IP per the convention in
 `modules/k8s-vm/main.tf`) so both OpenTofu and the Ansible inventory can see
-them — NetBox is the source of truth, not a generator script. The
+them — NetBox is the source of truth, not a generator script. The Proxmox
+API endpoint is the primary IPv4 of the NetBox device tagged `proxmox-leader`
+(`modules/proxmox-endpoint`), and a container's gateway is the `wan-router`
+device at its site; neither is a variable. The
 `talos_version` comes from repo-root `versions.env` (the Makefile injects it as
 `TF_VAR_talos_version`). `modules/vm` sets `reboot_after_update = false`: the
 provider's own reboot is a hard `qmstop` + `qmstart` fired at every changed VM
