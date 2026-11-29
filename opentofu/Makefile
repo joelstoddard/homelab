@@ -116,7 +116,8 @@ define run_tofu
 	export TF_VAR_proxmox_api_token="$$(sops -d --extract '["proxmox_api_token"]' $(ANSIBLE_TOKEN_FILE))"; \
 	export TF_VAR_netbox_url="$$NETBOX_URL"; \
 	export TF_VAR_netbox_token="$$NETBOX_TOKEN"; \
-	export TF_VAR_netbox_headers="$${NETBOX_HEADERS:-{}}"; \
+	export TF_VAR_netbox_headers="$${NETBOX_HEADERS:-}"; \
+	[ -n "$$TF_VAR_netbox_headers" ] || TF_VAR_netbox_headers='{}'; \
 	export TF_VAR_talos_version="$$(. $(VERSIONS_ENV) && echo $$TALOS_VERSION)"; \
 	export TF_VAR_talos_schematic_id="$$(. $(VERSIONS_ENV) && echo $$TALOS_SCHEMATIC_ID)"; \
 	export TF_VAR_talos_skylab_schematic_id="$$(. $(VERSIONS_ENV) && echo $$TALOS_SKYLAB_SCHEMATIC_ID)"; \
@@ -182,7 +183,7 @@ skylab-image:
 	@set -e; \
 	. $(VERSIONS_ENV); \
 	set -a; eval "$$(sops -d $(SKYLAB_SECRETS))"; set +a; \
-	labels="talos_version=$$TALOS_VERSION,talos_schematic=$$TALOS_SKYLAB_SCHEMATIC_ID"; \
+	labels="talos_version=$$TALOS_VERSION,talos_schematic=$$(printf %s "$$TALOS_SKYLAB_SCHEMATIC_ID" | cut -c1-32)"; \
 	found=$$(printf 'Authorization: Bearer %s\n' "$$HCLOUD_TOKEN" \
 		| curl -fsSG -H @- https://api.hetzner.cloud/v1/images \
 			--data-urlencode type=snapshot --data-urlencode "label_selector=$$labels" \
