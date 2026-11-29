@@ -24,7 +24,9 @@ defaults that hide the control-plane components.
   service-account token and `insecure_skip_verify` (Talos kubelet serving
   certs are self-signed), node metrics from Alloy's built-in
   `prometheus.exporter.unix` against host `/proc`, `/sys` and `/` mounts,
-  and `/var/log/pods` via `loki.source.file`. One `alloy-cluster` replica
+  and `/var/log/pods` via `loki.source.file`; a static pod's directory
+  (kube-apiserver, scheduler, controller-manager) is named by its
+  `kubernetes.io/config.mirror` hash, not its UID. One `alloy-cluster` replica
   scrapes every cluster-wide target (`cluster.alloy`): pods and Services
   carrying `prometheus.io/scrape: "true"` plus `prometheus.io/port`, the
   apiserver, Longhorn, kube-controller-manager, kube-scheduler, etcd, and the
