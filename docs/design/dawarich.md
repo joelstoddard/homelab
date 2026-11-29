@@ -32,9 +32,13 @@ rebuild.
 
 **PostGIS: one plain pod, like Spliit's** (`docs/design/spliit.md`): uid 70 on a
 read-only root, a `postgres-exporter` sidecar, and no backup until #228. The
-volume mounts at `/var/lib/postgresql`, one level above `PGDATA`
-(`/var/lib/postgresql/data`), so Longhorn's `lost+found` never sits in the data
-directory. It is 5Gi, because every tracked point is a row and nothing ages
+volume mounts at `/var/lib/postgresql/data`, the image's declared `VOLUME`, and
+`PGDATA` is its `pgdata` subdirectory, so Longhorn's `lost+found` never sits in
+the data directory. A claim mounted anywhere else leaves that `VOLUME` path to
+containerd, which backs it with an anonymous volume on the node disk: Postgres
+writes there, the claim stays empty, and every new container starts `initdb` on
+an empty directory. The Postgres 18 images of Spliit and Sure declare
+`/var/lib/postgresql` instead, so their mounts differ. It is 5Gi, because every tracked point is a row and nothing ages
 out.
 
 **Valkey is Sidekiq's queue**, `noeviction`, no persistence, as for Sure
