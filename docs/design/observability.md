@@ -92,11 +92,11 @@ defaults that hide the control-plane components.
   iterate, Export (sharing-externally off), drop the file in git, then
   delete the copy by hand. The volume has no backup until #228; losing it
   loses annotations and UI-made objects, never config.
-- **Change annotations.** Every dashboard carries four toggles, one per
+- **Change annotations.** Every dashboard carries five toggles, one per
   source of change, so each can be switched off alone; `test_dashboards.py`
-  enforces all four, because an organization annotation shows only where a
-  dashboard queries for it. The fourth, **Proxmox**, is described after the
-  list.
+  enforces all five, because an organization annotation shows only where a
+  dashboard queries for it. The fourth, **Proxmox**, and the fifth,
+  **kubectl**, are described after the list.
   1. **Flux** (purple): Grafana annotations tagged `flux`, posted by Flux
      ("Flux change annotations", below).
   2. **NetBox** (blue): the NetBox datasource's change log, read when the
@@ -126,9 +126,8 @@ defaults that hide the control-plane components.
         tagged `flux-bootstrap` and `cluster:<name>`.
 
      `make annotate MSG="…"` (source `manual`) is the record for anything
-     no tool posts: a `talosctl` or `kubectl` action, or a change in a UI.
-     The sources without a feed are #547 (`kubectl`) and #549 (TrueNAS,
-     router, Pi-hole). A warning never prints the Grafana URL, because
+     no tool posts: a `talosctl` action, or a change in a UI. The sources
+     without a feed are #549 (TrueNAS, router, Pi-hole). A warning never prints the Grafana URL, because
      subprocess output bypasses the `redact` callback.
 
   **Proxmox** (yellow): Grafana annotations tagged `proxmox`, posted by the
@@ -151,6 +150,17 @@ defaults that hide the control-plane components.
   `proxmox-annotations` (Editor), the third beside Flux's and the
   operator's. A failed run posts nothing it has not posted and the next
   schedule retries from the same point.
+
+  **kubectl** (red): a Loki annotation query, nothing stored in Grafana,
+  over kube-apiserver's audit events. The talos role's control-plane patch
+  sets an audit policy that records `create`, `update`, `patch`, `delete`
+  and `deletecollection` at `Metadata` level only, so no request body and
+  no Secret data, and drops service accounts (Flux and every controller),
+  nodes and the control-plane components, so what remains is a person's
+  writes through a kubeconfig. `audit-log-path: "-"` writes the events to
+  kube-apiserver's stdout, which the node Alloy ships with the rest of the
+  pod logs; the query keeps the `ResponseComplete` stage and shows user,
+  verb and object. A read (`get`, `list`, `watch`) is never recorded.
 - **Rotating the admin password.** The `grafana-admin` Secret only seeds
   a new database, so changing it alone changes nothing. Change the live
   password first through `PUT /api/user/password`, authenticating with the
