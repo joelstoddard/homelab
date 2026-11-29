@@ -301,10 +301,23 @@ discovery.kubernetes "pods_local" {
 discovery.relabel "pod_logs" {
 	targets = discovery.kubernetes.pods_local.targets
 
+	// A static pod's directory (kube-apiserver, scheduler, controller-manager)
+	// carries its config hash, which the API shows as config.mirror, not the UID.
+	rule {
+		source_labels = ["__meta_kubernetes_pod_uid"]
+		target_label  = "__tmp_log_uid"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_annotation_kubernetes_io_config_mirror"]
+		regex         = "(.+)"
+		target_label  = "__tmp_log_uid"
+	}
+
 	// Braced indices: Go's regexp expansion reads "$1_" as a group named "1_"
 	// (empty), which silently drops the <ns>_<pod>_ prefix and matches nothing.
 	rule {
-		source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+		source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__tmp_log_uid", "__meta_kubernetes_pod_container_name"]
 		separator     = "/"
 		regex         = "(.+)/(.+)/(.+)/(.+)"
 		replacement   = "/var/log/pods/${1}_${2}_${3}/${4}/*.log"
