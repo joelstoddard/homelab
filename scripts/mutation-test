@@ -1,0 +1,51 @@
+#!/bin/sh
+# Mutation testing of the repo's Python modules with cosmic-ray, each against the tests that cover it.
+# Usage: scripts/mutation-test <floor>. Fails when the overall kill rate (%) is below <floor>.
+# Runs in a scratch copy, because cosmic-ray edits the module in place. docs/design/mutation-testing.md
+set -eu
+floor=$1
+root=$(cd "$(dirname "$0")/.." && pwd)
+export PATH="$root/ansible/.venv/bin:$PATH"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp -R "$root/ansible" "$root/kubernetes" "$root/scripts" "$work/"
+rm -rf "$work/ansible/.venv"
+cd "$work"
+
+# module | test directory | test file pattern
+targets="ansible/plugins/callback/redact.py|ansible/plugins/tests|test_redact_callback.py
+ansible/plugins/callback/annotate.py|ansible/plugins/tests|test_annotate_callback.py
+ansible/plugins/redact_rules.py|ansible/plugins/tests|test_*.py
+ansible/roles/talos/filter_plugins/talos_redact.py|ansible/roles/talos/tests|test_talos_redact.py
+kubernetes/clusters/homelab/monitoring/app/dashboards/hosts.py|kubernetes/clusters/homelab/monitoring/app/dashboards|test_hosts.py
+kubernetes/clusters/homelab/monitoring/app/dashboards/vendor.py|kubernetes/clusters/homelab/monitoring/app/dashboards|test_vendor.py
+kubernetes/clusters/homelab/monitoring/app/proxmox-annotations/poller.py|kubernetes/clusters/homelab/monitoring/app/proxmox-annotations|test_poller.py"
+
+total=0
+survived=0
+echo "$targets" | while IFS='|' read -r module dir pattern; do
+  cat > cr.toml <<EOF
+[cosmic-ray]
+module-path = "$module"
+timeout = 120.0
+excluded-modules = []
+test-command = "python -m unittest discover -q -s $dir -t $dir -p '$pattern'"
+[cosmic-ray.distributor]
+name = "local"
+EOF
+  rm -f session.sqlite
+  cosmic-ray init cr.toml session.sqlite
+  cosmic-ray exec cr.toml session.sqlite
+  report=$(cr-report session.sqlite)
+  n=$(echo "$report" | sed -n 's/^complete: \([0-9]*\).*/\1/p')
+  s=$(echo "$report" | sed -n 's/^surviving mutants: \([0-9]*\).*/\1/p')
+  echo "${s:-0} ${n:-0}" >> counts
+  echo "$module: $(( ${n:-0} - ${s:-0} ))/${n:-0} killed"
+  cr-report --surviving-only session.sqlite | grep -E '^\[job-id\]|^[a-z_/.]+\.py core/' || true
+done
+
+while read -r s n; do survived=$((survived + s)); total=$((total + n)); done < counts
+[ "$total" -gt 0 ] || { echo "mutation-test: no mutants ran" >&2; exit 1; }
+rate=$(( (total - survived) * 100 / total ))
+echo "kill rate: ${rate}% ($((total - survived))/${total}), floor ${floor}%"
+[ "$rate" -ge "$floor" ] || { echo "mutation-test: kill rate ${rate}% is below the floor ${floor}%" >&2; exit 1; }
