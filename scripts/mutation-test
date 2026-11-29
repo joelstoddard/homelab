@@ -11,6 +11,12 @@ trap 'rm -rf "$work"' EXIT
 cp -R "$root/ansible" "$root/kubernetes" "$root/scripts" "$work/"
 rm -rf "$work/ansible/.venv"
 cd "$work"
+# A mutant can turn `y + h` into `y ** h` and exhaust the runner's memory; capped, it dies of MemoryError
+# and counts as killed. macOS ignores the cap, and the timeout ends such a mutant there.
+cat > run-tests <<'EOF'
+ulimit -v 4194304 2>/dev/null || true
+exec python -m unittest discover -q -s "$1" -t "$1" -p "$2"
+EOF
 
 # module | test directory | test file pattern
 targets="ansible/plugins/callback/redact.py|ansible/plugins/tests|test_redact_callback.py
@@ -29,7 +35,7 @@ echo "$targets" | while IFS='|' read -r module dir pattern; do
 module-path = "$module"
 timeout = 120.0
 excluded-modules = []
-test-command = "python -m unittest discover -q -s $dir -t $dir -p '$pattern'"
+test-command = "sh run-tests $dir '$pattern'"
 [cosmic-ray.distributor]
 name = "local"
 EOF
