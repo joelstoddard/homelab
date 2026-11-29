@@ -42,6 +42,8 @@
     mac_address: "{{ hostvars[item]['mac_address'] }}"
     fqdn: "{{ hostvars[item]['fqdn'] }}"
     target_ip: "{{ hostvars[item]['ansible_host'] }}"
+    cidr_subnet: "{{ hostvars[item]['cidr_subnet'] }}"
+    gateway: "{{ netbox_gateways[hostvars[item]['site']] }}"
     disk_device: "{{ hostvars[item]['disk_device'] }}"
     # Caddy serves this file to the whole LAN, so it carries a hash, never
     # the password. A salt derived from the host keeps the render idempotent;

@@ -12,11 +12,20 @@ public_dns_servers:
   - "9.9.9.9"
   - "1.1.1.1"
 
-# LAN prefix for every statically-addressed host, from TS_ROUTES in
-# kubernetes/clusters/homelab/tailscale/app/deployment.yaml. One definition keeps the 00-pxe
-# preseed netmask and the proxmox vmbr0 address equal.
-cidr_subnet: "/20"
-gateway: "{{ ansible_default_ipv4.gateway }}"
+# Both come from NetBox: the mask of the host's primary IPv4, and the primary
+# IPv4 of the wan-router device at the host's site (docs/design/netbox-source-of-truth.md).
+cidr_subnet: "/{{ netbox_prefixlen }}"
+gateway: >-
+  {{ netbox_gateways[site]
+     | mandatory('NetBox has no wan-router device with a primary IPv4 at site ' ~ site) }}
+# Site -> gateway. A play on localhost indexes this with hostvars[<target>].site,
+# because hostvars[<target>].gateway cannot see the other hosts.
+netbox_gateways: >-
+  {{ dict((_netbox_routers | map(attribute='site')) | zip(_netbox_routers | map(attribute='ansible_host'))) }}
+_netbox_routers: >-
+  {{ groups['all'] | map('extract', hostvars)
+     | selectattr('role', 'defined') | selectattr('role', 'eq', 'wan-router')
+     | selectattr('ansible_host', 'defined') | list }}
 
 # /etc/resolv.conf order: the Pi-hole VIP (dns_pihole_vip, which resolv.yaml
 # loads from dns.sops.yaml), then the public fallbacks; docs/design/host-monitoring.md.

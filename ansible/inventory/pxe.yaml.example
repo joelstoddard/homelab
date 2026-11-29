@@ -19,9 +19,13 @@ pxe:
       hosts:
         # Replace the example entries below with your hosts. mac_address
         # drives the dnsmasq DHCP allowlist + per-MAC iPXE/preseed
-        # template generation; disk_device is consumed by partman.
+        # template generation; disk_device is consumed by partman. site and
+        # netbox_prefixlen feed the preseed's netmask and gateway; the router
+        # host they point at is in main.yaml.example.
         # rumba:
         #   ansible_host: 192.168.1.202
+        #   site: homelab
+        #   netbox_prefixlen: "24"
         #   ansible_user: root
         #   fqdn: "rumba.example.lan"
         #   mac_address: "aa:bb:cc:dd:ee:01"

@@ -26,6 +26,16 @@ nucs:
     #   ansible_user: root
     #   fqdn: rumba.example.lan
 
+# Every host above also needs the two fields NetBox supplies: `site`, and
+# `netbox_prefixlen` (the mask of ansible_host, e.g. "24"). The gateway is the
+# ansible_host of the host with `role: wan-router` at the same site:
+# ungrouped:
+#   hosts:
+#     router:
+#       ansible_host: 192.168.1.1
+#       role: wan-router
+#       site: homelab
+
 # Hosts that should be running Proxmox VE. playbooks/main.yaml runs
 # the 02-preflights orchestrator, which dispatches the proxmox role's
 # debian-to-pve, cluster, and api-token tasks for hosts in this group.

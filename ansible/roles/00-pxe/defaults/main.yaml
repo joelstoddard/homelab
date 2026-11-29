@@ -4,7 +4,9 @@
 # Space-separated, which both d-i and /etc/network/interfaces accept, so an
 # install survives one resolver being unreachable.
 dns_server: "{{ public_dns_servers | join(' ') }}"
-ntp_server: "192.168.1.1"
+
+# The router serves NTP, so the installer needs no route beyond the LAN.
+ntp_server: "{{ gateway }}"
 preferred_keyboard_layout: "us"
 country_code: "GB"
 timezone: "Europe/London"
