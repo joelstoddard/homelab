@@ -1,0 +1,50 @@
+name: mutation
+
+# Too slow for every pull request; docs/design/mutation-testing.md.
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: make -C ansible build
+
+      # The redact callback tests encrypt with the real sops and a throwaway age key; lint.yaml explains the install.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Install age and sops
+        env:
+          # renovate: datasource=go depName=filippo.io/age
+          AGE_VERSION: v1.3.2
+        run: |
+          go install "filippo.io/age/cmd/age-keygen@${AGE_VERSION}"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          v=$(sed -n 's/^SOPS_VERSION="\(.*\)"$/\1/p' install.sh)
+          base="https://github.com/getsops/sops/releases/download/${v}"
+          curl -fsSLO "$base/sops-${v}.linux.amd64"
+          curl -fsSL "$base/sops-${v}.checksums.txt" | grep " sops-${v}.linux.amd64$" | sha256sum --check
+          sudo install -m 0755 "sops-${v}.linux.amd64" /usr/local/bin/sops
+
+      - name: Mutation tests
+        run: make mutation | tee mutation.log
+        shell: bash -o pipefail {0}
+      - name: Summary
+        if: always()
+        run: |
+          { echo '```'; grep -E 'killed|kill rate|^\[job-id\]|core/' mutation.log || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

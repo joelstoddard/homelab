@@ -1,6 +1,6 @@
 .POSIX:
 .PHONY: default help homelab install bootstrap-secrets ansible opentofu dns talos kubernetes kubeconfig \
-        build dev lint lint-sops test sops-updatekeys sops-rotate check clean check-env annotate
+        build dev lint lint-sops test mutation sops-updatekeys sops-rotate check clean check-env annotate
 .NOTPARALLEL:
 
 LIMIT ?=
@@ -56,6 +56,7 @@ help:
 	@echo "  dev               - Install / refresh dependencies."
 	@echo "  lint              - Lint everything."
 	@echo "  test              - Every directory's test_*.py, under the branch-coverage floor in .coveragerc."
+	@echo "  mutation          - Mutation-test the Python modules (cosmic-ray), under MUTATION_FLOOR. Slow; weekly in CI."
 	@echo "  lint-sops         - Every file a .sops.yaml rule covers is SOPS-encrypted, to exactly its"
 	@echo "                      rule's recipients. Offline, no key."
 	@echo "  sops-updatekeys   - Re-encrypt every SOPS file to its rule's recipients."
@@ -170,6 +171,13 @@ test:
 		coverage run -m unittest discover -s "$$d" -t "$$d" || exit 1; \
 	done; \
 	coverage combine -q && coverage report
+
+# A ratchet, like the coverage floor: raise it as tests improve, never lower it.
+MUTATION_FLOOR := 50
+
+mutation:
+	ansible/.venv/bin/pip install -q -r ansible/requirements-mutation.txt
+	scripts/mutation-test $(MUTATION_FLOOR)
 
 # Files come from .sops.yaml's path_regex rules, untracked ones included.
 SOPS_FILES = git ls-files --cached --others --exclude-standard \
