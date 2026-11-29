@@ -150,7 +150,8 @@ time, so the image must exist before the plan. `make -C opentofu
 skylab-image` runs `hcloud-upload-image upload` with the Image Factory's
 `hcloud-amd64.raw.xz` for skylab's schematic (the third in `versions.env`,
 which adds the `tailscale` extension) and `TALOS_VERSION`, labelled
-`talos_version` and `talos_schematic`. It skips the upload when a snapshot
+`talos_version` and `talos_schematic` (the schematic ID's first 32 characters:
+Hetzner caps a label value at 63, and the ID has 64). It skips the upload when a snapshot
 with both labels exists, checked with `curl` against the Hetzner API's
 `images?type=snapshot&label_selector=…`. tofu selects it with
 `data "hcloud_images"`, `with_selector` on `talos_schematic` alone,
