@@ -134,14 +134,17 @@ while Bitwarden is locked). Default target `apply` =
 `lint` (over every `clusters/*` tree whatever `CLUSTER` is:
 `gotk-components.yaml` headers match `versions.env`, each root and every
 `*/app` builds, Flux paths stay in their own tree, no manifest at
-`kubernetes/` itself, every `*.json` parses; then the one check that
-decrypts, the `PIHOLE_PASSWORD` copies against their source — everything
-before it is `lint-offline`, which CI runs) → `components` (server-side apply, wait for
+`kubernetes/` itself, every `*.json` parses; then the checks that decrypt
+or query NetBox, the `PIHOLE_PASSWORD` copies against their source and the
+`cluster-secrets` address keys against NetBox — everything
+before them is `lint-offline`, which CI runs) → `components` (server-side apply, wait for
 CRDs + controllers) → `secret` (the Age key as `flux-system/sops-age`) →
 `sync` (the `GitRepository` + `Kustomization`, wait for Ready). `check`
 is a server dry run once Flux is installed and client-side validation
-before. Every `kubectl` call pins `--context $(KUBE_CONTEXT)`; no NetBox
-env is needed. See [`kubernetes/README.md`](../kubernetes/README.md).
+before. Every `kubectl` call pins `--context $(KUBE_CONTEXT)`. `lint`, and
+so `check`, `apply` and the root `make lint`, need `NETBOX_API` and
+`NETBOX_TOKEN`; `make generate-secrets` writes the `cluster-secrets` address
+keys that differ from NetBox. See [`kubernetes/README.md`](../kubernetes/README.md).
 
 ### No `tailscale/Makefile`
 

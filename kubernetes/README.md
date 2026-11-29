@@ -969,8 +969,23 @@ kubectl --context homelab -n nebula-sync logs job/nebula-sync-manual -c nebula-s
 ## Cluster secrets
 
 `cluster-secrets/` is one SOPS-encrypted `Secret` in `flux-system` holding
-`DOMAIN`, `TRAEFIK_LB_IP` and `ACME_EMAIL` (see "Inputs"). Layers that need
-them add:
+`DOMAIN`, `TRAEFIK_LB_IP` and `ACME_EMAIL` (see "Inputs").
+
+Its address keys are a copy of NetBox, because Flux cannot query NetBox at
+reconcile time. `cluster-secrets/netbox.json` maps each key to a NetBox
+object: a device or VM (its primary IPv4), a tagged IP, the prefix tagged
+`lan`, or every Talos host at the site as a list of `/32`s.
+
+- `make generate-secrets` writes the keys that differ from NetBox. Commit
+  the result. Keys the mapping does not name (`DOMAIN`, passwords,
+  `OPERATOR_IP`) are never touched.
+- `make lint` fails while a mapped key differs, and names the key, never
+  the value. It needs `NETBOX_API`, `NETBOX_TOKEN` and the age key, so CI's
+  `lint-offline` does not run it.
+- To re-address a host: change NetBox, run `make generate-secrets`, commit.
+  To add an address key: add it to `netbox.json`, then generate.
+
+Layers that need the Secret add:
 
 ```yaml
 dependsOn:

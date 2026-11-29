@@ -1,0 +1,21 @@
+{
+  "RUMBA_IP": {"device": "Rumba"},
+  "TANGO_IP": {"device": "Tango"},
+  "SALSA_IP": {"device": "Salsa"},
+  "SAMBA_IP": {"device": "Samba"},
+  "VOYAGER_IP": {"device": "Voyager"},
+  "ROUTER_IP": {"device": "Hubble"},
+  "PIHOLE_01_IP": {"vm": "pihole-01"},
+  "PIHOLE_02_IP": {"vm": "pihole-02"},
+  "BIND9_01_IP": {"vm": "bind9-01"},
+  "BIND9_02_IP": {"vm": "bind9-02"},
+  "LANCACHE_01_IP": {"vm": "lancache-01"},
+  "LANCACHE_02_IP": {"vm": "lancache-02"},
+  "PIHOLE_VIP": {"ip_tag": "pihole-vip"},
+  "TRAEFIK_LB_IP": {"ip_tag": "traefik-lb"},
+  "INGEST_LB_IP": {"ip_tag": "ingest-lb"},
+  "HOME_ASSISTANT_LB_IP": {"ip_tag": "home-assistant-lb"},
+  "LANCACHE_LB_IP": {"ip_tag": "lancache-lb"},
+  "LAN_PREFIX": {"prefix_tag": "lan"},
+  "TALOS_NODE_SOURCE_RANGES": {"node_ranges": {"platform": "talos", "site": "homelab"}}
+}

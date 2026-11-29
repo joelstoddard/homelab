@@ -67,10 +67,19 @@ order.
   a rebuild that removes a record, leaves the tag on no address. The lookup
   then stops the run; it never substitutes. Re-tag the record, or tag a
   hand-made one.
-- **`cluster-secrets` is a hand-kept copy of these addresses.** Flux cannot
-  query NetBox, so `INGEST_LB_IP`, `TRAEFIK_LB_IP` and the others in
-  `kubernetes/clusters/homelab/cluster-secrets/` must be changed together
-  with NetBox.
+- **`cluster-secrets` is a generated, checked copy.** Flux cannot query
+  NetBox at reconcile time, so git holds a copy of 19 addresses. It is the
+  one place the "read, never copy" rule bends, and the copy is guarded:
+  `kubernetes/clusters/homelab/cluster-secrets/netbox.json` names the NetBox
+  object behind each key, `make -C kubernetes generate-secrets`
+  (`scripts/cluster-secrets`) writes the keys that differ, and
+  `make -C kubernetes lint` fails while any does. The check also compares
+  the plaintext `TS_ROUTES` of the tailscale Deployment with `LAN_PREFIX`.
+- **CI cannot run that check.** It has no NetBox token and no age key, so
+  drift is caught by `make -C kubernetes lint`, which `check` and `apply`
+  run, not by a pull request.
+- **The `cilium-lb` pool bounds are not derived.** The tagged LoadBalancer
+  addresses must sit inside the pool, and nothing checks that.
 
 ## What stays local, and why
 

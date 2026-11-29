@@ -35,7 +35,7 @@ All make targets accept: `LIMIT=<host>`, `TAGS=<tag>`, `VERBOSITY=-vvv`, `EXTRA_
 
 The root `Makefile` delegates to subdirectory Makefiles; `ansible/`, `opentofu/` and `kubernetes/` exist. `make homelab` runs `install ansible opentofu dns talos kubernetes`; `dns` is `make -C ansible apply-dns` then `make -C opentofu apply LIMIT=pihole-config`. The tailnet policy is not in the chain (applied by CI from a private repo — see the Kubernetes section).
 
-CI is `.github/workflows/lint.yaml`: `make lint-sops` (every file a `.sops.yaml` rule covers is encrypted, to exactly its rule's recipients, via `scripts/sops-recipients`), `make -C opentofu fmt` and `tofu validate` per resource dir, `make -C kubernetes lint-offline` (`lint` minus the one check that decrypts), `make -C ansible build lint`, and every directory's `test_*.py` under `ansible/.venv/bin/python -m unittest`, on every pull request. It holds no age key, so a check that needs one stays out of `lint-offline`.
+CI is `.github/workflows/lint.yaml`: `make lint-sops` (every file a `.sops.yaml` rule covers is encrypted, to exactly its rule's recipients, via `scripts/sops-recipients`), `make -C opentofu fmt` and `tofu validate` per resource dir, `make -C kubernetes lint-offline` (`lint` minus the checks that decrypt or query NetBox), `make -C ansible build lint`, and every directory's `test_*.py` under `ansible/.venv/bin/python -m unittest`, on every pull request. It holds no age key and no NetBox token, so a check that needs either stays out of `lint-offline`.
 
 Testing is dry runs against the live fleet, then a live check of the behaviour. Unit tests cover only small, self-contained logic (the `talos` role's filter and task files, the dashboard `vendor.py` and `hosts.py`, and a layout check over every dashboard), as `test_*.py` beside the code. Lint proves syntax only, so a change is verified by its dry run (`make -C ansible check*`, `make -C opentofu check` — exit 0 is no changes, 2 is changes — or `flux build kustomization <layer>`), then by exercising what it does after apply. Templated decision logic in a role (a Jinja comparison that picks a branch) is tested by dry-running it against a host on each side of the decision; lint never evaluates it (#304).
 
@@ -321,7 +321,12 @@ full list is `flux-system`, `cilium`, `cilium-lb`, `descheduler`, `cluster-secre
 `host-monitoring`, `searxng`, `media`, `media-downloads`, `media-egress`, `glance`,
 `home-assistant`, `actual`, `uptime-kuma`, `ntfy`, `it-tools`, `bentopdf`, `changedetection`, `spliit`, `sure`, `dawarich`, `paperless`, `orb-agent`, `lancache`, `nebula-sync`).
 `cluster-secrets/` is one SOPS Secret in `flux-system` holding `DOMAIN`,
-`TRAEFIK_LB_IP` and `ACME_EMAIL`; consumers (`cert-manager-issuers`,
+`TRAEFIK_LB_IP` and `ACME_EMAIL`. Its 19 address keys are a copy of NetBox,
+because Flux cannot query it: `cluster-secrets/netbox.json` names the NetBox
+object behind each key, `make -C kubernetes generate-secrets`
+(`scripts/cluster-secrets`) writes the keys that differ, and
+`make -C kubernetes lint` fails while any does. Never hand-edit an address
+key; change NetBox, then generate. Consumers (`cert-manager-issuers`,
 `traefik`, `longhorn`) add `dependsOn: cluster-secrets` +
 `postBuild.substituteFrom`, so the domain and the LAN address reach
 manifests at reconcile time and never appear in git — SOPS could not cover
@@ -367,8 +372,8 @@ TrueNAS, Pi-hole and the router — so each gets the wildcard certificate
 instead of its own self-signed one, or none at all. Traefik cannot route to a
 bare IP, so every backend is a headless `Service` (no selector — there is no
 pod to select) paired with a hand-maintained `EndpointSlice` naming its one
-address: a re-addressed host needs a `cluster-secrets` edit, not just a DHCP
-change. `pihole-pair.yaml` adds the Pi-hole pair's instances, `pihole-01` and
+address: a re-addressed host needs its NetBox address changed and
+`make -C kubernetes generate-secrets`, not just a DHCP change. `pihole-pair.yaml` adds the Pi-hole pair's instances, `pihole-01` and
 `pihole-02` (`${PIHOLE_01_IP}`, `${PIHOLE_02_IP}`), the same way, as
 in-cluster names for nebula-sync, plus `pihole-vip` (`${PIHOLE_VIP}`), which
 carries the `pihole.${DOMAIN}` admin UI route.
@@ -426,7 +431,7 @@ API polls dropped), alone with the experimental stability flag that
 `otelcol.receiver.tcplog` needs; `loadBalancerSourceRanges` from
 `TALOS_NODE_SOURCE_RANGES` (the 20 node `/32`s, deny-all when missing), no
 NodePort and a CiliumNetworkPolicy keep the LAN and pods from sending, so a
-new or re-addressed node needs a `cluster-secrets` edit. The Alloys on the
+new or re-addressed node needs `make -C kubernetes generate-secrets` after NetBox. The Alloys on the
 Proxmox hosts push
 in through `prometheus.${DOMAIN}/api/v1/write` and
 `loki.${DOMAIN}/loki/api/v1/push` — `monitoring/app/ingest/`, one `hosts`
