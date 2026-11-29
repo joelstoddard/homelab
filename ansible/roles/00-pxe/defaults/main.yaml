@@ -37,7 +37,9 @@ uboot_version: "v2025.01"
 uboot_repo: "https://source.denx.de/u-boot/u-boot.git"
 uboot_defconfig: "rpi_arm64_defconfig"
 uboot_cross_compile: "aarch64-linux-gnu-"
-uboot_build_dir: "{{ role_path }}/files/build/u-boot"
+# One tree per version: the fetch never updates an existing clone, so a bump
+# needs a fresh directory to reach new source.
+uboot_build_dir: "{{ role_path }}/files/build/u-boot-{{ uboot_version }}"
 
 # Raspberry Pi 4 boot firmware, served over TFTP alongside u-boot. The EEPROM
 # netboot fetches start4.elf first; it reads config.txt, loads fixup4.dat and
