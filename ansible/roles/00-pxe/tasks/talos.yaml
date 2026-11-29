@@ -87,14 +87,16 @@
   changed_when: false
   when: not ansible_check_mode
 
-- name: Verify u-boot.bin carries this PXE server's boot command and no preboot.
+- name: Verify u-boot.bin is uboot_version, with this PXE server's boot command and no preboot.
   ansible.builtin.assert:
     that:
+      - uboot_strings.stdout is search('U-Boot ' ~ (uboot_version | regex_replace('^v', '') | regex_escape) ~ ' ')
       - uboot_strings.stdout is search('^bootcmd=.*serverip ' ~ (pxe_server_ip | regex_escape) ~ ';', multiline=True)
       - uboot_strings.stdout is not search('^preboot=', multiline=True)
     fail_msg: >-
-      tftp/u-boot.bin was not built from the current fragment (stale binary or
-      operator IP drift). Remove {{ uboot_build_dir }}/.built-* and re-run.
+      tftp/u-boot.bin was not built from {{ uboot_version }} and the current
+      fragment (stale binary or operator IP drift). Remove
+      {{ uboot_build_dir }}/.built-* and re-run.
   when: not ansible_check_mode
 
 # The URL is pinned to a release tag, so these files never change. The TFTP
