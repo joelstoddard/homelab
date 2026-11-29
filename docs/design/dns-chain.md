@@ -56,7 +56,8 @@ vars — in `ansible/roles/dns/`, run by `make -C ansible apply-dns`; the
 OpenTofu for all six containers in `dns.tf` under the four
 `opentofu/resources/<nuc>/` folders; and the cache lancache-dns points at,
 `kubernetes/clusters/homelab/lancache/` (`docs/design/lancache.md`). All six containers are in
-NetBox, with their addresses cross-checked against the group vars. The Pi-hole
+NetBox, which is the role's only source for their addresses and for the VIP
+(`docs/design/netbox-source-of-truth.md`). The Pi-hole
 pair's adlists, groups and clients are `opentofu/resources/pihole-config/`,
 applied to pihole-01 by `make dns`, and `kubernetes/clusters/homelab/nebula-sync/` copies them
 to pihole-02 (see "Lists and their sync"). `kubernetes/clusters/homelab/lan-services/` names

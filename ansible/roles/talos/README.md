@@ -24,7 +24,7 @@ maintenance-mode IPs (the NetBox primary IP, surfaced as `ansible_host`).
 | Task          | Where it runs        | What it does |
 |---------------|----------------------|--------------|
 | `cluster`     | `localhost` (once)   | Load `vars/<talos_cluster>.yaml` (and `vars/<talos_cluster>.sops.yaml` where it exists), and fail unless the cluster has hosts. Imported by `config`. |
-| `config`      | `localhost` (once)   | Resolve NetBox facts (VIP and its prefix length, control-plane membership), generate/reuse the SOPS-encrypted secret bundle, render the patches, run `talosctl gen config` + `machineconfig patch` → `ansible/.talos/clusterconfig/`. |
+| `config`      | `localhost` (once)   | Resolve NetBox facts (VIP, control-plane membership, each node's prefix length and gateway), generate/reuse the SOPS-encrypted secret bundle, render the patches, run `talosctl gen config` + `machineconfig patch` → `ansible/.talos/clusterconfig/`. |
 | `apply`       | per `talos` host     | `talosctl apply-config --insecure` of that node's generated config to a node in maintenance mode. One-shot bootstrap step. |
 | `bootstrap`   | `localhost` (once)   | `talosctl bootstrap` etcd on the first control-plane node. |
 | `kubeconfig`  | `localhost` (once)   | Merge the cluster context into `~/.kube/config`. |
@@ -37,8 +37,8 @@ The order of the last four is load-bearing; see
 
 ## NetBox as the source of truth
 
-`config.yaml` resolves two things from NetBox at runtime (falling back to
-the literals in `defaults/main.yaml` only if NetBox isn't populated yet):
+`config.yaml` resolves these from NetBox at runtime, and stops when NetBox
+has no answer; `defaults/main.yaml` holds no literal to fall back to:
 
 - **Cluster membership** — the `talos` platform group at the cluster's
   NetBox site (`talos_cluster_site`, from `vars/<cluster>.yaml`).
@@ -46,7 +46,10 @@ the literals in `defaults/main.yaml` only if NetBox isn't populated yet):
   `talos_controlplane_netbox_tag` (default `k8s-controlplane`). Everything
   else is a worker.
 - **Control-plane VIP** — the NetBox IP tagged `talos_vip_netbox_tag`
-  (default `talos-vip`), via the NetBox API (`uri`); its prefix length is the nodes'.
+  (default `talos-vip`), via the `netbox` role's `tagged-ips` tasks. Exactly
+  one address must carry it.
+- **Prefix length and gateway** — the mask on each node's primary IPv4, and
+  the primary IPv4 of the `wan-router` device at its site.
 
 Node IPs and arch come from the inventory too (`ansible_host`, and `pis`
 group membership for the arm64 Image Factory schematic).

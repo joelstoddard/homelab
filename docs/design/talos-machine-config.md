@@ -9,8 +9,10 @@ cannot render the Talos 1.14+ config format, so it blocked #140.
 
 1. **NetBox facts.** The cluster's hosts are the `talos` group at its NetBox
    site (`docs/design/skylab-bootstrap.md`). Control-plane membership from
-   the `k8s-controlplane` tag, within the cluster. The VIP, and the nodes' prefix length, from the IP tagged
-   `talos-vip`.
+   the `k8s-controlplane` tag, within the cluster. The VIP from the IP tagged
+   `talos-vip`. Each node's prefix length from its own primary IPv4, and its
+   gateway from the `wan-router` device at its site
+   (`docs/design/netbox-source-of-truth.md`).
 2. **Secret bundle.** `files/secrets.sops.yaml` uses the
    `talosctl gen secrets` schema. It is decrypted into the git-ignored
    `ansible/.talos/` for the render and removed afterwards, in an `always`
@@ -70,39 +72,35 @@ behaviour that a naive `gen config` would get differently.
   `factory.talos.dev/installer/<schematic>:<talos_version>`, with the Pi
   schematic for the Pis (`docs/design/talos-image-schematics.md`).
 
-## Where the prefix length comes from
+## Where the prefix length and gateway come from
 
-The prefix length comes from the NetBox VIP record. It used to come from the
-renderer's default route.
-- That was only right on the operator VM, which sits on the cluster LAN. A
-  Mac on another segment reports `/24`, and a node on `/24` loses its default
-  route on the `/20` LAN.
-- `upgrade.yaml` pushes any diff, so a Mac-rendered upgrade would have
-  applied that `/24`.
-- Every node shares the VIP's segment, so the VIP's prefix length is theirs
-  too. The default route stays as the fallback when no VIP is tagged.
-- The gateway still comes from the renderer's default route.
+Both come from NetBox, per node: the prefix length is the mask on the node's
+primary IPv4, and the gateway is the primary IPv4 of the `wan-router` device
+at the node's site.
+- The renderer's own default route is never used. A Mac on another segment
+  reports `/24`, and a node on `/24` loses its default route on the `/20`
+  LAN; `upgrade.yaml` pushes any diff, so a render from the wrong segment
+  would re-address the fleet.
+- No value has a literal fallback. A cluster with no host tagged
+  `k8s-controlplane`, or a `talos-vip` tag on zero or two addresses, stops
+  the render, because a substituted value would reach live nodes.
 
-So the VIP record's prefix length must equal the LAN's, and a VIP recorded as
-`/32` would put every node on `/32`. Two guards stop a bad value before it
-reaches `upgrade.yaml`, which pushes any diff:
-- **A failed VIP query is fatal** once the inventory holds Talos hosts. The
-  default VIP literal is only for an empty inventory; a transient NetBox
-  error would otherwise render the placeholder VIP for the live cluster.
+Two guards stop a bad NetBox value before it reaches `upgrade.yaml`:
+- **The VIP tag must be on exactly one address.** Two records would make the
+  VIP depend on NetBox's result order.
 - **An assert checks the prefix and gateway.** The prefix must be within
   `/16`–`/30`, and the gateway must sit inside every node's network. This
-  catches a wrong NetBox prefix and a renderer whose default route is off
-  the cluster LAN.
+  catches a primary IPv4 recorded with the wrong mask.
 
-This depends on NetBox being right. During #135, 57 of NetBox's 71 IP records
-were still `/24` from before the `/20` migration. They were widened in NetBox
-so that this source became true. The leftover nested `/24` prefix object was
-kept, because it carries a VLAN and a tenant.
+This depends on NetBox being right: every primary IPv4 carries the LAN's real
+mask. The nested `/24` prefix object carries a VLAN and a tenant and is not a
+source for any of this.
 
 ## Why NetBox is queried with `uri`
 
-The VIP lookup is an `ansible.builtin.uri` call to
-`/api/ipam/ip-addresses/?tag=talos-vip`, not the `nb_lookup` plugin.
+The VIP lookup (`ansible/roles/netbox/tasks/tagged-ips.yaml`) is an
+`ansible.builtin.uri` call to `/api/ipam/ip-addresses/?tag=talos-vip`, not
+the `nb_lookup` plugin.
 - Lookup plugins run in Ansible's forked worker. On macOS, once the NetBox
   dynamic inventory has used the resolver in the parent, `getaddrinfo`
   segfaults in that child (fork without exec).
