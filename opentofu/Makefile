@@ -68,8 +68,6 @@ check-secrets:
 	@sops -d --extract '["proxmox_api_token"]' $(ANSIBLE_TOKEN_FILE) >/dev/null
 	@sops -d --extract '["dns_pihole_web_password"]' $(DNS_VARS_FILE) >/dev/null
 	@sops -d --extract '["state_encryption_passphrase"]' $(OPENTOFU_SECRETS) >/dev/null
-	@sops -d --extract '["proxmox_endpoint"]' $(OPENTOFU_SECRETS) >/dev/null
-	@sops -d --extract '["lan_gateway"]'      $(OPENTOFU_SECRETS) >/dev/null
 	@# Per-resource secrets — each resources/<dir>/secrets.env (if present)
 	@# is a SOPS-encrypted dotenv with `TF_VAR_*=…` lines scoped to that
 	@# single resource. Verify each decrypts cleanly. The Makefile
@@ -116,8 +114,6 @@ define run_tofu
 	fi; \
 	export TF_ENCRYPTION="$$(./scripts/build-tf-encryption.sh)"; \
 	export TF_VAR_proxmox_api_token="$$(sops -d --extract '["proxmox_api_token"]' $(ANSIBLE_TOKEN_FILE))"; \
-	export TF_VAR_proxmox_endpoint="$$(sops -d --extract '["proxmox_endpoint"]' $(OPENTOFU_SECRETS))"; \
-	export TF_VAR_lan_gateway="$$(sops -d --extract '["lan_gateway"]' $(OPENTOFU_SECRETS))"; \
 	export TF_VAR_netbox_url="$$NETBOX_URL"; \
 	export TF_VAR_netbox_token="$$NETBOX_TOKEN"; \
 	export TF_VAR_netbox_headers="$${NETBOX_HEADERS:-{}}"; \

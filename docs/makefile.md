@@ -104,8 +104,6 @@ Decrypts shared values and exports them as `TF_VAR_*` env vars before
 each `tofu` call:
 
 - `TF_VAR_proxmox_api_token` from `../ansible/inventory/group_vars/proxmox.sops.yaml`.
-- `TF_VAR_proxmox_endpoint` from `./secrets.sops.yaml`.
-- `TF_VAR_lan_gateway` from `./secrets.sops.yaml`.
 - `TF_VAR_netbox_url` / `TF_VAR_netbox_token` from the operator's
   environment (`NETBOX_URL` / `NETBOX_TOKEN` must be exported — the
   `k8s-vm` module reads VM identity from NetBox at plan time, so the

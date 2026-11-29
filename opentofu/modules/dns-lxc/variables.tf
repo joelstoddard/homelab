@@ -18,11 +18,6 @@ variable "template_file_id" {
   type        = string
 }
 
-variable "ipv4_gateway" {
-  description = "LAN gateway IPv4."
-  type        = string
-}
-
 variable "ssh_public_keys" {
   description = "SSH public keys for the root account, which Ansible connects as."
   type        = list(string)

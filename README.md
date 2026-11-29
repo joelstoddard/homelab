@@ -35,7 +35,7 @@ This project can be broken down into layers, each owned by a top-level directory
 
     - `~/.config/netbox/env` — exports `NETBOX_API` and `NETBOX_TOKEN`. Source it from your shell rc.
     - `~/.config/sops/age/keys.txt` — the age private key. Point `SOPS_AGE_KEY_FILE` at it from your shell rc.
-    - `opentofu/secrets.sops.yaml` — SOPS-encrypted; holds the state passphrase + Proxmox endpoint.
+    - `opentofu/secrets.sops.yaml` — SOPS-encrypted; holds the state passphrase.
 
     The top-level `Makefile` also sources `~/.config/netbox/env` directly (so ad-hoc `make` invocations work even from shells that haven't sourced it), but exporting from your rc is the cleaner long-term setup. Operator env vars win over the file.
 

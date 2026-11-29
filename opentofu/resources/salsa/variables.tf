@@ -1,8 +1,3 @@
-variable "proxmox_endpoint" {
-  description = "Proxmox VE API endpoint, e.g. https://<leader-fqdn>:8006/. Injected via TF_VAR_proxmox_endpoint from opentofu/secrets.sops.yaml."
-  type        = string
-}
-
 variable "proxmox_api_token" {
   description = "Proxmox API token (root@pam!terraform=<secret>). Injected via TF_VAR_proxmox_api_token from ansible/inventory/group_vars/proxmox.sops.yaml."
   type        = string
@@ -24,11 +19,6 @@ variable "netbox_token" {
   description = "NetBox API token. Injected via TF_VAR_netbox_token from NETBOX_TOKEN."
   type        = string
   sensitive   = true
-}
-
-variable "lan_gateway" {
-  description = "LAN gateway IPv4. Shared across resources; injected via TF_VAR_lan_gateway from opentofu/secrets.sops.yaml."
-  type        = string
 }
 
 variable "operator_ssh_public_key_path" {
