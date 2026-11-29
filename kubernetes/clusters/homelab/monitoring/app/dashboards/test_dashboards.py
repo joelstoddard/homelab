@@ -109,6 +109,17 @@ class Changes(unittest.TestCase):
         # The proxmox-annotations CronJob tags Proxmox changes made outside OpenTofu.
         self.assert_tag_toggle("Proxmox", "proxmox")
 
+    def test_every_dashboard_shows_kubectl_changes(self):
+        # A person's kubectl writes reach Loki as kube-apiserver audit events (#547).
+        for path in FILES:
+            toggle = change_toggles(path).get("kubectl")
+            where = os.path.relpath(path, HERE)
+            self.assertIsNotNone(toggle, f"{where}: no kubectl annotation")
+            self.assertEqual(toggle["datasource"], {"type": "loki", "uid": "loki"}, where)
+            self.assertTrue(toggle["enable"], where)
+            self.assertIn('container="kube-apiserver"', toggle["target"]["expr"], where)
+            self.assertIn("audit.k8s.io", toggle["target"]["expr"], where)
+
     def test_every_dashboard_shows_every_netbox_change(self):
         # No objectTypes filter: a prefix or IP edit matters as much as a device edit.
         for path in FILES:
