@@ -41,6 +41,8 @@ spec:
                 secretKeyRef:
                   name: dawarich-db
                   key: POSTGRES_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
           ports:
             - name: postgres
               containerPort: 5432
@@ -59,11 +61,11 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
-          # Mounted one level above PGDATA (/var/lib/postgresql/data), so the
-          # volume's lost+found never sits in the data directory.
+          # Mounted on the image's VOLUME path, else containerd's anonymous volume
+          # hides the claim (docs/design/dawarich.md); PGDATA is a subdirectory.
           volumeMounts:
             - name: data
-              mountPath: /var/lib/postgresql
+              mountPath: /var/lib/postgresql/data
             - name: run
               mountPath: /var/run/postgresql
             - name: tmp
