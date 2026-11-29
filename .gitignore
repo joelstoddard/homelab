@@ -27,3 +27,7 @@ ansible/inventory/*.yaml
 # future truenas); galaxy roles have a vendor.name shape — ignore
 # the latter.
 ansible/roles/*.*/
+
+# coverage.py data from `make test`.
+.coverage
+.coverage.*

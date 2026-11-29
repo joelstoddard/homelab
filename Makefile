@@ -1,6 +1,6 @@
 .POSIX:
 .PHONY: default help homelab install bootstrap-secrets ansible opentofu dns talos kubernetes kubeconfig \
-        build dev lint lint-sops sops-updatekeys sops-rotate check clean check-env annotate
+        build dev lint lint-sops test sops-updatekeys sops-rotate check clean check-env annotate
 .NOTPARALLEL:
 
 LIMIT ?=
@@ -55,6 +55,7 @@ help:
 	@echo "  build             - Set up dev environments in subdirs."
 	@echo "  dev               - Install / refresh dependencies."
 	@echo "  lint              - Lint everything."
+	@echo "  test              - Every directory's test_*.py, under the branch-coverage floor in .coveragerc."
 	@echo "  lint-sops         - Every file a .sops.yaml rule covers is SOPS-encrypted, to exactly its"
 	@echo "                      rule's recipients. Offline, no key."
 	@echo "  sops-updatekeys   - Re-encrypt every SOPS file to its rule's recipients."
@@ -158,6 +159,17 @@ lint: lint-sops
 	$(MAKE) -C ansible lint
 	$(MAKE) -C kubernetes lint
 	$(MAKE) -C opentofu fmt
+
+# The venv leads PATH so a script the tests start through its python3 shebang
+# runs under the patched interpreter and is measured too.
+test:
+	@export PATH="$(CURDIR)/ansible/.venv/bin:$$PATH" COVERAGE_RCFILE="$(CURDIR)/.coveragerc" \
+		COVERAGE_FILE="$(CURDIR)/.coverage"; \
+	rm -f .coverage .coverage.*; \
+	for d in $$(git ls-files '*test_*.py' | xargs -n1 dirname | sort -u); do \
+		coverage run -m unittest discover -s "$$d" -t "$$d" || exit 1; \
+	done; \
+	coverage combine -q && coverage report
 
 # Files come from .sops.yaml's path_regex rules, untracked ones included.
 SOPS_FILES = git ls-files --cached --others --exclude-standard \
