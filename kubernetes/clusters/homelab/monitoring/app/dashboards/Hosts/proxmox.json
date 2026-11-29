@@ -113,12 +113,10 @@
         },
         "enable": true,
         "iconColor": "red",
-        "target": {
-          "refId": "Anno",
-          "expr": "{namespace=\"kube-system\", container=\"kube-apiserver\"} |= \"audit.k8s.io/v1\" | json | stage=\"ResponseComplete\"",
-          "titleFormat": "kubectl {{verb}}",
-          "textFormat": "{{user_username}} {{verb}} {{objectRef_resource}} {{objectRef_namespace}}/{{objectRef_name}}"
-        }
+        "expr": "{namespace=\"kube-system\", container=\"kube-apiserver\"} |= \"audit.k8s.io/v1\" | json | stage=\"ResponseComplete\"",
+        "instant": false,
+        "titleFormat": "kubectl {{verb}}",
+        "textFormat": "{{user_username}} {{verb}} {{objectRef_resource}} {{objectRef_namespace}}/{{objectRef_name}}"
       }
     ]
   },

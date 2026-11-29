@@ -117,8 +117,11 @@ class Changes(unittest.TestCase):
             self.assertIsNotNone(toggle, f"{where}: no kubectl annotation")
             self.assertEqual(toggle["datasource"], {"type": "loki", "uid": "loki"}, where)
             self.assertTrue(toggle["enable"], where)
-            self.assertIn('container="kube-apiserver"', toggle["target"]["expr"], where)
-            self.assertIn("audit.k8s.io", toggle["target"]["expr"], where)
+            # Grafana's Loki annotationQuery reads expr from the annotation itself, not from target,
+            # and returns no events without it: a target-only toggle never queries Loki.
+            self.assertNotIn("target", toggle, where)
+            self.assertIn('container="kube-apiserver"', toggle.get("expr", ""), where)
+            self.assertIn("audit.k8s.io", toggle.get("expr", ""), where)
 
     def test_every_dashboard_shows_every_netbox_change(self):
         # No objectTypes filter: a prefix or IP edit matters as much as a device edit.
