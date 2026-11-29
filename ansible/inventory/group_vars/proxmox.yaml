@@ -5,8 +5,10 @@ ansible_user: root
 
 # Proxmox VE cluster identity. The name is the NetBox cluster the NUC belongs to.
 proxmox_cluster_name: "{{ cluster }}"
-# Explicit leader (vs. inventory order) keeps topology readable and avoids
-# silent leader changes when NetBox dynamic inventory order shifts. Hostname
-# casing must match what the inventory plugin emits (NetBox keeps
-# device-names capitalized).
-proxmox_cluster_leader: Rumba
+# The leader is the NUC tagged proxmox-leader: an explicit mark, so a shift in
+# inventory order never changes it. cluster.yaml requires exactly one.
+proxmox_cluster_leaders: >-
+  {{ groups['proxmox'] | map('extract', hostvars)
+     | selectattr('tags', 'defined') | selectattr('tags', 'contains', 'proxmox-leader')
+     | map(attribute='inventory_hostname') | list }}
+proxmox_cluster_leader: "{{ proxmox_cluster_leaders | first }}"
