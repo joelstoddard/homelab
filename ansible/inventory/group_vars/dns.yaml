@@ -3,3 +3,9 @@
 # This can't live in the SOPS file next to it — sops vars only load at task
 # stage, too late for a connection var.
 ansible_user: root
+
+# The chain's own addresses, from NetBox: each link is the group of its tag.
+# dns_domain stays in dns.sops.yaml, because NetBox models no DNS zone.
+dns_bind9_addresses: "{{ dict(groups['bind9'] | zip(groups['bind9'] | map('extract', hostvars, 'ansible_host'))) }}"
+dns_lancache_addresses: "{{ dict(groups['lancache'] | zip(groups['lancache'] | map('extract', hostvars, 'ansible_host'))) }}"
+dns_pihole_addresses: "{{ dict(groups['pihole'] | zip(groups['pihole'] | map('extract', hostvars, 'ansible_host'))) }}"
