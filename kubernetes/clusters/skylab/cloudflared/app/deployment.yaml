@@ -39,6 +39,9 @@ spec:
           # --token-file keeps the token out of the process environment.
           args:
             - tunnel
+            # QUIC to the edge times out from skylab; HTTP/2 over TCP passes.
+            - --protocol
+            - http2
             - --metrics
             - 0.0.0.0:2000
             - run

@@ -36,7 +36,7 @@ spec:
               value: https://metachat.${METACHAT_ZONE}
             # The test origin goes in the cutover PR.
             - name: ALLOWED_ORIGINS
-              value: https://metachat.${METACHAT_ZONE},https://metachat-next.${METACHAT_ZONE}
+              value: https://metachat.${METACHAT_ZONE}
             - name: TURN_URLS
               value: turn:turn.${METACHAT_ZONE}:3478?transport=udp,turn:turn.${METACHAT_ZONE}:3478?transport=tcp
             # cloudflared passes Cloudflare's own header, and the ingress

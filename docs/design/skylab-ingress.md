@@ -156,10 +156,11 @@ deny list are coturn's only boundary.
 | Setting | Value |
 |---|---|
 | Namespace | `cloudflared`, PodSecurity `restricted` |
-| Image | `cloudflare/cloudflared:2026.11.0` (amd64 and arm64), pinned |
+| Image | `cloudflare/cloudflared:2026.11.2` (amd64 and arm64), pinned |
 | Replicas | 2, `maxUnavailable: 0`, `maxSurge: 1` |
 | Token | `app/secret.sops.yaml`, mounted as a file, read with `--token-file` |
 | Probes | `GET /ready` on `--metrics 0.0.0.0:2000` |
+| Protocol | `--protocol http2`: QUIC (UDP 7844) to the edge times out from skylab, while HTTP/2 over TCP connects |
 
 Skylab is one node, so the layer sets no placement. Two replicas cover a
 crash and a rollout. They do not cover a node reboot.
@@ -206,6 +207,15 @@ This is checked at build: the pods report Ready with the policy in place.
 The 8443 Origin Rule and the Origin CA certificates are removed by hand in
 the cutover runbook. They exist only for an origin on the internet, and tofu
 does not import them.
+
+### Names inside the LAN domain
+
+metachat's zone is also the LAN domain, which the home DNS chain answers with
+a wildcard to the home Traefik. Every public skylab name in it (`metachat`,
+`metachat-next`, `turn`) is in `dns_passthrough_names`
+(`ansible/roles/dns/README.md`, "Adding a passthrough"), or a LAN client
+reaches home Traefik and gets its `404 page not found`, with a valid
+certificate. joelst's zone is not the LAN domain and needs nothing.
 
 ### Sharing the zones with cloudflare-ddns
 

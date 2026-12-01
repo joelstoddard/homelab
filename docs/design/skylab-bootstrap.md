@@ -184,11 +184,19 @@ L2 announcements. Cilium also gives the security design its network policy.
 ## Verified at first boot
 
 Kubelet's node IP and etcd's advertise address
-(`talosctl get nodeips` / `talosctl etcd members`) must be the public
-address, not the tailnet one; if either is the tailnet address, pin
-`machine.kubelet.nodeIP.validSubnets` and `cluster.etcd.advertisedSubnets`
-to the public interface in the skylab patches
-(https://github.com/joelstoddard/homelab/issues/353).
+(`talosctl get nodeips` / `talosctl etcd members`) are the public address,
+not the tailnet one, with the Tailscale extension running, so neither
+`machine.kubelet.nodeIP.validSubnets` nor `cluster.etcd.advertisedSubnets` is
+pinned (https://github.com/joelstoddard/homelab/issues/353). After a Talos
+or Tailscale extension bump, the same two commands confirm it still holds.
+
+### Reaching the node
+
+talosctl dials `--endpoints` and forwards to `--nodes` from inside the node,
+which cannot resolve a tailnet name, so the role passes the MagicDNS name as
+the endpoint, where TLS checks it against the SANs, and the address the
+operator's resolver returns for it as the node (`tasks/endpoint.yaml`). A
+hand-run `talosctl` follows the same rule.
 
 ## Rejected alternatives
 
