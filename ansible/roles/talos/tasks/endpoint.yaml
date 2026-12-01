@@ -1,0 +1,24 @@
+---
+# The bootstrap node, named twice: talosctl dials --endpoints, whose TLS name
+# must match the certificate, and forwards to --nodes from inside the node,
+# which cannot resolve a tailnet name. So a cluster reached by name targets
+# the address the operator's own resolver returns for it.
+
+- name: Name the bootstrap node's endpoint.
+  ansible.builtin.set_fact:
+    talos_bootstrap_endpoint: "{{ talos_api_address or hostvars[talos_bootstrap_host].ansible_host }}"
+
+- name: Resolve the endpoint name with the operator's resolver.
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - -c
+      - import socket, sys; print(socket.gethostbyname(sys.argv[1]))
+      - "{{ talos_api_address }}"
+  register: talos_api_resolved
+  changed_when: false
+  when: talos_api_address | length > 0
+
+- name: Name the bootstrap node's address.
+  ansible.builtin.set_fact:
+    talos_bootstrap_ip: "{{ talos_api_resolved.stdout if talos_api_address else talos_bootstrap_endpoint }}"
