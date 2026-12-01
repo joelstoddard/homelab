@@ -6,3 +6,10 @@ resources:
   - rbac.yaml
   - secret.sops.yaml
   - deployment.yaml
+  - secret-ingest.sops.yaml
+  - ingest.yaml
+# Hash-suffixed, so a changed forward target rolls the pod.
+configMapGenerator:
+  - name: tailscale-ingest-serve
+    files:
+      - serve.json
