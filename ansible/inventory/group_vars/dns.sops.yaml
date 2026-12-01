@@ -1,6 +1,8 @@
 dns_domain: ENC[AES256_GCM,data:4Y2jtcMqYU+06+Q=,iv:Hnw7gVxXXbvNnjES8AoTLJ9mAXCbaZ4P4PJKIcScD58=,tag:wrzV073GXvAhco4hfgz1fw==,type:str]
 dns_passthrough_names:
     - ENC[AES256_GCM,data:NK2r6MFAcTpPKJzirTe6hBHWfUU=,iv:VssIhdYR+gD/d6isIY0qHD8PbvabHDpxMgJ8WeSfCS0=,tag:dJk28p8b8+EfuDEMG2fZCQ==,type:str]
+    - ENC[AES256_GCM,data:oQLunrThLVLvJdO7BsjIgX3VDKvIuHUPiA==,iv:NmGilUkm1AMq8hZlJM7CQt6LWkwdfxsw7k68r05BzAs=,tag:Go06LxxC3hWNDBSlJVg3MQ==,type:str]
+    - ENC[AES256_GCM,data:JDn0xYcjDXgNLN1qLf6ylw==,iv:HxsNkyAw9IXaE3F7gxjejZ4P2DlwEuTqS32dSG3rvH0=,tag:vwAQ0FeCdZPb+7csmGF2jA==,type:str]
     - ENC[AES256_GCM,data:JmAlRU11/QlZMbNrdRqRT9IN,iv:cbtzS3H1IDwH++qPKnyRBXrR8rF1mDZxepZ8Ed0oUzk=,tag:ebu6JZbHHh6UkGSyBWccoA==,type:str]
 dns_pihole_web_password: ENC[AES256_GCM,data:N8WlEqWgImLdJTmxVoPBBiN95prZhvrLNqKQ3hDwYGU=,iv:32+5bAAe7xA7cf3XvHCs0ldkeFPtaaSfZP8J8hJ09rE=,tag:Al1vVcjMGjJIHdf8A1988g==,type:str]
 sops:
@@ -32,7 +34,7 @@ sops:
             U21rQ2FuamwvK1oxakdmcUJSaCs4VkUKOVk2fvJXBbM6BXSSWduvMwgcWSvxH+T1
             4BGEdxLvWlRnvQFGKmgu9ArIUstG6E2gzxd7wdHTtEDoWGxGSp7k5g==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-11-29T16:27:34Z"
-    mac: ENC[AES256_GCM,data:2lxO7D1SQ8/yTC4yjQYCS2jKkXbdoEZj+wyymc7B9oDwpyYouTw6mcLedHlu5sc3EoNpAvHQ8b1UGU8wCLHKm20+CeMM+/VgnTJTjgV+Uy61hqamwHf1MM+lra6qE/kHqoNlfRY1T0+3EJ0VW+Hx/LEh9huCW5xfIF7vLG/G10Y=,iv:7ldByT6PfcXz93Dy8u+RfWtbD68lLr8HsUUu8X3yI8c=,tag:SrcDHKhB1DtNgRXz2pvmqQ==,type:str]
+    lastmodified: "2026-12-01T15:12:16Z"
+    mac: ENC[AES256_GCM,data:cGwl5KTvsHxL3t60Tg6XyY+nsPmnATH2oNofzK8C//wZPLv52rol1A2aFR2NgpjT9uATmv7pC9KGfgwiXuVF1cfmxKxndPo4AzDPc4R8Z5rMeUAIytLt7S0mNaMgZ0oiMwPqkAcqPtmc6aeJPpTLIVPynvHLPbnGdrMDCKTcpL0=,iv:voomrB/n99+1N4a+oNO2MNW/bGuCumMh8XLzlzy1rCI=,tag:RFTXl7zyAAog13gii2U4YQ==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.12.2
