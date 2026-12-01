@@ -4,6 +4,8 @@
 # Ready, which needs the CNI that cni.yaml seeds, which needs the kubeconfig
 # — so this cannot sit inside bootstrap.yaml. The kube-proxy assertion is
 # skipped by talosctl when the DaemonSet is absent (cluster.proxy.disabled).
+# A cluster reached by name runs the checks from the operator
+# (--server=false): the node cannot resolve its own tailnet endpoint.
 
 - name: Name the bootstrap node's endpoint and address.
   ansible.builtin.include_tasks: endpoint.yaml
@@ -13,6 +15,7 @@
     cmd: >-
       {{ talosctl_bin }} --talosconfig {{ talos_talosconfig }}
       health --wait-timeout 10m
+      {% if talos_api_address %}--server=false{% endif %}
       --nodes {{ talos_bootstrap_ip }} --endpoints {{ talos_bootstrap_endpoint }}
       --control-plane-nodes {{ talos_controlplane_hosts | map('extract', hostvars, 'ansible_host') | join(',') }}
       {% if talos_health_workers %}--worker-nodes {{ talos_health_workers | map('extract', hostvars, 'ansible_host') | join(',') }}{% endif %}
