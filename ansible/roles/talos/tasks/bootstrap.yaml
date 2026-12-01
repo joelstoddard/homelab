@@ -12,9 +12,8 @@
 # health.yaml, run last: nodes cannot go Ready until cni.yaml has seeded the
 # CNI, and that needs the kubeconfig first.
 
-- name: Resolve the bootstrap node's IP.
-  ansible.builtin.set_fact:
-    talos_bootstrap_ip: "{{ talos_api_address or hostvars[talos_bootstrap_host].ansible_host }}"
+- name: Name the bootstrap node's endpoint and address.
+  ansible.builtin.include_tasks: endpoint.yaml
 
 - name: Point the talosconfig at the control-plane endpoints + bootstrap node.
   ansible.builtin.command:
@@ -28,7 +27,7 @@
   ansible.builtin.command:
     cmd: >-
       {{ talosctl_bin }} --talosconfig {{ talos_talosconfig }}
-      bootstrap --nodes {{ talos_bootstrap_ip }} --endpoints {{ talos_bootstrap_ip }}
+      bootstrap --nodes {{ talos_bootstrap_ip }} --endpoints {{ talos_bootstrap_endpoint }}
   register: talos_bootstrap
   changed_when: talos_bootstrap.rc == 0
   failed_when: >-
