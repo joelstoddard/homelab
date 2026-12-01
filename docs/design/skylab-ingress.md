@@ -156,10 +156,11 @@ deny list are coturn's only boundary.
 | Setting | Value |
 |---|---|
 | Namespace | `cloudflared`, PodSecurity `restricted` |
-| Image | `cloudflare/cloudflared:2026.11.0` (amd64 and arm64), pinned |
+| Image | `cloudflare/cloudflared:2026.11.2` (amd64 and arm64), pinned |
 | Replicas | 2, `maxUnavailable: 0`, `maxSurge: 1` |
 | Token | `app/secret.sops.yaml`, mounted as a file, read with `--token-file` |
 | Probes | `GET /ready` on `--metrics 0.0.0.0:2000` |
+| Protocol | `--protocol http2`: QUIC (UDP 7844) to the edge times out from skylab, while HTTP/2 over TCP connects |
 
 Skylab is one node, so the layer sets no placement. Two replicas cover a
 crash and a rollout. They do not cover a node reboot.
