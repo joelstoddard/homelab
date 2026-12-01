@@ -208,6 +208,15 @@ The 8443 Origin Rule and the Origin CA certificates are removed by hand in
 the cutover runbook. They exist only for an origin on the internet, and tofu
 does not import them.
 
+### Names inside the LAN domain
+
+metachat's zone is also the LAN domain, which the home DNS chain answers with
+a wildcard to the home Traefik. Every public skylab name in it (`metachat`,
+`metachat-next`, `turn`) is in `dns_passthrough_names`
+(`ansible/roles/dns/README.md`, "Adding a passthrough"), or a LAN client
+reaches home Traefik and gets its `404 page not found`, with a valid
+certificate. joelst's zone is not the LAN domain and needs nothing.
+
 ### Sharing the zones with cloudflare-ddns
 
 The DDNS work keeps a record pointed at the home address
