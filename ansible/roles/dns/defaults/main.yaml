@@ -23,7 +23,7 @@ dns_zone_negative_ttl: 60
 
 # Pinned by digest, because lancache-dns publishes only `latest`. The digest
 # pins the code, not the domain list, which it regenerates at every start.
-dns_lancache_image: "lancachenet/lancache-dns:latest@sha256:801f2aae809b95793bb8d591681a948c79afbf5e195414321b9f43e756ccb07c"
+dns_lancache_image: "lancachenet/lancache-dns:latest@sha256:cdafae5ae148319976d5a883973603f6b3968c1ffc3d01322401e36a1bb37795"
 dns_lancache_dir: /opt/lancache-dns
 dns_lancache_probe_domain: "lancache.steamcontent.com"
 
