@@ -57,6 +57,9 @@ ALLOY_RELEASES := $(HOME_TREE)/alloy/app/alloy/helmrelease.yaml \
                   $(HOME_TREE)/alloy/app/alloy-events/helmrelease.yaml \
                   $(HOME_TREE)/host-monitoring/app/alloy-gateway/helmrelease.yaml \
                   $(HOME_TREE)/host-monitoring/app/alloy-talos/helmrelease.yaml
+# The only routes skylab reaches over the tailnet (docs/design/skylab-monitoring.md).
+INGEST_ROUTES  := $(HOME_TREE)/monitoring/app/ingest/ingressroutes.yaml
+TRAEFIK_VALUES := $(HOME_TREE)/traefik/app/values.yaml
 GRAFANA_VALUES := $(HOME_TREE)/monitoring/app/grafana/values.yaml
 GLANCE_CONFIG  := $(HOME_TREE)/glance/app/config/glance.yml
 GLANCE_ICONS   := $(HOME_TREE)/glance/app/icons
@@ -80,7 +83,7 @@ help:
 	@echo "              every */app, every Flux path stays in its own tree, kubernetes/ holds no"
 	@echo "              manifest, every *.sops.yaml is encrypted, every *.json parses, and every"
 	@echo "              PIHOLE_PASSWORD copy matches its source and the address keys of cluster-secrets"
-	@echo "              match NetBox (need the age key, NETBOX_API and NETBOX_TOKEN), and skylab's NodePort bind, metadata deny, app egress policies and"
+	@echo "              match NetBox (need the age key, NETBOX_API and NETBOX_TOKEN), only the write routes on the ingest entry point, and skylab's NodePort bind, metadata deny, app egress policies and"
 	@echo "              no NodePort/LB Service."
 	@echo "  lint-offline - lint without the age-key and NetBox comparisons. CI runs it."
 	@echo "  generate-secrets - Write the cluster-secrets address keys that differ from NetBox."
@@ -151,6 +154,16 @@ lint-offline:
 			exit 1; }; \
 	done
 	@echo ">> syslog and graphite listen only on the ingest address"
+	@other=$$(grep -rnE '^[[:space:]]*-[[:space:]]*"?ingest"?[[:space:]]*$$|router\.entrypoints:.*[ ,"]ingest([,"]|$$)' $(HOME_TREE) | grep -v '^$(INGEST_ROUTES):'); \
+	[ -z "$$other" ] && [ "$$(grep -c '^    - ingest$$' $(INGEST_ROUTES))" = 2 ] || { \
+		echo "only the two routes in $(INGEST_ROUTES) may name the ingest entry point:" >&2; echo "$$other" >&2; \
+		echo "skylab reaches every route on it over the tailnet." >&2; \
+		exit 1; }
+	@[ "$$(sed -n '/^  web:/,/^  [a-z]*:$$/p; /^  websecure:/,/^  [a-z]*:$$/p' $(TRAEFIK_VALUES) | grep -c '^    asDefault: true$$')" = 2 ] || { \
+		echo "$(TRAEFIK_VALUES) must set asDefault: true on web and websecure." >&2; \
+		echo "without a default entry point, a route that names none joins ingest." >&2; \
+		exit 1; }
+	@echo ">> only the two write routes are on the ingest entry point"
 	@a=$$(sed -n '/^prometheus\.relabel "kube_components" {/,/^}/p' $(ALLOY_CONFIG)/config.alloy); \
 	b=$$(sed -n '/^prometheus\.relabel "kube_components" {/,/^}/p' $(ALLOY_CONFIG)/cluster.alloy); \
 	[ -n "$$a" ] && [ "$$a" = "$$b" ] || { \
