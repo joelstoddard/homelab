@@ -63,7 +63,7 @@ extraInitContainers:
   - name: install-netbox-plugin
     image: docker.io/grafana/grafana:13.3.2-distroless
     command: [/usr/share/grafana/bin/grafana]
-    args: [cli, --pluginsDir, /var/lib/grafana/plugins, plugins, install, netboxlabs-netbox-datasource, 1.0.3]
+    args: [cli, --pluginsDir, /var/lib/grafana/plugins, plugins, install, netboxlabs-netbox-datasource, 1.1.0]
     securityContext:
       allowPrivilegeEscalation: false
       capabilities:
