@@ -164,7 +164,9 @@ Current implementation:
   `docker-compose` is the Python v1. The six container addresses and the VIP
   and the two LB addresses come from NetBox (`group_vars/dns.yaml`; the tags
   `pihole-vip`, `traefik-lb`, `lancache-lb`); the domain, the web password and
-  the passthrough names are in `group_vars/dns.sops.yaml`. See `roles/dns/README.md`.
+  the passthrough names are in `group_vars/dns.sops.yaml`, with skylab's
+  tailnet address (`dns_forgejo_tailnet_ip`), the target of the one static
+  record, `forgejo`, which shadows the wildcard. See `roles/dns/README.md`.
 - `netbox` — one task file, `tagged-ips.yaml`: sets a fact to the address of
   the one NetBox IP carrying a tag, for the floating addresses no host owns,
   and fails unless exactly one record carries it. NetBox is the only source
