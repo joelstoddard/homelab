@@ -15,12 +15,18 @@ exists only while skylab does.
 `hostnames.tf` lists every name: a route to its in-cluster Service and a
 proxied CNAME to the tunnel each: the apex, `www` and `metachat`.
 
+## Forgejo's ACME challenge
+
+`acme.tf` holds one DNS-only record: `_acme-challenge.forgejo.<LAN domain>`,
+a permanent CNAME to the same name in the challenge zone. It has no tunnel
+route (`docs/design/skylab-forgejo.md`, "Name and certificate").
+
 ## Before the first run
 
 1. Create an API token with Account › Cloudflare Tunnel › Edit and
-   Zone › DNS › Edit, on the two app zones. The LAN domain's zone joins
-   when Forgejo's `_acme-challenge` CNAME lands here
-   (`docs/design/skylab-forgejo.md`, "Name and certificate").
+   Zone › DNS › Edit, on the two app zones and the LAN domain's zone. The
+   token needs no access to the challenge zone: only skylab's cert-manager
+   writes there, with its own token.
 2. Create `secrets.env` here, SOPS-encrypted:
 
    ```bash
@@ -33,6 +39,8 @@ proxied CNAME to the tunnel each: the apex, `www` and `metachat`.
    | `TF_VAR_account_id` | The account ID that owns the tunnel |
    | `TF_VAR_joelst_zone`, `TF_VAR_joelst_zone_id` | joelst's zone (`example.com`) and its zone ID |
    | `TF_VAR_metachat_zone`, `TF_VAR_metachat_zone_id` | metachat's zone (`example.net`) and its zone ID |
+   | `TF_VAR_lan_zone`, `TF_VAR_lan_zone_id` | The LAN domain's zone and its zone ID |
+   | `TF_VAR_acme_zone` | The name of the zone that holds Forgejo's ACME challenge (`example.org`) |
 
    The Makefile refuses every run that includes this directory until the
    file exists, because the provider does not configure without a token.
