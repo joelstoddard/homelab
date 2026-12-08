@@ -472,7 +472,7 @@ defaults that hide the control-plane components.
 
 ## Alerting
 
-Grafana unified alerting evaluates 23 rules against the `prometheus`
+Grafana unified alerting evaluates 31 rules against the `prometheus`
 datasource and sends them to ntfy (`ntfy.md`). Everything is provisioned from
 git, `monitoring/app/alerting/`, through the chart's alerts sidecar
 (`sidecar.alerts`, label `grafana_alert: "1"`, `resource: both`):
