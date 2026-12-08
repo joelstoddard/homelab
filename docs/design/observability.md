@@ -491,6 +491,12 @@ git, `monitoring/app/alerting/`, through the chart's alerts sidecar
 - The policy is one root route to `ntfy`, grouped by `alertname`, repeating
   every 4 h. Provisioning replaces the whole tree, so every route lives in
   `policy.yaml`.
+- Every rule group is in the folder `Alert rules (DO NOT DELETE)`, which holds
+  no dashboards, so in the Dashboards browser it looks empty. Deleting a
+  folder in the UI deletes its rules, silently, and the sidecar provisions
+  them only when a ConfigMap changes or the pod restarts, so alerting stays
+  off until then. The name is the guard; `test_alerting.py` pins it. To
+  restore deleted rules, restart the Grafana pod.
 
 Alert state lives in Grafana's database on the `emptyDir`. A container
 restart keeps it; a pod replacement loses it, so firing alerts re-notify

@@ -2,7 +2,7 @@ apiVersion: 1
 groups:
   - orgId: 1
     name: kubernetes
-    folder: Infrastructure
+    folder: Alert rules (DO NOT DELETE)
     interval: 1m
     rules:
       - uid: infra-container-restarts

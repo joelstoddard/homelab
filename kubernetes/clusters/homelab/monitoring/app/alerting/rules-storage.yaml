@@ -2,7 +2,7 @@ apiVersion: 1
 groups:
   - orgId: 1
     name: storage
-    folder: Infrastructure
+    folder: Alert rules (DO NOT DELETE)
     interval: 1m
     rules:
       # One series per node mounting the claim; max keeps one per claim.
