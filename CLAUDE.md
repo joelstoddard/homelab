@@ -246,6 +246,8 @@ cutover PR deletes that file and the two test hostnames, and its revert is
 the rollback. Zones, IDs and the Ashburn address are in `secrets.env`, and
 the Makefile refuses to run the directory without it. Never move a proxied
 record into `resources/skylab/`: a run without the NetBox branch deletes it.
+`acme.tf` is Forgejo's permanent DNS-only `_acme-challenge` CNAME from the
+LAN domain's zone into the challenge zone (`docs/design/skylab-forgejo.md`).
 See `docs/design/skylab-ingress.md`.
 
 ### Kubernetes (kubernetes/)
