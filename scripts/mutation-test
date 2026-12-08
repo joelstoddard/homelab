@@ -25,7 +25,8 @@ ansible/plugins/redact_rules.py|ansible/plugins/tests|test_*.py
 ansible/roles/talos/filter_plugins/talos_redact.py|ansible/roles/talos/tests|test_talos_redact.py
 kubernetes/clusters/homelab/monitoring/app/dashboards/hosts.py|kubernetes/clusters/homelab/monitoring/app/dashboards|test_hosts.py
 kubernetes/clusters/homelab/monitoring/app/dashboards/vendor.py|kubernetes/clusters/homelab/monitoring/app/dashboards|test_vendor.py
-kubernetes/clusters/homelab/monitoring/app/proxmox-annotations/poller.py|kubernetes/clusters/homelab/monitoring/app/proxmox-annotations|test_poller.py"
+kubernetes/clusters/homelab/monitoring/app/proxmox-annotations/poller.py|kubernetes/clusters/homelab/monitoring/app/proxmox-annotations|test_poller.py
+kubernetes/clusters/skylab/forgejo/app/reconciler/mirror.py|kubernetes/clusters/skylab/forgejo/app/reconciler|test_mirror.py"
 
 total=0
 survived=0

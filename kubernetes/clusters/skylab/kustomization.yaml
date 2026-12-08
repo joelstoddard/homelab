@@ -13,3 +13,4 @@ resources:
   - cloudflared/ks.yaml
   - joelst/ks.yaml
   - metachat/ks.yaml
+  - forgejo/ks.yaml

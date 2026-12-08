@@ -1,0 +1,13 @@
+# Forgejo serves this itself; skylab runs no ingress
+# (docs/design/skylab-forgejo.md, "Name and certificate").
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: forgejo
+spec:
+  secretName: forgejo-tls
+  dnsNames:
+    - forgejo.${DOMAIN}
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt-production

@@ -1,0 +1,8 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: forgejo
+spec:
+  type: oci
+  interval: 1h0m0s
+  url: oci://code.forgejo.org/forgejo-helm

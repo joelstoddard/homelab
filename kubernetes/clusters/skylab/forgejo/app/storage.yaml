@@ -1,0 +1,32 @@
+# The Hetzner Volume, which Talos mounts at /var/mnt/forgejo, as a static
+# local volume: no CSI driver and no Hetzner token in the cluster
+# (docs/design/skylab-forgejo.md, "Storage").
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: forgejo-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: forgejo
+spec:
+  capacity:
+    storage: 10Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: forgejo-local
+  local:
+    path: /var/mnt/forgejo
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - skylab
