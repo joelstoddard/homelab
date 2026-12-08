@@ -3,7 +3,7 @@
 # Pinned here, not taken from the chart, so one Renovate PR moves it with the
 # plugin installer's image below; make lint fails when the two differ.
 image:
-  tag: 13.3.2-distroless
+  tag: 13.4.0-distroless
 persistence:
   enabled: true
   storageClassName: longhorn
@@ -61,7 +61,7 @@ datasources:
 # its datasource file a Secret: docs/design/observability.md.
 extraInitContainers:
   - name: install-netbox-plugin
-    image: docker.io/grafana/grafana:13.3.2-distroless
+    image: docker.io/grafana/grafana:13.4.0-distroless
     command: [/usr/share/grafana/bin/grafana]
     args: [cli, --pluginsDir, /var/lib/grafana/plugins, plugins, install, netboxlabs-netbox-datasource, 1.0.3]
     securityContext:
