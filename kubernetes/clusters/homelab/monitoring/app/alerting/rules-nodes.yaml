@@ -2,7 +2,7 @@ apiVersion: 1
 groups:
   - orgId: 1
     name: nodes
-    folder: Infrastructure
+    folder: Alert rules (DO NOT DELETE)
     interval: 1m
     rules:
       - uid: infra-node-not-ready

@@ -69,6 +69,12 @@ def seconds(duration):
 
 
 class Rules(unittest.TestCase):
+    def test_every_group_is_in_the_do_not_delete_folder(self):
+        # Deleting the folder in the UI deletes every rule: observability.md, "Alerting".
+        for path in RULE_FILES:
+            for group in load(path)["groups"]:
+                self.assertEqual(group["folder"], "Alert rules (DO NOT DELETE)", path)
+
     def test_rule_uids_unique_and_expected(self):
         uids = [r["uid"] for r in rules()]
         self.assertEqual(len(uids), len(set(uids)), uids)
