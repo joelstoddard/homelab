@@ -273,9 +273,16 @@ needs a write token). `make -C kubernetes lint` checks every
 `kubernetes/clusters/skylab/`, holds `flux-system`, its own `cilium` (no
 LB-IPAM pool or L2, `nodePort.addresses: ["127.0.0.0/8"]`),
 `cilium-policies` (the metadata-service deny), `cluster-secrets`,
-`cert-manager`, `cloudflared`, `joelst` and `metachat` (the server, plus
+`cert-manager`, `cert-manager-issuers` (one DNS-01 `ClusterIssuer`,
+`cnameStrategy: Follow`, its token scoped to the challenge zone alone),
+`cloudflared`, `joelst`, `metachat` (the server, plus
 coturn on `hostNetwork` in a `privileged` `metachat-turn` namespace,
-`docs/design/skylab-migration.md`); `lint` runs its security guards and
+`docs/design/skylab-migration.md`) and `forgejo` (chart 17.3.1 on a static
+`local` PV over the Hetzner Volume, serving its own certificate on NodePort
+30443 behind Tailscale Serve, with the hourly `forgejo-mirror` reconciler
+and a monthly restart `CronJob`; `ALLOWED_DOMAINS` must keep
+`api.github.com`, and a mirror's GitHub token is rotated in the UI because
+the API has no field for it, `docs/design/skylab-forgejo.md`); `lint` runs its security guards and
 `make -C kubernetes probe CLUSTER=skylab` its live probes
 (`docs/design/skylab-security.md`). New layers are Flux
 `Kustomization` CRs listed in the tree's root

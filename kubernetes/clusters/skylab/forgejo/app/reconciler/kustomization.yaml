@@ -1,0 +1,13 @@
+# mirror.py may carry a dollar sign, which Flux's substitution would eat; the
+# name hash stays, so an edit reaches the next Job.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cronjob.yaml
+generatorOptions:
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+configMapGenerator:
+  - name: forgejo-mirror
+    files:
+      - mirror.py

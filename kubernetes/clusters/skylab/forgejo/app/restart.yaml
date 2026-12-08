@@ -1,0 +1,73 @@
+# Forgejo reads its certificate at start only, and cert-manager renews it 30
+# days before expiry: a monthly restart always loads the renewed one in time
+# (docs/design/skylab-forgejo.md, "Name and certificate").
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: forgejo-restart
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: forgejo-restart
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["forgejo"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: forgejo-restart
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: forgejo-restart
+subjects:
+  - kind: ServiceAccount
+    name: forgejo-restart
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: forgejo-restart
+  labels:
+    app.kubernetes.io/name: forgejo-restart
+spec:
+  schedule: "0 4 1 * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: forgejo-restart
+        spec:
+          restartPolicy: Never
+          serviceAccountName: forgejo-restart
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: kubectl
+              image: registry.k8s.io/kubectl:v1.36.7@sha256:3f2cf571aa96e47b5df0c4770aef92322e9c6542ca8c3c412a5cb6c108a24ecc
+              command: ["kubectl", "rollout", "restart", "deployment/forgejo"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi

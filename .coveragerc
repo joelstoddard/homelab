@@ -7,6 +7,7 @@ source =
     ansible/roles/talos/filter_plugins
     kubernetes/clusters/homelab/monitoring/app/dashboards
     kubernetes/clusters/homelab/monitoring/app/proxmox-annotations
+    kubernetes/clusters/skylab/forgejo/app/reconciler
     scripts
 omit =
     */test_*.py

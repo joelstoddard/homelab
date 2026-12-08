@@ -1,0 +1,61 @@
+# Non-default values only: the chart already defaults to the rootless image,
+# one replica, Recreate and SQLite (docs/design/skylab-forgejo.md). Flux
+# substitutes this file, so the DOMAIN variable is the only dollar sign
+# allowed in it, comments included.
+service:
+  http:
+    # Tailscale Serve on the node forwards tailnet 443 to this port on
+    # loopback (talos_forgejo_nodeport).
+    type: NodePort
+    nodePort: 30443
+
+persistence:
+  storageClass: forgejo-local
+
+# No limit until the first full sync is measured.
+resources:
+  requests:
+    memory: 256Mi
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  runAsNonRoot: true
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault
+
+extraVolumes:
+  - name: tls
+    secret:
+      secretName: forgejo-tls
+extraContainerVolumeMounts:
+  - name: tls
+    mountPath: /tls
+    readOnly: true
+
+gitea:
+  admin:
+    # The mirrors belong to this user, and the reconciler signs in as it.
+    existingSecret: forgejo-admin
+  config:
+    server:
+      PROTOCOL: https
+      CERT_FILE: /tls/tls.crt
+      KEY_FILE: /tls/tls.key
+      DOMAIN: forgejo.${DOMAIN}
+      ROOT_URL: https://forgejo.${DOMAIN}/
+      DISABLE_SSH: true
+    service:
+      DISABLE_REGISTRATION: true
+      REQUIRE_SIGNIN_VIEW: true
+    migrations:
+      # A GitHub migration calls the API host as well as the clone host.
+      ALLOWED_DOMAINS: github.com,api.github.com
+  readinessProbe:
+    httpGet:
+      scheme: HTTPS
+
+# The chart's test pod is a Helm hook that nothing here runs.
+test:
+  enabled: false

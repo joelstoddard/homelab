@@ -69,8 +69,9 @@ third-party notices; Hetzner's own price page is unread). Skylab totals
 
 ### Deployment
 
-A `kubernetes/clusters/skylab/forgejo/` layer (`dependsOn:
-cert-manager-issuers, cluster-secrets`, substituted, SOPS decryption):
+A `kubernetes/clusters/skylab/forgejo/` layer (`dependsOn: cilium-policies,
+cert-manager-issuers, cluster-secrets`, substituted, SOPS decryption), in a
+PodSecurity `restricted` namespace:
 
 1. `HelmRepository` (OCI, `code.forgejo.org/forgejo-helm`) and a
    `HelmRelease` for chart 17.3.1. The chart's default app version is
@@ -101,8 +102,11 @@ Set through `gitea.config.<section>`:
 | `server` | `DISABLE_SSH` | `true` | Git over HTTPS with a token. SSH would need a second Serve port and grant. |
 | `service` | `DISABLE_REGISTRATION` | `true` | Accounts are created by hand. |
 | `service` | `REQUIRE_SIGNIN_VIEW` | `true` | Private repositories are mirrored. |
-| `migrations` | `ALLOWED_DOMAINS` | `github.com` | The instance's only job is GitHub mirrors. |
+| `migrations` | `ALLOWED_DOMAINS` | `github.com,api.github.com` | The instance's only job is GitHub mirrors. A GitHub migration calls the API host before it clones. |
 | `mirror` | `DEFAULT_INTERVAL` | `8h` (default) | |
+
+The readiness probe sets `scheme: HTTPS`, because Forgejo answers plain HTTP
+on its port with 400.
 
 ### Access
 
@@ -158,16 +162,24 @@ One SOPS Secret in the layer, `forgejo-admin`, encrypted to the skylab key:
 2. `github-token`: a fine-grained personal access token with access to all
    repositories, `Contents: read` and `Metadata: read`, and a 1-year expiry.
 
-Rotation is a SOPS edit of `github-token`. The next reconciler run writes it
-to every mirror.
+**Rotation has two parts**, because Forgejo keeps each mirror's token in that
+repository's own git remote and its API has no field to change it
+(`EditRepoOption` on v15 carries `enable_prune` and `mirror_interval` only):
+
+1. A SOPS edit of `github-token`, which the reconciler uses to list GitHub
+   and to create new mirrors.
+2. For each existing mirror, the new token as the password under Settings >
+   Repository > Mirror settings. A mirror left on an expired token stops
+   syncing and keeps what it has.
 
 ### The reconciler
 
 A `CronJob`, `forgejo-mirror`, running hourly with
-`concurrencyPolicy: Forbid`. It runs `python:3.13-alpine`, pinned by digest,
-with a standard-library script (`urllib`, `json`) from a ConfigMap carrying
-`kustomize.toolkit.fluxcd.io/substitute: disabled`. Python keeps the script
-free of the shell `$` that Flux substitution would blank.
+`concurrencyPolicy: Forbid`. It runs the official `python` Alpine image,
+pinned by digest, with a standard-library script (`reconciler/mirror.py`)
+from a ConfigMap carrying `kustomize.toolkit.fluxcd.io/substitute: disabled`.
+Python keeps the script free of the shell `$` that Flux substitution would
+blank.
 
 Each run:
 
@@ -176,15 +188,23 @@ Each run:
    included, and no organisation's.
 2. Lists Forgejo's repositories through the API, authenticating with the
    admin credentials (basic auth).
-3. For each GitHub repository with no mirror, calls
+3. For each GitHub repository with no Forgejo repository of its name, calls
    `POST /api/v1/repos/migrate` with `service: github`, `mirror: true`,
-   `private: true` and the GitHub token, then turns pruning off on the new
-   mirror (`EnablePrune: false`), so a branch deleted on GitHub stays.
-4. For each existing mirror, writes the current GitHub token.
-5. Exits non-zero if any call fails.
+   `private: true` and the GitHub token. Forgejo keeps an empty repository
+   after a failed migration, so the script deletes it and the next run
+   retries.
+4. For every mirror, new or old, sets `enable_prune: false`, so a branch
+   deleted on GitHub stays. Doing it on every run repairs a mirror whose
+   first run died between the two calls.
+5. Exits non-zero if any call fails, after trying every repository.
 
-A repository deleted on GitHub is left in Forgejo. The first run is the bulk
-import.
+A repository deleted on GitHub is left in Forgejo, and so is one converted
+for failover, which is no longer a mirror. The first run is the bulk import.
+
+The script reaches Forgejo at `https://forgejo.${DOMAIN}:3000` but connects
+to the `forgejo-http` Service: the certificate names the tailnet hostname,
+which no resolver on skylab answers, and the certificate is still checked
+against that name.
 
 ### Failover
 
@@ -222,9 +242,8 @@ loss.
 1. That a fine-grained token with access to all repositories sees
    repositories created after the token. If not, use a classic token with the
    `repo` scope.
-2. That v15 accepts updated mirror credentials and `enable_prune` through
-   `PATCH /api/v1/repos/{owner}/{repo}`. If not, rotation becomes a
-   runbook step and pruning is set in the UI.
+2. That the token set under Mirror settings takes effect at the next sync,
+   at the first rotation.
 3. That `UserVolumeConfig` applies from the config `user_data` delivers, and
    that the disk selector matches the Volume and nothing else.
 4. That the rootless image (uid 1000) can write the `local` volume, through
@@ -283,7 +302,8 @@ loss.
 4. **Adding a `$` to the reconciler** without substitution disabled on its
    ConfigMap blanks it silently at reconcile time.
 5. **Removing `ALLOWED_DOMAINS`** lets anyone with the admin login make the
-   node fetch from arbitrary hosts.
+   node fetch from arbitrary hosts. Dropping `api.github.com` from it fails
+   every migration with `migration can only call allowed HTTP servers`.
 6. **Dropping the restart `CronJob`** before checking that Forgejo reloads its
    certificate lets it serve an expired certificate after 90 days.
 7. **Unpinning skylab's tailnet address** breaks the Bind9 record at the next
