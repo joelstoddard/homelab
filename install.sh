@@ -93,7 +93,7 @@ fi
 # tofu isn't in apt for Debian/Ubuntu; pull the upstream .deb release.
 # Bump TOFU_VERSION when operator workstations move.
 # renovate: datasource=github-releases depName=opentofu/opentofu extractVersion=^v(?<version>.+)$
-TOFU_VERSION="1.13.10"
+TOFU_VERSION="1.13.11"
 TOFU_ARCH="$(dpkg --print-architecture)"
 if have_version "$TOFU_VERSION" tofu --version; then
     echo ">> OpenTofu ${TOFU_VERSION} already installed"
@@ -161,7 +161,7 @@ fi
 # kubernetes.core >= 6.5.0 (ansible/collections/requirements.yaml). The tarball
 # nests the binary under linux-<arch>/.
 # renovate: datasource=github-releases depName=helm/helm
-HELM_VERSION="v4.3.2"
+HELM_VERSION="v4.3.3"
 if have_version "$HELM_VERSION" helm version; then
     echo ">> helm ${HELM_VERSION} already installed"
 else

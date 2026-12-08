@@ -2,14 +2,14 @@
 # Exact pins, so Renovate can propose each bump (docs/design/renovate.md).
 roles:
   - name: robertdebock.fail2ban
-    version: "5.1.0"
+    version: "5.2.1"
 collections:
   - name: ansible.utils
     version: "6.1.1"
   - name: ansible.posix
     version: "2.2.2"
   - name: community.general
-    version: "14.0.1"
+    version: "14.1.0"
   - name: community.docker
     version: "5.4.1"
   # The talos role seeds Cilium with the helm modules; 6.5.0 is the first
