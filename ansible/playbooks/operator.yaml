@@ -11,7 +11,7 @@
   vars:
     operator_files: "{{ playbook_dir }}/files/operator"
     # renovate: datasource=github-releases depName=tailscale/tailscale extractVersion=^v(?<version>.+)$
-    operator_tailscale_version: "1.104.7"
+    operator_tailscale_version: "1.106.4"
     # False until Tailscale is installed, which a first dry run never does.
     operator_routes_accepted: >-
       {{ operator_tailscale_prefs.rc == 0
