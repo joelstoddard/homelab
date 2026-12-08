@@ -34,7 +34,7 @@ It does not cover a bad change made on GitHub.
 
 ### Storage
 
-A 10 GB Hetzner Volume, the minimum size, against about 15 MB of
+A 10 GB Hetzner Volume, the minimum size, against about 21 MB of
 repositories.
 
 **OpenTofu** creates it in `opentofu/resources/skylab/`, behind the same
@@ -237,23 +237,37 @@ no path into the tailnet (`docs/design/skylab-bootstrap.md`, alternative 8).
 That path is a known gap, designed as part of the rebuild that follows the
 loss.
 
-### Verified at build time
+### Verified on the live cluster
+
+Checked on skylab on 2026-12-08:
+
+1. The `UserVolumeConfig` mounts the Volume: Forgejo's `/data` is the second
+   disk, 9.9 GiB, and `forgejo.db` sits on it beside the repositories.
+2. The rootless image (uid 1000) writes the `local` volume through
+   `fsGroup: 1000`: the kubelet makes the volume root group-writable and
+   setgid for gid 1000.
+3. The Tailscale extension applies the Serve config. From a tailnet device,
+   443 on skylab's tailnet address serves Forgejo with a Let's Encrypt
+   certificate for `forgejo.${DOMAIN}`. Serve passes TCP through rather than
+   terminating TLS, so the tailnet's HTTPS setting is irrelevant.
+4. From skylab's public address, 443, 3000 and 30443 time out, and
+   `make -C kubernetes probe CLUSTER=skylab` passes.
+5. One reconciler run mirrors every owned repository, private ones and forks
+   included, as a private mirror, in under a minute for about 21 MB.
+
+### Not yet verified
 
 1. That a fine-grained token with access to all repositories sees
    repositories created after the token. If not, use a classic token with the
    `repo` scope.
 2. That the token set under Mirror settings takes effect at the next sync,
    at the first rotation.
-3. That `UserVolumeConfig` applies from the config `user_data` delivers, and
-   that the disk selector matches the Volume and nothing else.
-4. That the rootless image (uid 1000) can write the `local` volume, through
-   `fsGroup` or the volume's ownership.
-5. That the Tailscale extension applies the Serve config. Serve passes TCP
-   through rather than terminating TLS, so the tailnet's HTTPS setting is
-   irrelevant.
-6. Whether Forgejo reloads a renewed certificate on its own. If it does, the
+3. That a branch deleted on GitHub stays in its mirror. The reconciler's
+   `enable_prune: false` call succeeds on every mirror, but Forgejo's API
+   does not return the setting.
+4. Whether Forgejo reloads a renewed certificate on its own. If it does, the
    restart `CronJob` goes.
-7. Forgejo's real swap use under `LimitedSwap`.
+5. Forgejo's real swap use under `LimitedSwap`.
 
 ## Rejected alternatives
 
