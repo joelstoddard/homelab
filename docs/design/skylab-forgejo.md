@@ -254,6 +254,10 @@ Checked on skylab on 2026-12-08:
    `make -C kubernetes probe CLUSTER=skylab` passes.
 5. One reconciler run mirrors every owned repository, private ones and forks
    included, as a private mirror, in under a minute for about 21 MB.
+6. A branch deleted on GitHub stays in its mirror: a branch pushed to this
+   repository reaches the mirror at the next sync, and a sync after its
+   deletion on GitHub leaves it there. Such a branch never leaves the
+   mirror, which is read-only.
 
 ### Not yet verified
 
@@ -262,12 +266,9 @@ Checked on skylab on 2026-12-08:
    `repo` scope.
 2. That the token set under Mirror settings takes effect at the next sync,
    at the first rotation.
-3. That a branch deleted on GitHub stays in its mirror. The reconciler's
-   `enable_prune: false` call succeeds on every mirror, but Forgejo's API
-   does not return the setting.
-4. Whether Forgejo reloads a renewed certificate on its own. If it does, the
+3. Whether Forgejo reloads a renewed certificate on its own. If it does, the
    restart `CronJob` goes.
-5. Forgejo's real swap use under `LimitedSwap`.
+4. Forgejo's real swap use under `LimitedSwap`.
 
 ## Rejected alternatives
 
