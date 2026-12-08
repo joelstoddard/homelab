@@ -1,0 +1,23 @@
+# The DNS-01 ClusterIssuer and its Cloudflare token, for Forgejo's
+# certificate (docs/design/skylab-forgejo.md, "Name and certificate"). Split
+# from the chart because a ClusterIssuer needs its CRD Established first
+# (cert-manager has wait: true).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cert-manager-issuers
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./kubernetes/clusters/skylab/cert-manager-issuers/app
+  prune: true
+  wait: true
+  dependsOn:
+    - name: cert-manager
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
