@@ -49,8 +49,7 @@ skylab Alloy pod → node tailscale0 (Cilium SNAT to the node's 100.x)
    `websecure`, and no other route does. A request for any other Host
    matches no router and gets a 404.
 3. **The credential.** A `skylab` line in `ingest-auth-users`. Its password
-   is in the skylab `alloy` layer's `secret.sops.yaml`. The `metachat` line leaves in the cutover's
-   cleanup step (`skylab-migration.md`).
+   is in the skylab `alloy` layer's `secret.sops.yaml`.
 
 Unverified, and checked at build: a route that names no entry point does not
 attach to `ingest`. Traefik attaches such a route to every entry point unless

@@ -146,11 +146,7 @@ reviewed in the diff rather than hidden in ciphertext.
 Skylab's `alloy` layer scrapes metachat's `/metrics` with its token and
 pushes the series home as `job="metachat"`
 (`docs/design/skylab-monitoring.md`). That layer is not in the cutover gate,
-so the `Services/metachat` dashboard reads the Ashburn push series until the
-DNS switch and has no data from then until the layer lands.
-
-The push path (`metachat` in `ingest-auth-users`, the per-stack Alloy) goes
-in the cleanup step, not at cutover, because a rollback needs it.
+so the `Services/metachat` dashboard has no data until the layer lands.
 
 ### Rollback
 

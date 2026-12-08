@@ -242,11 +242,8 @@ points at the primary IP.
 `resources/cloudflare/` is ungated: the remotely managed Cloudflare Tunnel
 (routes straight to in-cluster Services, ending in `http_status:404`), the
 token data source as a sensitive output, and one proxied record per hostname
-in `hostnames.tf`, each marked `comment = "opentofu"`. The three live records
-are imported by `ashburn.tf`, which keeps them as A records on Ashburn; the
-cutover PR deletes that file and the two test hostnames, and its revert is
-the rollback. Zones, IDs and the Ashburn address are in `secrets.env`, and
-the Makefile refuses to run the directory without it. Never move a proxied
+in `hostnames.tf`, each marked `comment = "opentofu"`. Zones and IDs are in
+`secrets.env`, and the Makefile refuses to run the directory without it. Never move a proxied
 record into `resources/skylab/`: a run without the NetBox branch deletes it.
 `acme.tf` is Forgejo's permanent DNS-only `_acme-challenge` CNAME from the
 LAN domain's zone into the challenge zone (`docs/design/skylab-forgejo.md`).
