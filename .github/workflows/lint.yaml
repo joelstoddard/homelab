@@ -72,7 +72,7 @@ jobs:
       - name: Install age and sops
         env:
           # renovate: datasource=go depName=filippo.io/age
-          AGE_VERSION: v1.3.2
+          AGE_VERSION: v1.4.0
         run: |
           go install "filippo.io/age/cmd/age-keygen@${AGE_VERSION}"
           gobin="$(go env GOPATH)/bin"
