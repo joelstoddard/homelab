@@ -132,8 +132,9 @@ on that app's own ports:
 port.
 
 `alloy` carries one too, with no internet at all: kube-dns, the
-`kube-apiserver` and `host` entities, and the ingest device's tailnet
-address on 443/tcp (`docs/design/skylab-monitoring.md`).
+`kube-apiserver` entity on 6443/tcp, the metachat pods on 8080/tcp, and the
+ingest device's tailnet address on 443/tcp
+(`docs/design/skylab-monitoring.md`).
 
 Inside the cluster, `cloudflared` also allows the joelst and metachat pods
 on 8080/tcp, its tunnel origins, and `forgejo` allows its own pods (the
