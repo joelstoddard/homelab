@@ -22,7 +22,7 @@
   vars:
     resize_allow_controlplane: false
     resize_agents: "{{ groups['talos'] | default([]) | select('search', '^k8s-agent-') | list }}"
-    resize_candidates: "{{ resize_agents if resize_hosts == 'agents' else (talos_home_hosts if resize_hosts == 'all' else resize_hosts) }}"
+    resize_candidates: "{{ resize_agents if resize_hosts == 'agents' else (talos_target_hosts if resize_hosts == 'all' else resize_hosts) }}"
   tasks:
     - name: Require an explicit target list.
       ansible.builtin.assert:
@@ -80,10 +80,10 @@
           No usable talosconfig. Run `make apply-talos` to render one, or set
           talos_talosconfig to a config talosctl can open.
 
-    - name: Refuse targets outside the home cluster.
+    - name: Refuse targets outside the cluster.
       ansible.builtin.include_role:
         name: talos
-        tasks_from: home-targets
+        tasks_from: cluster-targets
       vars:
         talos_targets: "{{ resize_candidates }}"
 

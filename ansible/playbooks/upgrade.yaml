@@ -10,6 +10,7 @@
 #
 #   make apply-upgrade EXTRA_VARS='{"upgrade_hosts": ["k8s-agent-01"]}'
 #   make apply-upgrade EXTRA_VARS='{"upgrade_hosts": "all"}'
+#   make apply-upgrade CLUSTER=skylab EXTRA_VARS='{"upgrade_hosts": "all"}'
 #
 # Workers first, control plane last, VMs before Pis within each, all serial,
 # so etcd never loses more than one member and the slow Pi reboots come
@@ -23,7 +24,7 @@
   gather_subset:
     - "!all"
   vars:
-    upgrade_candidates: "{{ talos_home_hosts if upgrade_hosts == 'all' else upgrade_hosts }}"
+    upgrade_candidates: "{{ talos_target_hosts if upgrade_hosts == 'all' else upgrade_hosts }}"
     upgrade_pi_targets: "{{ upgrade_candidates | intersect(groups['pis'] | default([])) }}"
   tasks:
     - name: Require an explicit target list.
@@ -33,12 +34,13 @@
           upgrade_hosts is required — a JSON list of NetBox names, or "all":
           make apply-upgrade EXTRA_VARS='{"upgrade_hosts": ["k8s-agent-01"]}'
 
-    - name: Refuse targets outside the home cluster.
+    - name: Refuse targets outside the cluster.
       ansible.builtin.include_role:
         name: talos
-        tasks_from: home-targets
+        tasks_from: cluster-targets
       vars:
         talos_targets: "{{ upgrade_candidates }}"
+        talos_targets_cluster: "{{ talos_cluster }}"
 
     - name: Refuse an empty list or targets that are not Talos nodes.
       ansible.builtin.assert:
@@ -86,6 +88,27 @@
     upgrade_workers: "{{ groups['upgrade_pending'] | difference(talos_controlplane_hosts) }}"
     upgrade_controlplane: "{{ groups['upgrade_pending'] | intersect(talos_controlplane_hosts) }}"
   tasks:
+    - name: Load the cluster's vars.
+      ansible.builtin.include_role:
+        name: talos
+        tasks_from: cluster
+
+    # A rendered config names the Kubernetes images, so apply-config would
+    # move Kubernetes before the node takes the new Talos. Render at the
+    # running version and leave the move to tasks/upgrade-k8s.yaml.
+    - name: Read the running Kubernetes version.
+      ansible.builtin.command:
+        cmd: "{{ kubectl_bin }} --context {{ talos_cluster_name }} version -o json"
+      register: upgrade_k8s_running
+      changed_when: false
+      check_mode: false
+      when: talos_upgrade_kubernetes | bool
+
+    - name: Render at the running Kubernetes version.
+      ansible.builtin.set_fact:
+        talos_kubernetes_version: "{{ (upgrade_k8s_running.stdout | from_json).serverVersion.gitVersion }}"
+      when: talos_upgrade_kubernetes | bool
+
     - name: Render configs (secrets bundle, base configs, per-node patches).
       ansible.builtin.import_role:
         name: talos
@@ -103,7 +126,7 @@
         name: "{{ item }}"
         groups: upgrade_workers
         talos_controlplane_hosts: "{{ talos_controlplane_hosts }}"
-        talos_vip: "{{ talos_vip }}"
+        talos_vip: "{{ talos_vip | default('') }}"
       loop: "{{ (upgrade_workers | difference(upgrade_pis) | sort) + (upgrade_workers | intersect(upgrade_pis) | sort) }}"
       changed_when: false
 
@@ -112,7 +135,7 @@
         name: "{{ item }}"
         groups: upgrade_controlplane
         talos_controlplane_hosts: "{{ talos_controlplane_hosts }}"
-        talos_vip: "{{ talos_vip }}"
+        talos_vip: "{{ talos_vip | default('') }}"
       loop: "{{ (upgrade_controlplane | difference(upgrade_pis) | sort) + (upgrade_controlplane | intersect(upgrade_pis) | sort) }}"
       changed_when: false
 
@@ -143,6 +166,13 @@
   serial: 1
   order: inventory
   tasks:
+    # The cluster's vars (paths, installer, endpoint) were loaded on
+    # localhost; a per-node play needs its own copy.
+    - name: Load the cluster's vars.
+      ansible.builtin.include_role:
+        name: talos
+        tasks_from: cluster
+
     # include_role, not import_role: a static import templates task names
     # once, so every later host would print the first host's name.
     - name: Upgrade this node.
@@ -157,9 +187,28 @@
   serial: 1
   order: inventory
   tasks:
+    # The cluster's vars (paths, installer, endpoint) were loaded on
+    # localhost; a per-node play needs its own copy.
+    - name: Load the cluster's vars.
+      ansible.builtin.include_role:
+        name: talos
+        tasks_from: cluster
+
     # include_role, not import_role: a static import templates task names
     # once, so every later host would print the first host's name.
     - name: Upgrade this node.
       ansible.builtin.include_role:
         name: talos
         tasks_from: upgrade
+
+# Skylab only (talos_upgrade_kubernetes): the home cluster takes Kubernetes
+# minors by rebuilding.
+- name: Roll Kubernetes onto the versions.env release.
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Upgrade Kubernetes.
+      ansible.builtin.include_role:
+        name: talos
+        tasks_from: upgrade-k8s

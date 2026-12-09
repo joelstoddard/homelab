@@ -25,6 +25,15 @@ talos_pod_subnet: "10.244.0.0/16"
 # 127.0.0.1 (docs/design/skylab-forgejo.md, "Access").
 talos_forgejo_nodeport: 30443
 
+# Day-2 upgrades (docs/design/skylab-upgrades.md): the hcloud installer, the
+# Kubernetes roll, and the tailscale extension verified with the other two.
+talos_installer: "hcloud-installer"
+talos_upgrade_kubernetes: true
+talos_system_extensions:
+  - iscsi-tools
+  - util-linux-tools
+  - tailscale
+
 talos_schematic_id: >-
   {{ lookup('file', role_path ~ '/../../../versions.env')
      | regex_findall('^TALOS_SKYLAB_SCHEMATIC_ID=(.+)$', multiline=True) | first | trim }}

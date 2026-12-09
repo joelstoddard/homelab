@@ -76,8 +76,12 @@ Cluster identity lives in `defaults/main.yaml` (not in
 generate configs and bootstrap etcd are not members of the `talos`
 inventory group. Key knobs:
 
-- `talos_version` / `talos_kubernetes_version` — single-sourced from
-  repo-root `versions.env`.
+- `talos_version` / `talos_kubernetes_release` — single-sourced from
+  repo-root `versions.env`. `talos_kubernetes_version`, the version rendered
+  into the configs, is the release except in `upgrade.yaml` for a cluster
+  with `talos_upgrade_kubernetes` (skylab), which renders the running one.
+- `talos_installer` — the Image Factory installer: `installer`, or
+  `hcloud-installer` for skylab.
 - `talos_schematic_id` / `talos_pi_schematic_id` — read from `versions.env`
   (`TALOS_SCHEMATIC_ID` / `TALOS_PI_SCHEMATIC_ID`; skylab's
   `TALOS_SKYLAB_SCHEMATIC_ID` adds `tailscale`); all carry the Longhorn

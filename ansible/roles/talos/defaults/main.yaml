@@ -25,9 +25,12 @@
 talos_version: >-
   {{ lookup('file', role_path ~ '/../../../versions.env')
      | regex_findall('^TALOS_VERSION=(.+)$', multiline=True) | first | trim }}
-talos_kubernetes_version: >-
+talos_kubernetes_release: >-
   {{ lookup('file', role_path ~ '/../../../versions.env')
      | regex_findall('^KUBERNETES_VERSION=(.+)$', multiline=True) | first | trim }}
+# The version rendered into the configs; upgrade.yaml pins it to the running
+# one where tasks/upgrade-k8s.yaml rolls Kubernetes instead.
+talos_kubernetes_version: "{{ talos_kubernetes_release }}"
 cilium_version: >-
   {{ lookup('file', role_path ~ '/../../../versions.env')
      | regex_findall('^CILIUM_VERSION=(.+)$', multiline=True) | first | trim }}
@@ -134,6 +137,14 @@ talos_pi_schematic_id: >-
 talos_system_extensions:
   - iscsi-tools
   - util-linux-tools
+
+# Image Factory installer: the metal one; an hcloud node needs hcloud-installer.
+talos_installer: "installer"
+# upgrade.yaml rolls Kubernetes only where this is set: the home cluster takes
+# Kubernetes minors by rebuilding (docs/design/skylab-upgrades.md).
+talos_upgrade_kubernetes: false
+# cluster-targets.yaml's cluster when a play names none: reset and resize.
+talos_targets_cluster: "homelab"
 
 # --- Local build/output paths -------------------------------------------
 # Render inputs + outputs land here on the operator workstation.

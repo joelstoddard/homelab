@@ -17,6 +17,7 @@
       - "{{ talos_api_address }}"
   register: talos_api_resolved
   changed_when: false
+  check_mode: false
   when: talos_api_address | length > 0
 
 - name: Name the bootstrap node's address.

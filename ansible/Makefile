@@ -35,8 +35,8 @@ help:
 	@echo "  apply-talos	- Bootstrap a Talos cluster (CLUSTER=homelab|skylab; talosctl, local conn)."
 	@echo "  check-reset	- Dry run a Talos node wipe (EXTRA_VARS reset_hosts)."
 	@echo "  apply-reset	- Wipe Talos nodes back to maintenance mode for a reinstall (EXTRA_VARS reset_hosts)."
-	@echo "  check-upgrade	- Dry run an in-place Talos node upgrade (EXTRA_VARS upgrade_hosts)."
-	@echo "  apply-upgrade	- Roll config + installer image onto running Talos nodes, serially (EXTRA_VARS upgrade_hosts)."
+	@echo "  check-upgrade	- Dry run an in-place Talos node upgrade (EXTRA_VARS upgrade_hosts; CLUSTER=homelab|skylab)."
+	@echo "  apply-upgrade	- Roll config + installer image onto running Talos nodes, serially (EXTRA_VARS upgrade_hosts; CLUSTER=homelab|skylab)."
 	@echo "  check-resize	- Dry run a Proxmox memory/core change pickup (EXTRA_VARS resize_hosts)."
 	@echo "  apply-resize	- Power-cycle Talos VMs onto a new Proxmox geometry, serially (EXTRA_VARS resize_hosts)."
 	@echo "  check-alloy	- Dry run the Grafana Alloy install on the tagged hosts."
@@ -141,11 +141,11 @@ apply-reset:
 #   make apply-upgrade EXTRA_VARS='{"upgrade_hosts": "all"}'
 .PHONY: check-upgrade
 check-upgrade:
-	$(call run_playbook,playbooks/upgrade.yaml,--check --diff,)
+	$(call run_playbook,playbooks/upgrade.yaml,--check --diff --extra-vars=talos_cluster=$(CLUSTER),)
 
 .PHONY: apply-upgrade
 apply-upgrade:
-	$(call run_playbook,playbooks/upgrade.yaml,,)
+	$(call run_playbook,playbooks/upgrade.yaml,--extra-vars=talos_cluster=$(CLUSTER),)
 
 # Pick up a Proxmox hardware change (memory, cores) on RUNNING Talos VMs, one
 # at a time. Run `make -C opentofu` first; control-plane nodes are refused by

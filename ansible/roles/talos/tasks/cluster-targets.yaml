@@ -1,0 +1,26 @@
+---
+# Sets talos_target_hosts, the talos hosts at the NetBox site of cluster
+# talos_targets_cluster (default homelab), and refuses any of talos_targets
+# outside it. reset and resize act on the home cluster only; upgrade passes
+# the CLUSTER it runs for (docs/design/skylab-upgrades.md).
+
+- name: Find the cluster's hosts.
+  ansible.builtin.set_fact:
+    talos_target_hosts: >-
+      {{ groups['talos'] | default([]) | map('extract', hostvars)
+         | selectattr('site', 'defined') | selectattr('site', 'eq', target_site)
+         | map(attribute='inventory_hostname') | list }}
+  vars:
+    target_site: >-
+      {{ (lookup('file', role_path ~ '/vars/' ~ talos_targets_cluster ~ '.yaml')
+          | from_yaml).talos_cluster_site }}
+
+- name: Refuse targets outside the cluster.
+  ansible.builtin.assert:
+    that: talos_targets | difference(talos_target_hosts) | length == 0
+    fail_msg: >-
+      {{ talos_targets | difference(talos_target_hosts) }} not in cluster
+      {{ talos_targets_cluster }}. Skylab takes only its own upgrade
+      (CLUSTER=skylab); it is rebuilt, or resized through server_type in
+      opentofu/resources/skylab/ (docs/design/skylab-upgrades.md).
+    quiet: true
