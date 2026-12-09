@@ -1,0 +1,199 @@
+// Skylab's one Alloy: metachat, node metrics and every pod's logs, pushed to
+// the home cluster with cluster="skylab". docs/design/skylab-monitoring.md.
+
+// ---------------------------------------------------------------- sinks --
+
+// The two names resolve to the ingest device through the pod's hostAliases.
+prometheus.remote_write "home" {
+	external_labels = {
+		cluster = "skylab",
+	}
+
+	endpoint {
+		url = "https://prometheus." + sys.env("DOMAIN") + "/api/v1/write"
+
+		basic_auth {
+			username = "skylab"
+			password = sys.env("INGEST_PASSWORD")
+		}
+	}
+}
+
+loki.write "home" {
+	external_labels = {
+		cluster = "skylab",
+	}
+
+	endpoint {
+		url = "https://loki." + sys.env("DOMAIN") + "/loki/api/v1/push"
+
+		basic_auth {
+			username = "skylab"
+			password = sys.env("INGEST_PASSWORD")
+		}
+	}
+}
+
+// -------------------------------------------------------------- metachat --
+
+// instance="skylab" is the label the Services/metachat dashboard has always
+// read (docs/design/metachat.md).
+prometheus.scrape "metachat" {
+	targets = [{
+		__address__ = "metachat.metachat.svc.cluster.local:8080",
+		instance    = "skylab",
+	}]
+	forward_to      = [prometheus.remote_write.home.receiver]
+	job_name        = "metachat"
+	scrape_interval = "60s"
+	bearer_token    = sys.env("METACHAT_METRICS_TOKEN")
+}
+
+// --------------------------------------------------------------- forgejo --
+
+// Forgejo serves TLS itself, with a certificate for its tailnet name; the
+// Service name is not on it.
+prometheus.scrape "forgejo" {
+	targets = [{
+		__address__ = "forgejo-http.forgejo.svc.cluster.local:3000",
+		instance    = "skylab",
+	}]
+	forward_to      = [prometheus.remote_write.home.receiver]
+	job_name        = "forgejo"
+	scheme          = "https"
+	scrape_interval = "60s"
+	bearer_token    = sys.env("FORGEJO_METRICS_TOKEN")
+
+	tls_config {
+		server_name = "forgejo." + sys.env("DOMAIN")
+	}
+}
+
+// ---------------------------------------------------------- node metrics --
+
+// node-exporter's collectors in-process, reading the host through the mounts
+// values.yaml adds. The pod is not on hostNetwork, so node_network_* describe
+// the pod's interface, not the node's.
+prometheus.exporter.unix "node" {
+	procfs_path = "/host/proc"
+	sysfs_path  = "/host/sys"
+	rootfs_path = "/host/root"
+
+	filesystem {
+		mount_points_exclude = "^/(dev|proc|run/credentials/.+|run/containerd/.+|sys|var/lib/containerd/.+|var/lib/kubelet/.+)($|/)"
+		fs_types_exclude     = "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$"
+	}
+}
+
+// No node label: the home Kubernetes dashboards pick their own nodes by it,
+// and would count skylab among them.
+discovery.relabel "node" {
+	targets = prometheus.exporter.unix.node.targets
+
+	rule {
+		target_label = "instance"
+		replacement  = sys.env("NODE_NAME")
+	}
+
+	// The exporter's targets arrive with job="integrations/unix", which would
+	// win over the scrape's job_name; the dashboards expect node-exporter.
+	rule {
+		target_label = "job"
+		replacement  = "node-exporter"
+	}
+}
+
+prometheus.scrape "node" {
+	targets         = discovery.relabel.node.output
+	forward_to      = [prometheus.remote_write.home.receiver]
+	job_name        = "node-exporter"
+	scrape_interval = "60s"
+}
+
+// -------------------------------------------------------------- pod logs --
+
+discovery.kubernetes "pods_local" {
+	role = "pod"
+
+	selectors {
+		role  = "pod"
+		field = "spec.nodeName=" + sys.env("NODE_NAME")
+	}
+}
+
+// The home config.alloy's rules, which explain the static-pod UID and the
+// braced indices.
+discovery.relabel "pod_logs" {
+	targets = discovery.kubernetes.pods_local.targets
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_uid"]
+		target_label  = "__tmp_log_uid"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_annotation_kubernetes_io_config_mirror"]
+		regex         = "(.+)"
+		target_label  = "__tmp_log_uid"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_name", "__tmp_log_uid", "__meta_kubernetes_pod_container_name"]
+		separator     = "/"
+		regex         = "(.+)/(.+)/(.+)/(.+)"
+		replacement   = "/var/log/pods/${1}_${2}_${3}/${4}/*.log"
+		target_label  = "__path__"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_namespace"]
+		target_label  = "namespace"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_name"]
+		target_label  = "pod"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_container_name"]
+		target_label  = "container"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_node_name"]
+		target_label  = "node"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name", "__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_label_k8s_app", "__meta_kubernetes_pod_container_name"]
+		regex         = "([^;]+);.*|;([^;]+);.*|;;([^;]+);.*|;;;(.+)"
+		replacement   = "$1$2$3$4"
+		target_label  = "app"
+	}
+
+	rule {
+		source_labels = ["namespace", "app"]
+		separator     = "/"
+		target_label  = "job"
+	}
+}
+
+local.file_match "pod_logs" {
+	path_targets = discovery.relabel.pod_logs.output
+}
+
+loki.source.file "pod_logs" {
+	targets    = local.file_match.pod_logs.targets
+	forward_to = [loki.process.pod_logs.receiver]
+}
+
+loki.process "pod_logs" {
+	forward_to = [loki.write.home.receiver]
+
+	stage.cri { }
+
+	stage.label_drop {
+		values = ["filename"]
+	}
+}

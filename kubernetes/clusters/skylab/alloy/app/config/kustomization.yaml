@@ -1,0 +1,11 @@
+# River is full of $1 and ${1}, which Flux substitution would eat.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+configMapGenerator:
+  - name: alloy-config
+    files:
+      - config.alloy

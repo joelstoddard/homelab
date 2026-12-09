@@ -281,7 +281,11 @@ coturn on `hostNetwork` in a `privileged` `metachat-turn` namespace,
 30443 behind Tailscale Serve, with the hourly `forgejo-mirror` reconciler
 and a monthly restart `CronJob`; `ALLOWED_DOMAINS` must keep
 `api.github.com`, and a mirror's GitHub token is rotated in the UI because
-the API has no field for it, `docs/design/skylab-forgejo.md`); `lint` runs its security guards and
+the API has no field for it, `docs/design/skylab-forgejo.md`), plus `alloy` (one
+pod-network Alloy pushing metachat's and Forgejo's metrics, node metrics and pod logs home as
+`cluster="skylab"`, through the tailnet device `ingest` named by
+`hostAliases`; no kubelet scrape, which the Talos firewall blocks;
+`docs/design/skylab-monitoring.md`); `lint` runs its security guards and
 `make -C kubernetes probe CLUSTER=skylab` its live probes
 (`docs/design/skylab-security.md`). New layers are Flux
 `Kustomization` CRs listed in the tree's root

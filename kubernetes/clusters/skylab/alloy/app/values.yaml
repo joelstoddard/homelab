@@ -1,0 +1,92 @@
+# One Alloy on the pod network, so the metadata deny and the egress policy
+# cover it (docs/design/skylab-monitoring.md). Flux substitutes this file: the
+# two variables below are the only dollar signs it may hold, comments included.
+alloy:
+  configMap:
+    create: false
+    name: alloy-config
+    key: config.alloy
+  clustering:
+    enabled: false
+  # The egress policy has no internet, so the usage report could only fail.
+  enableReporting: false
+  # Pods cannot resolve the home names, and Traefik routes by Host header:
+  # the names resolve here to the ingest device, so SNI and Host are right.
+  hostAliases:
+    - ip: "${INGEST_TAILNET_IP}"
+      hostnames:
+        - "prometheus.${DOMAIN}"
+        - "loki.${DOMAIN}"
+  mounts:
+    varlog: true
+    extra:
+      - name: procfs
+        mountPath: /host/proc
+        readOnly: true
+      - name: sysfs
+        mountPath: /host/sys
+        readOnly: true
+      - name: rootfs
+        mountPath: /host/root
+        readOnly: true
+        mountPropagation: HostToContainer
+  extraEnv:
+    - name: NODE_NAME
+      valueFrom:
+        fieldRef:
+          fieldPath: spec.nodeName
+    - name: DOMAIN
+      value: "${DOMAIN}"
+    - name: INGEST_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: alloy-ingest
+          key: INGEST_PASSWORD
+    - name: METACHAT_METRICS_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: alloy-metachat
+          key: METACHAT_METRICS_TOKEN
+    - name: FORGEJO_METRICS_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: alloy-forgejo
+          key: FORGEJO_METRICS_TOKEN
+  # Pod log files under /var/log/pods are root-owned 0640.
+  securityContext:
+    runAsUser: 0
+    runAsGroup: 0
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+# Replaces the chart's default rules, which read every Secret in the cluster.
+# Pod discovery for the log paths is all it reads. The chart renders invalid
+# YAML when either list is empty, hence the unused `nodes` rule.
+rbac:
+  rules:
+    - apiGroups: [""]
+      resources: ["pods"]
+      verbs: ["get", "list", "watch"]
+  clusterRules:
+    - apiGroups: [""]
+      resources: ["nodes"]
+      verbs: ["get"]
+controller:
+  type: daemonset
+  volumes:
+    extra:
+      - name: procfs
+        hostPath:
+          path: /proc
+      - name: sysfs
+        hostPath:
+          path: /sys
+      - name: rootfs
+        hostPath:
+          path: /

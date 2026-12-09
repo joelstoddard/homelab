@@ -295,7 +295,7 @@ public DNS and produce a valid certificate with a Traefik 404 — trap 2 of
 
 ## Live metrics
 
-The right-hand column is three `custom-api` widgets that query Prometheus at
+The right-hand column is four `custom-api` widgets that query Prometheus at
 `http://prometheus-server.monitoring.svc/api/v1/query`, which answers
 in-cluster with **no credentials** — the `ingest-auth` basic auth guards only
 the ingress path. This was chosen over Glance's per-service widgets because
@@ -307,6 +307,12 @@ those need an API token each, duplicating credentials that already exist in
 | Cluster | nodes Ready, pods Running, scrape targets down; node CPU and memory; Longhorn and TrueNAS capacity under a Storage subheading | the Kubernetes dashboards, Grafana's home, the Longhorn UI and the TrueNAS UI |
 | Hypervisors | CPU and memory per NUC, from `pve-exporter` | the Proxmox dashboard, and each NUC's own UI |
 | DNS | Pi-hole queries today, percentage blocked, blocklist size | the Pi-hole admin UI |
+| Forgejo | up or down, repositories, mirrors | Forgejo on skylab |
+
+Forgejo is a widget here and not a `monitor` tile: it answers over the tailnet
+alone, which this pod cannot reach, so its status is the `up` series skylab's
+Alloy pushes (`docs/design/skylab-monitoring.md`). It reads DOWN when the push
+stops as well as when Forgejo does.
 
 Each title, and nearly every figure, links to where you would look next. Bars turn red at 90%.
 Hypervisor memory also turns orange at 80%, because zram overcommit keeps the

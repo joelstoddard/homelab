@@ -8,7 +8,8 @@ templates/hosts.json maps each host to its settings, e.g.
 "__HOST__" in any string becomes the host name and "__<KEY>__" becomes a
 string setting's value; a panel or dashboard link carrying
 "homelabRequires": "<flag>" is kept only when that boolean flag is true, and
-one carrying "homelabUnless": "<flag>" only when it is false. Panels below a
+one carrying "homelabUnless": "<flag>" only when it is false; a list of flags
+there drops the panel when any is true. Panels below a
 dropped one move up to close the gap. Re-run after editing either file;
 test_hosts.py fails while a committed host file is stale.
 """
@@ -42,7 +43,8 @@ def _filter(panels, features):
     for p in panels:
         if MARKER in p and not features[p[MARKER]]:
             continue
-        if UNLESS in p and features[p[UNLESS]]:
+        unless = p.get(UNLESS, [])
+        if any(features[flag] for flag in ([unless] if isinstance(unless, str) else unless)):
             continue
         p.pop(MARKER, None)
         p.pop(UNLESS, None)

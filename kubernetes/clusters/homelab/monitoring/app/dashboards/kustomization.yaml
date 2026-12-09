@@ -136,6 +136,9 @@ configMapGenerator:
   - name: dashboard-host-buran
     files: [Hosts/buran.json]
     options: {annotations: {grafana_folder: Hosts}}
+  - name: dashboard-host-skylab
+    files: [Hosts/skylab.json]
+    options: {annotations: {grafana_folder: Hosts}}
   - name: dashboard-host-voyager
     files: [Hosts/voyager.json]
     options: {annotations: {grafana_folder: Hosts}}
@@ -243,4 +246,7 @@ configMapGenerator:
     options: {annotations: {grafana_folder: Services}}
   - name: dashboard-metachat
     files: [Services/metachat.json]
+    options: {annotations: {grafana_folder: Services}}
+  - name: dashboard-forgejo
+    files: [Services/forgejo.json]
     options: {annotations: {grafana_folder: Services}}

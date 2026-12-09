@@ -14,3 +14,4 @@ resources:
   - joelst/ks.yaml
   - metachat/ks.yaml
   - forgejo/ks.yaml
+  - alloy/ks.yaml

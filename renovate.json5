@@ -72,7 +72,7 @@
       groupName: 'cilium',
     },
     {
-      description: 'versions.env and the four Alloy HelmReleases must match (make -C kubernetes lint)',
+      description: 'versions.env and every Alloy HelmRelease, skylab's included, must match (make -C kubernetes lint)',
       matchDatasources: ['helm'],
       matchPackageNames: ['alloy'],
       groupName: 'alloy chart',
