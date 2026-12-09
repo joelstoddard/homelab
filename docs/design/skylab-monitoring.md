@@ -76,7 +76,9 @@ It collects:
    `Services/metachat` dashboard needs no change.
 2. Node metrics, from the unix exporter in-process over `/proc` and `/sys`
    hostPath mounts. `node_network_*` describe the pod's interface, since the
-   pod has its own network namespace.
+   pod has its own network namespace. The series carry `instance="skylab"`
+   and no `node` label, as a NUC's do: the home Kubernetes dashboards select
+   their nodes by `node`, and `Hosts/skylab.json` selects by `instance`.
 3. Every pod's logs, coturn's included.
 
 It does not scrape the kubelet or cAdvisor. The Talos ingress firewall keeps
