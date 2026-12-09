@@ -25,9 +25,11 @@ declared as code. It replaces a hand-built Hetzner server in Ashburn
 
 ## The constraint
 
-**The NetBox branch is the apply gate.** The rebuilt server exists only
-while tofu reads a NetBox branch whose Skylab record sits at an EU site. Main
-keeps the Ashburn record, so any run without the branch plans zero resources.
+**NetBox's site is the apply gate.** The server exists only while tofu reads
+a Skylab record at a Hetzner EU site. Main places the record at Nuremberg, so
+every blanket `make -C opentofu apply` manages the live node. A build window
+edits the record in a NetBox branch, so main, and every run without the
+branch, describes the server that serves traffic until the branch merges.
 
 ## Design
 
@@ -82,8 +84,9 @@ verified when the branch is created.
 `eu-central` whose `city` equals the record's site name ("Nuremberg" →
 `nbg1`). `local.in_eu` is true when one matches. The server, the primary IP,
 the firewall, the Volume, its attachment and the image lookup each carry
-`count = local.in_eu ? 1 : 0`. Main's record sits at `ashburn`, which is in no
-EU network zone, so the plan is empty. tofu finds the record by name,
+`count = local.in_eu ? 1 : 0`. A record at a site in no EU network zone
+plans zero resources; main's record sits at `nuremberg`, so the plan holds the
+live node. tofu finds the record by name,
 case-insensitively, and fails unless exactly one VM matches.
 
 Hetzner's locations page
@@ -162,20 +165,20 @@ is used because the singular `hcloud_image` fails with its own error before
 a postcondition can run.
 
 The upload boots a temporary server, which is a billing event, so it is
-never part of `apply`: a blanket apply bills nothing. Old snapshots stay.
+never part of `apply`: a blanket apply never starts one. Old snapshots stay.
 `install.sh` installs `hcloud-upload-image`.
 
 ### The new address in NetBox
 
 Hetzner chooses the IPv4 address at apply time, and the operator's NetBox
-token is read-only. After apply, enter the address on the branch record as
-its primary IPv4. A `check` block warns when NetBox's primary IPv4 differs
+token is read-only. After apply, enter the address on the record (on the
+branch, in a build window) as its primary IPv4. A `check` block warns when NetBox's primary IPv4 differs
 from `hcloud_primary_ip`, so a forgotten edit shows on every plan.
 
 ### Credentials
 
 The server lives in a new Hetzner project, "Homelab - Public", so its token
-cannot touch the Ashburn server. The token is `HCLOUD_TOKEN` in
+reaches no other server. The token is `HCLOUD_TOKEN` in
 `resources/skylab/secrets.env` (SOPS), which the Makefile loads per directory
 under `set -a`. The hcloud provider and `hcloud-upload-image` both read
 `HCLOUD_TOKEN` natively, so no tofu variable carries it. The hcloud provider
