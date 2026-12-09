@@ -46,7 +46,10 @@ the constraints of the stack apply throughout: a public repo (no address or doma
   about UIs a person logs into. The same four hosts hold both halves, both
   sinks are write-only, and a second credential would mean four copies across
   two SOPS trees. The hash is bcrypt: envsubst replaces a classic `$apr1$`
-  hash with nothing.
+  hash with nothing. A second user, `skylab`, belongs to the public cluster
+  of that name, which pushes through the `ingest` entry point
+  (`docs/design/skylab-monitoring.md`). It is outside the four-host argument,
+  so it has its own line and is revoked without touching `hosts`.
 - **A third Alloy owns every off-cluster target.** `alloy-gateway` is a
   one-replica Deployment of the same chart version as the DaemonSet and the
   events Alloy, in the `host-monitoring` namespace, with no host access. It
