@@ -100,6 +100,47 @@ class Layout(unittest.TestCase):
         self.assertEqual([p["gridPos"]["y"] for p in d["panels"]], [0, 2])
 
 
+def grid(panels):
+    return {p["id"]: (p["gridPos"]["x"], p["gridPos"]["y"], p["gridPos"]["w"], p["gridPos"]["h"]) for p in panels}
+
+
+class Sideways(unittest.TestCase):
+    def test_left_neighbour_takes_the_width_a_dropped_panel_leaves(self):
+        t = {"panels": [{"id": 1, "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}},
+                        {"id": 2, "homelabRequires": "fans", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8}}]}
+        self.assertEqual(grid(render(t, "kosmos", {"fans": False})["panels"]), {1: (0, 0, 24, 8)})
+
+    def test_right_neighbour_takes_it_when_nothing_is_on_the_left(self):
+        t = {"panels": [{"id": 1, "homelabRequires": "fans", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 7}},
+                        {"id": 2, "gridPos": {"x": 12, "y": 0, "w": 12, "h": 7}}]}
+        self.assertEqual(grid(render(t, "kosmos", {"fans": False})["panels"]), {2: (0, 0, 24, 7)})
+
+    def test_a_slot_another_panel_fills_is_left_alone(self):
+        # The power stat and the clock stat share one slot; whichever is kept already fills it.
+        t = {"panels": [{"id": 1, "gridPos": {"x": 18, "y": 0, "w": 3, "h": 2}},
+                        {"id": 2, "homelabRequires": "power", "gridPos": {"x": 21, "y": 0, "w": 3, "h": 2}},
+                        {"id": 3, "homelabUnless": "power", "gridPos": {"x": 21, "y": 0, "w": 3, "h": 2}}]}
+        self.assertEqual(grid(render(t, "kosmos", {"power": False})["panels"]), {1: (18, 0, 3, 2), 3: (21, 0, 3, 2)})
+
+    def test_two_panels_dropped_from_one_slot_widen_the_neighbour_once(self):
+        t = {"panels": [{"id": 1, "gridPos": {"x": 18, "y": 0, "w": 3, "h": 2}},
+                        {"id": 2, "homelabRequires": "power", "gridPos": {"x": 21, "y": 0, "w": 3, "h": 2}},
+                        {"id": 3, "homelabUnless": "vm", "gridPos": {"x": 21, "y": 0, "w": 3, "h": 2}}]}
+        self.assertEqual(grid(render(t, "skylab", {"power": False, "vm": True})["panels"]), {1: (18, 0, 6, 2)})
+
+    def test_a_neighbour_of_another_height_keeps_its_width(self):
+        t = {"panels": [{"id": 1, "gridPos": {"x": 0, "y": 0, "w": 18, "h": 8}},
+                        {"id": 2, "homelabRequires": "fans", "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4}}]}
+        self.assertEqual(grid(render(t, "kosmos", {"fans": False})["panels"]), {1: (0, 0, 18, 8)})
+
+    def test_skylab_fills_every_row_it_keeps(self):
+        panels = load(os.path.join(HOSTS_DIR, "skylab.json"))["panels"]
+        for y in range(max(p["gridPos"]["y"] + p["gridPos"]["h"] for p in panels)):
+            covered = {x for p in panels if p["gridPos"]["y"] <= y < p["gridPos"]["y"] + p["gridPos"]["h"]
+                       for x in range(p["gridPos"]["x"], p["gridPos"]["x"] + p["gridPos"]["w"])}
+            self.assertEqual(sorted(set(range(24)) - covered), [], f"row {y}")
+
+
 class Template(unittest.TestCase):
     def test_no_hard_coded_device_names(self):
         exprs = re.findall(r'"expr": "((?:[^"\\]|\\.)*)"', json.dumps(load(TEMPLATE)))
