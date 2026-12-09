@@ -1,0 +1,116 @@
+# The tailnet device `ingest`: Serve passes TCP 443 to Traefik's `ingest`
+# entry point, skylab's one way into the home cluster
+# (docs/design/skylab-monitoring.md). Userspace mode, so the pod holds no
+# capability and routes nothing.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tailscale-ingest
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tailscale-ingest
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["tailscale-ingest-state"]
+    verbs: ["get", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tailscale-ingest
+subjects:
+  - kind: ServiceAccount
+    name: tailscale-ingest
+roleRef:
+  kind: Role
+  name: tailscale-ingest
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tailscale-ingest
+  labels:
+    app.kubernetes.io/name: tailscale-ingest
+spec:
+  replicas: 1
+  # Two pods on one node key would fight, as for the router.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tailscale-ingest
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tailscale-ingest
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9002"
+    spec:
+      serviceAccountName: tailscale-ingest
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: tailscale
+          image: ghcr.io/tailscale/tailscale:v1.104.7
+          env:
+            - name: TS_AUTHKEY
+              valueFrom:
+                secretKeyRef:
+                  name: tailscale-ingest-auth
+                  key: TS_AUTHKEY
+            - name: TS_HOSTNAME
+              value: ingest
+            - name: TS_EXTRA_ARGS
+              value: --advertise-tags=tag:ingest
+            - name: TS_KUBE_SECRET
+              value: tailscale-ingest-state
+            - name: TS_AUTH_ONCE
+              value: "true"
+            - name: TS_USERSPACE
+              value: "true"
+            - name: TS_SERVE_CONFIG
+              value: /etc/tailscale-serve/serve.json
+            - name: TS_ENABLE_HEALTH_CHECK
+              value: "true"
+            - name: TS_ENABLE_METRICS
+              value: "true"
+          ports:
+            - name: metrics
+              containerPort: 9002
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: serve
+              mountPath: /etc/tailscale-serve
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: serve
+          configMap:
+            name: tailscale-ingest-serve

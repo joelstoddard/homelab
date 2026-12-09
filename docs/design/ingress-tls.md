@@ -292,8 +292,15 @@ open the node's UI at `https://<node>.example.com:8443` instead of the
 default port. The hour covers the slowest realistic path, a 6 GB ISO over a
 remote tailnet link at about 20 Mbit/s (around 40 minutes).
 
-Every route names its entrypoints explicitly. A route with none attaches to
-every entrypoint, `uploads` included, so a new route must name `websecure`.
+Every route names its entrypoints explicitly. `web` and `websecure` carry
+`asDefault: true`, so a route with none attaches to those two only, and never
+to `uploads` or `ingest`.
+
+A third TLS entrypoint, `ingest` (container port 8444), is on the ClusterIP
+Service `traefik-internal` alone, never on the LoadBalancer. The tailnet
+device `ingest` forwards to it, and only the two write routes of
+`monitoring/app/ingest/` list it; `make -C kubernetes lint` enforces both
+that and the two `asDefault` lines. See `docs/design/skylab-monitoring.md`.
 
 The trade-off is confined to port 8443. Traefik sets no separate header
 timeout, so a client that sends its headers slowly can hold a connection

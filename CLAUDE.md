@@ -364,7 +364,13 @@ and nothing else: no `Certificate`, no `tls.secretName`, no DNS record.
 `websecure` keeps Traefik's 60 s `readTimeout`, which cuts any request body
 still arriving at 60 s; a second TLS entrypoint, `uploads` (Service port 8443,
 `readTimeout: 1h`), carries only the four Proxmox routes, so an ISO upload
-goes to `https://<node>.${DOMAIN}:8443`. The shared `default-headers` middleware and one `<service>-auth` basic-auth
+goes to `https://<node>.${DOMAIN}:8443`. A third, `ingest`, is on the
+ClusterIP Service `traefik-internal` only and carries only the two write
+routes of `monitoring/app/ingest/`: skylab reaches it through the tailnet
+device `ingest`, a second, userspace Deployment in the `tailscale` layer
+(`tag:ingest`, Serve passing TCP 443 through). `web` and `websecure` set
+`asDefault: true` so a route naming no entry point never joins it; lint
+enforces both (`docs/design/skylab-monitoring.md`). The shared `default-headers` middleware and one `<service>-auth` basic-auth
 Middleware per service that has no login of its own (`dashboard-auth`,
 `longhorn-auth`, `glance-auth` — there is no shared `basic-auth`, and a
 shared credential is deliberately rejected) live in the `traefik` namespace
@@ -446,7 +452,8 @@ Proxmox hosts push
 in through `prometheus.${DOMAIN}/api/v1/write` and
 `loki.${DOMAIN}/loki/api/v1/push` — `monitoring/app/ingest/`, one `hosts`
 credential behind the `ingest-auth` Middleware, a deliberate exception to the
-per-service basic-auth rule because both sinks are write-only. Addresses are
+per-service basic-auth rule because both sinks are write-only; skylab holds
+its own `skylab` line. Addresses are
 only ever `${…}` from `cluster-secrets`, listed in
 `host-monitoring/app/targets/targets.json`; the gateway's River sits in
 `app/config/` with substitution disabled and its targets mount at

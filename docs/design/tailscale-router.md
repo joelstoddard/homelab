@@ -79,6 +79,10 @@ entry pins that.
 
 ## Consequences
 
+- The layer holds a second tailnet device, `ingest` (`app/ingest.yaml`): a
+  userspace Deployment with its own ServiceAccount, auth Secret and state
+  Secret, tagged `tag:ingest`, which routes nothing. It is skylab's path to
+  the two write routes: `docs/design/skylab-monitoring.md`.
 - Change the router through git; Flux rolls it. The state Secret is not
   Flux's: deleting the namespace deletes the identity.
 - A cluster rebuild enrols a new `homelab`; delete the stale machine in the

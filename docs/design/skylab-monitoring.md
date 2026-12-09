@@ -51,10 +51,13 @@ skylab Alloy pod → node tailscale0 (Cilium SNAT to the node's 100.x)
 3. **The credential.** A `skylab` line in `ingest-auth-users`. Its password
    is in the skylab `alloy` layer's `secret.sops.yaml`.
 
-Unverified, and checked at build: a route that names no entry point does not
-attach to `ingest`. Traefik attaches such a route to every entry point unless
-one sets `asDefault`; if the chart's defaults do not, `websecure` and `web`
-get `asDefault: true`.
+A route that names no entry point does not attach to `ingest`. Traefik
+attaches such a route to every entry point unless one sets `asDefault`, and
+the chart sets none, so `websecure` and `web` carry `asDefault: true`.
+
+The Serve target is `traefik-internal.traefik.svc.cluster.local:443`, in
+`tailscale/app/serve.json`. Serve forwards the TCP stream unopened, so
+Traefik terminates TLS and the client validates the wildcard certificate.
 
 ### Tailnet policy
 
@@ -108,7 +111,7 @@ Unverified, and checked on the live node once the layer is up:
 
 1. Skylab's `alloy` namespace carries a default-deny egress policy.
 2. In the home tree, only the two ingest IngressRoutes name the `ingest`
-   entry point.
+   entry point, and `web` and `websecure` carry `asDefault: true`.
 
 ## Rejected alternatives
 

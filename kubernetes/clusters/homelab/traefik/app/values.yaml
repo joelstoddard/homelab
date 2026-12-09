@@ -20,14 +20,24 @@ service:
     # Cilium LB-IPAM hands out this exact address from the cilium-lb pool.
     # Bind9's wildcard record points at it, so it must not float.
     lbipam.cilium.io/ips: "${TRAEFIK_LB_IP}"
+  # traefik-internal, the Service that carries the `ingest` port.
+  additionalServices:
+    internal:
+      spec:
+        type: ClusterIP
 ports:
+  # Traefik attaches a route that names no entry point to every entry point
+  # unless one is a default; without these two, such a route joins `ingest`.
   web:
+    asDefault: true
     http:
       redirections:
         entryPoint:
           to: websecure
           scheme: https
           permanent: true
+  websecure:
+    asDefault: true
   # websecure's 60s readTimeout cuts any body still arriving at 60s; only the
   # Proxmox routes join this port, where 1h covers a 6 GB ISO at 20 Mbit/s.
   uploads:
@@ -42,6 +52,19 @@ ports:
     transport:
       respondingTimeouts:
         readTimeout: 1h
+  # The tailnet's `ingest` device forwards here, so skylab reaches the two
+  # write routes and no other (docs/design/skylab-monitoring.md). On the
+  # ClusterIP Service only, never the LoadBalancer.
+  ingest:
+    port: 8444
+    expose:
+      default: false
+      internal: true
+    exposedPort: 443
+    protocol: TCP
+    http:
+      tls:
+        enabled: true
 providers:
   kubernetesCRD:
     # The shared default-headers Middleware, and each service's own

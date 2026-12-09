@@ -1,0 +1,1 @@
+{"TCP": {"443": {"TCPForward": "traefik-internal.traefik.svc.cluster.local:443"}}}
