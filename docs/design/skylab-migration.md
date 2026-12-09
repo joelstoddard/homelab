@@ -105,8 +105,9 @@ cleanup step.
 servers set `CF-Connecting-IP`:
 
 1. On skylab, cloudflared passes Cloudflare's own `CF-Connecting-IP`, which
-   is the visitor. A NetworkPolicy admits only cloudflared (ingress design),
-   so nothing else can forge the header.
+   is the visitor. A NetworkPolicy admits only cloudflared (ingress design)
+   and the `alloy` pod, which scrapes `/metrics`
+   (`skylab-monitoring.md`), so no app can forge the header.
 2. On Ashburn, Caddy sets `header_up CF-Connecting-IP {client_ip}`. Caddy
    trusts no proxies, so `{client_ip}` is the connecting address: the
    Cloudflare edge for Cloudflare traffic, and the true source for a direct

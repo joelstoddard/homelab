@@ -1,0 +1,40 @@
+# Default-deny egress with no internet at all: kube-dns, the API server for
+# pod discovery, metachat's metrics port and the home ingest device.
+# docs/design/skylab-monitoring.md, "Egress".
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: metachat
+            app.kubernetes.io/name: metachat
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toCIDR:
+        - ${INGEST_TAILNET_IP}/32
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

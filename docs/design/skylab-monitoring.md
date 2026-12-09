@@ -74,40 +74,55 @@ It collects:
 
 1. metachat's `/metrics`, with its bearer token, as `job="metachat"`. The
    `Services/metachat` dashboard needs no change.
-2. kubelet, cAdvisor and node metrics.
+2. Node metrics, from the unix exporter in-process over `/proc` and `/sys`
+   hostPath mounts. `node_network_*` describe the pod's interface, since the
+   pod has its own network namespace.
 3. Every pod's logs, coturn's included.
+
+It does not scrape the kubelet or cAdvisor. The Talos ingress firewall keeps
+10250 closed to the pod CIDR (`skylab-security.md`), and a pod that is not on
+`hostNetwork` reaches the kubelet from a pod address.
 
 Every series and line carries the external label `cluster="skylab"`. Home
 series carry none.
 
-Alloy dials the ingest device's 100.x address, held in skylab's SOPS
-`cluster-secrets` as `INGEST_TAILNET_IP`, and sets `tls_config.server_name`
-to `prometheus.${DOMAIN}` or `loki.${DOMAIN}`, so the wildcard certificate
-validates.
+The ingest device's 100.x address is in skylab's SOPS `cluster-secrets` as
+`INGEST_TAILNET_IP`. The pod's `hostAliases` map `prometheus.${DOMAIN}` and
+`loki.${DOMAIN}` to it, and Alloy writes to those names: the SNI validates
+the wildcard certificate and the Host header matches the write routes. A URL
+that names the address sends the address as Host, which no route matches.
+
+The `skylab` password is in the layer's `secret.sops.yaml`. metachat's
+bearer token is one `cluster-secrets` key, substituted into a Secret here.
 
 ### Egress
 
 The `alloy` namespace carries a default-deny egress policy that allows only:
 
 1. kube-dns on 53/udp and 53/tcp.
-2. The `kube-apiserver` entity, for pod discovery.
-3. The `host` entity, for the kubelet.
+2. The `kube-apiserver` entity on 6443/tcp, for pod discovery.
+3. The metachat pods on 8080/tcp, whose ingress policy admits Alloy.
 4. `INGEST_TAILNET_IP` on 443/tcp.
+
+A missing `INGEST_TAILNET_IP` substitutes empty, which makes the policy and
+the pod's `hostAliases` invalid, so the layer fails instead of running open.
 
 ### Checks
 
-Unverified, and checked on the live node once the layer is up:
+The path holds on the live node when all of these do:
 
 1. `cilium-dbg status --verbose` lists `tailscale0` among its devices, with
-   BPF masquerading, and `ipMasqAgent` is off. Its default non-masquerade
-   list holds `100.64.0.0/10`, so pod traffic would leave untranslated and
-   the ingest device would drop it.
-2. A capture on `tailscale0` shows the node's 100.x as the source, and the
-   TLS handshake completes at the 1280 MTU.
+   masquerading `IPTables [IPv4: Enabled]`, and `ipMasqAgent` is off. Its
+   default non-masquerade list holds `100.64.0.0/10`, so pod traffic would
+   leave untranslated and the ingest device would drop it.
+2. From an ordinary pod, with `curl --resolve` naming the ingest address and
+   the certificate verified: a write route answers 401 without the
+   credential and 400 for a junk body with it, a 200 kB body included, which
+   passes the 1280 MTU. Any other Host or path answers 404.
 3. `up{cluster="skylab"}` is present in the home Prometheus, and
    `{cluster="skylab"}` returns lines in Loki.
 
-`make -C kubernetes lint` gains two checks:
+`make -C kubernetes lint` has two checks:
 
 1. Skylab's `alloy` namespace carries a default-deny egress policy.
 2. In the home tree, only the two ingest IngressRoutes name the `ingest`

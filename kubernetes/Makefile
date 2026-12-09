@@ -56,7 +56,8 @@ ALLOY_RELEASES := $(HOME_TREE)/alloy/app/alloy/helmrelease.yaml \
                   $(HOME_TREE)/alloy/app/alloy-cluster/helmrelease.yaml \
                   $(HOME_TREE)/alloy/app/alloy-events/helmrelease.yaml \
                   $(HOME_TREE)/host-monitoring/app/alloy-gateway/helmrelease.yaml \
-                  $(HOME_TREE)/host-monitoring/app/alloy-talos/helmrelease.yaml
+                  $(HOME_TREE)/host-monitoring/app/alloy-talos/helmrelease.yaml \
+                  clusters/skylab/alloy/app/helmrelease.yaml
 # The only routes skylab reaches over the tailnet (docs/design/skylab-monitoring.md).
 INGEST_ROUTES  := $(HOME_TREE)/monitoring/app/ingest/ingressroutes.yaml
 TRAEFIK_VALUES := $(HOME_TREE)/traefik/app/values.yaml

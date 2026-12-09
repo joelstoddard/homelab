@@ -1,0 +1,10 @@
+# privileged for the /var/log/pods, /proc and /sys hostPath mounts alone; the
+# pod is on the pod network (docs/design/skylab-monitoring.md).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: alloy
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/audit: privileged
+    pod-security.kubernetes.io/warn: privileged

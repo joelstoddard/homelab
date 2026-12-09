@@ -1,0 +1,26 @@
+# Skylab's collector, pushing to the home Prometheus and Loki over the tailnet
+# (docs/design/skylab-monitoring.md): no pod before the metadata deny, SOPS
+# for the ingest password, and the ingest address and domain substituted.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: alloy
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./kubernetes/clusters/skylab/alloy/app
+  prune: true
+  dependsOn:
+    - name: cilium-policies
+    - name: cluster-secrets
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets
