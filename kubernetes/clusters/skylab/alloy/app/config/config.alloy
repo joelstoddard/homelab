@@ -65,16 +65,13 @@ prometheus.exporter.unix "node" {
 	}
 }
 
+// No node label: the home Kubernetes dashboards pick their own nodes by it,
+// and would count skylab among them.
 discovery.relabel "node" {
 	targets = prometheus.exporter.unix.node.targets
 
 	rule {
 		target_label = "instance"
-		replacement  = sys.env("NODE_NAME")
-	}
-
-	rule {
-		target_label = "node"
 		replacement  = sys.env("NODE_NAME")
 	}
 

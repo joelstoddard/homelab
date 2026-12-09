@@ -43,6 +43,12 @@ class Render(unittest.TestCase):
         self.assertEqual(render(t, "kosmos", {"power": False})["panels"], [{"id": 2}])
         self.assertEqual(render(t, "rumba", {"power": True})["panels"], [{"id": 1}])
 
+    def test_a_list_of_unless_flags_drops_the_panel_when_any_is_on(self):
+        t = {"panels": [{"id": 1, "homelabUnless": ["power", "vm"]}]}
+        self.assertEqual(render(t, "kosmos", {"power": False, "vm": False})["panels"], [{"id": 1}])
+        self.assertEqual(render(t, "rumba", {"power": True, "vm": False})["panels"], [])
+        self.assertEqual(render(t, "skylab", {"power": False, "vm": True})["panels"], [])
+
     def test_drops_dashboard_links_whose_feature_is_off(self):
         t = {"panels": [], "links": [{"title": "Overview"}, {"title": "Proxmox", "homelabRequires": "proxmox"}]}
         self.assertEqual(render(t, "kosmos", {"proxmox": False})["links"], [{"title": "Overview"}])
