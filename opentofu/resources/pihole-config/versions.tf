@@ -6,8 +6,8 @@ terraform {
       version = "~> 1.0"
     }
     netbox = {
-      source  = "e-breuninger/netbox"
-      version = "~> 6.0"
+      source  = "netboxlabs/netbox"
+      version = ">= 0.1.0"
     }
     null = {
       source  = "hashicorp/null"
