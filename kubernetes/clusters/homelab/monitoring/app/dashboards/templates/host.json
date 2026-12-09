@@ -181,7 +181,118 @@
       "options": {
         "showHeader": true,
         "cellHeight": "sm"
-      }
+      },
+      "homelabUnless": "vm"
+    },
+    {
+      "type": "table",
+      "title": "NetBox",
+      "description": "This host's NetBox device record, read at view time. The NetBox cell links to the record.",
+      "id": 65,
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "datasource": {
+        "type": "netboxlabs-netbox-datasource",
+        "uid": "netbox"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "netboxlabs-netbox-datasource",
+            "uid": "netbox"
+          },
+          "queryType": "objects",
+          "objectType": "virtualization/virtual-machines",
+          "filters": [
+            {
+              "field": "name",
+              "operator": "ie",
+              "value": "__HOST__"
+            }
+          ],
+          "fields": [
+            "name",
+            "role",
+            "cluster",
+            "site",
+            "platform",
+            "status",
+            "primary_ip4",
+            "description",
+            "display_url"
+          ],
+          "limit": 1
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "name": 0,
+              "role": 1,
+              "cluster": 2,
+              "site": 3,
+              "platform": 4,
+              "status": 5,
+              "primary_ip4": 6,
+              "description": 7
+            },
+            "renameByName": {
+              "name": "NetBox",
+              "role": "NetBox role",
+              "cluster": "NetBox cluster",
+              "site": "NetBox site",
+              "platform": "NetBox platform",
+              "status": "NetBox status",
+              "primary_ip4": "NetBox primary IP",
+              "description": "NetBox description"
+            },
+            "excludeByName": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NetBox"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "not in NetBox"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "display_url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "homelabRequires": "vm"
     },
     {
       "type": "bargauge",
@@ -574,7 +685,8 @@
         "w": 3,
         "x": 15,
         "y": 4
-      }
+      },
+      "homelabUnless": "vm"
     },
     {
       "type": "stat",
@@ -900,7 +1012,10 @@
         }
       },
       "id": 49,
-      "homelabUnless": "power",
+      "homelabUnless": [
+        "power",
+        "vm"
+      ],
       "gridPos": {
         "h": 2,
         "w": 3,
@@ -1109,7 +1224,8 @@
         "w": 12,
         "x": 0,
         "y": 16
-      }
+      },
+      "homelabRequires": "hostnet"
     },
     {
       "type": "bargauge",
@@ -1465,7 +1581,8 @@
         "w": 12,
         "x": 12,
         "y": 32
-      }
+      },
+      "homelabUnless": "vm"
     },
     {
       "type": "timeseries",
@@ -1933,7 +2050,8 @@
         "w": 24,
         "x": 0,
         "y": 73
-      }
+      },
+      "homelabUnless": "vm"
     },
     {
       "type": "timeseries",
@@ -2002,7 +2120,8 @@
         "w": 12,
         "x": 0,
         "y": 74
-      }
+      },
+      "homelabUnless": "vm"
     },
     {
       "type": "timeseries",
@@ -3125,7 +3244,8 @@
         "w": 24,
         "x": 0,
         "y": 144
-      }
+      },
+      "homelabRequires": "hostnet"
     },
     {
       "type": "timeseries",
@@ -3192,7 +3312,8 @@
         "w": 12,
         "x": 0,
         "y": 145
-      }
+      },
+      "homelabRequires": "hostnet"
     },
     {
       "type": "timeseries",
@@ -3247,7 +3368,8 @@
         "w": 12,
         "x": 12,
         "y": 145
-      }
+      },
+      "homelabRequires": "hostnet"
     },
     {
       "type": "timeseries",
@@ -3302,7 +3424,8 @@
         "w": 12,
         "x": 0,
         "y": 153
-      }
+      },
+      "homelabRequires": "hostnet"
     },
     {
       "type": "timeseries",
@@ -3362,7 +3485,8 @@
         "w": 12,
         "x": 12,
         "y": 153
-      }
+      },
+      "homelabRequires": "hostnet"
     },
     {
       "type": "row",
