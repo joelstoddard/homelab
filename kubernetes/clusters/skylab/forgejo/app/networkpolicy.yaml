@@ -64,6 +64,10 @@ spec:
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: forgejo
+        # The /metrics scrape (docs/design/skylab-monitoring.md).
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: alloy
+            app.kubernetes.io/name: alloy
       toPorts:
         - ports:
             - port: "3000"

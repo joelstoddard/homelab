@@ -6,6 +6,7 @@ resources:
   - networkpolicy.yaml
   - storage.yaml
   - secret.sops.yaml
+  - secret-metrics.yaml
   - certificate.yaml
   - helmrepository.yaml
   - helmrelease.yaml

@@ -49,6 +49,26 @@ prometheus.scrape "metachat" {
 	bearer_token    = sys.env("METACHAT_METRICS_TOKEN")
 }
 
+// --------------------------------------------------------------- forgejo --
+
+// Forgejo serves TLS itself, with a certificate for its tailnet name; the
+// Service name is not on it.
+prometheus.scrape "forgejo" {
+	targets = [{
+		__address__ = "forgejo-http.forgejo.svc.cluster.local:3000",
+		instance    = "skylab",
+	}]
+	forward_to      = [prometheus.remote_write.home.receiver]
+	job_name        = "forgejo"
+	scheme          = "https"
+	scrape_interval = "60s"
+	bearer_token    = sys.env("FORGEJO_METRICS_TOKEN")
+
+	tls_config {
+		server_name = "forgejo." + sys.env("DOMAIN")
+	}
+}
+
 // ---------------------------------------------------------- node metrics --
 
 // node-exporter's collectors in-process, reading the host through the mounts

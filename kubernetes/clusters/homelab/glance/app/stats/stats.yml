@@ -79,3 +79,22 @@
       <div><div class="color-highlight size-h3">{{ $blocked.JSON.String "data.result.0.value.1" }}%</div><div class="size-h6">BLOCKED</div></div>
       <div><div class="color-highlight size-h3">{{ $lists.JSON.Int "data.result.0.value.1" | formatApproxNumber }}</div><div class="size-h6">ON BLOCKLIST</div></div>
     </a>
+
+# Forgejo answers over the tailnet alone, which this pod cannot reach, so a
+# monitor tile has nothing to probe: the status is the up series skylab pushes.
+- type: custom-api
+  title: Forgejo
+  title-url: https://forgejo.${DOMAIN}
+  cache: 1m
+  options: *links
+  template: |
+    {{ $q := concat (.Options.StringOr "prometheus" "") "/api/v1/query" }}
+    {{ $up := newRequest $q | withParameter "query" `max(up{job="forgejo", cluster="skylab"}) or vector(0)` | getResponse }}
+    {{ $repos := newRequest $q | withParameter "query" `max(gitea_repositories{job="forgejo", cluster="skylab"}) or vector(0)` | getResponse }}
+    {{ $mirrors := newRequest $q | withParameter "query" `max(gitea_mirrors{job="forgejo", cluster="skylab"}) or vector(0)` | getResponse }}
+    {{ $u := $up.JSON.Int "data.result.0.value.1" }}
+    <a href="https://forgejo.{{ .Options.StringOr "domain" "" }}" class="flex justify-between text-center">
+      <div><div class="size-h3 {{ if eq $u 1 }}color-positive{{ else }}color-negative{{ end }}">{{ if eq $u 1 }}UP{{ else }}DOWN{{ end }}</div><div class="size-h6">STATUS</div></div>
+      <div><div class="color-highlight size-h3">{{ $repos.JSON.Int "data.result.0.value.1" }}</div><div class="size-h6">REPOSITORIES</div></div>
+      <div><div class="color-highlight size-h3">{{ $mirrors.JSON.Int "data.result.0.value.1" }}</div><div class="size-h6">MIRRORS</div></div>
+    </a>
