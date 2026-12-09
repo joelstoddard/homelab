@@ -9,9 +9,8 @@ firewall.
 
 ## Problem
 
-Skylab is a hand-built Hetzner server in Ashburn. It is rebuilt as code in a
-Hetzner EU location as a standalone single-node Talos cluster, and the Ashburn
-server shuts down 7 days after **cutover**
+Skylab is a standalone single-node Talos cluster on a Hetzner EU server,
+declared as code. It replaces a hand-built Hetzner server in Ashburn
 (`docs/design/skylab-migration.md`). Three constraints shape the provisioning:
 
 1. Nothing bills before the cluster side reaches parity. A merged
