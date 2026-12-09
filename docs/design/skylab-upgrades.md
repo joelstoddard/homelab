@@ -85,8 +85,9 @@ so a `versions.env` bump never breaks a plan by finding no image. Old
 snapshots stay, at about €0.01/month each; the newest older one is the
 rollback image for a bad rebuild.
 
-`reset.yaml` and `resize.yaml` refuse a skylab host by name and leave skylab
-out of `"all"`, pointing at this rebuild or at `server_type`.
+`reset.yaml`, `resize.yaml` and `upgrade.yaml` refuse a skylab host by name
+and leave skylab out of `"all"`, pointing at this rebuild or at `server_type`
+(`ansible/roles/talos/tasks/home-targets.yaml`).
 
 ### No etcd backups
 

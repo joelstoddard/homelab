@@ -1,0 +1,23 @@
+---
+# Sets talos_home_hosts, the talos hosts at the home cluster's NetBox site,
+# and refuses any of talos_targets outside it. reset, resize and upgrade act
+# on the home cluster only: skylab is rebuilt or resized through OpenTofu
+# (docs/design/skylab-upgrades.md).
+
+- name: Find the home cluster's hosts.
+  ansible.builtin.set_fact:
+    talos_home_hosts: >-
+      {{ groups['talos'] | default([]) | map('extract', hostvars)
+         | selectattr('site', 'defined') | selectattr('site', 'eq', home_site)
+         | map(attribute='inventory_hostname') | list }}
+  vars:
+    home_site: "{{ (lookup('file', role_path ~ '/vars/homelab.yaml') | from_yaml).talos_cluster_site }}"
+
+- name: Refuse targets outside the home cluster.
+  ansible.builtin.assert:
+    that: talos_targets | difference(talos_home_hosts) | length == 0
+    fail_msg: >-
+      {{ talos_targets | difference(talos_home_hosts) }} not in the home
+      cluster. Skylab is rebuilt, or resized through server_type in
+      opentofu/resources/skylab/ (docs/design/skylab-upgrades.md).
+    quiet: true
