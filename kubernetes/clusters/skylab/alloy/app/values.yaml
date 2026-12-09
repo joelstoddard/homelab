@@ -47,6 +47,11 @@ alloy:
         secretKeyRef:
           name: alloy-metachat
           key: METACHAT_METRICS_TOKEN
+    - name: FORGEJO_METRICS_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: alloy-forgejo
+          key: FORGEJO_METRICS_TOKEN
   # Pod log files under /var/log/pods are root-owned 0640.
   securityContext:
     runAsUser: 0

@@ -104,6 +104,8 @@ Set through `gitea.config.<section>`:
 | `service` | `REQUIRE_SIGNIN_VIEW` | `true` | Private repositories are mirrored. |
 | `migrations` | `ALLOWED_DOMAINS` | `github.com,api.github.com` | The instance's only job is GitHub mirrors. A GitHub migration calls the API host before it clones. |
 | `mirror` | `DEFAULT_INTERVAL` | `8h` (default) | |
+| `metrics` | `ENABLED` | `true` | `Services/forgejo.json` and the Glance widget read it (`skylab-monitoring.md`). |
+| `metrics` | `TOKEN` | from the `forgejo-metrics` Secret | `/metrics` ignores `REQUIRE_SIGNIN_VIEW`, and every tailnet member reaches the port. |
 
 The readiness probe sets `scheme: HTTPS`, because Forgejo answers plain HTTP
 on its port with 400.

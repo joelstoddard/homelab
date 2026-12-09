@@ -52,6 +52,16 @@ gitea:
     migrations:
       # A GitHub migration calls the API host as well as the clone host.
       ALLOWED_DOMAINS: github.com,api.github.com
+    metrics:
+      ENABLED: true
+  # /metrics ignores REQUIRE_SIGNIN_VIEW, so it wants a bearer token, from a
+  # Secret and not this ConfigMap.
+  additionalConfigFromEnvs:
+    - name: FORGEJO__METRICS__TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: forgejo-metrics
+          key: token
   readinessProbe:
     httpGet:
       scheme: HTTPS

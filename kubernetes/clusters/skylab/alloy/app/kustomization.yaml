@@ -6,6 +6,7 @@ resources:
   - networkpolicy.yaml
   - secret.sops.yaml
   - secret-metachat.yaml
+  - secret-forgejo.yaml
   - helmrepository.yaml
   - helmrelease.yaml
   - config

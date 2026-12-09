@@ -74,12 +74,15 @@ It collects:
 
 1. metachat's `/metrics`, with its bearer token, as `job="metachat"`. The
    `Services/metachat` dashboard needs no change.
-2. Node metrics, from the unix exporter in-process over `/proc` and `/sys`
+2. Forgejo's `/metrics`, with its bearer token, as `job="forgejo"`: the
+   `gitea_*` counts and the Go process series. Forgejo serves TLS itself, so
+   the scrape sets `server_name` to `forgejo.${DOMAIN}`.
+3. Node metrics, from the unix exporter in-process over `/proc` and `/sys`
    hostPath mounts. `node_network_*` describe the pod's interface, since the
    pod has its own network namespace. The series carry `instance="skylab"`
    and no `node` label, as a NUC's do: the home Kubernetes dashboards select
    their nodes by `node`, and `Hosts/skylab.json` selects by `instance`.
-3. Every pod's logs, coturn's included.
+4. Every pod's logs, coturn's included.
 
 It does not scrape the kubelet or cAdvisor. The Talos ingress firewall keeps
 10250 closed to the pod CIDR (`skylab-security.md`), and a pod that is not on
@@ -96,6 +99,7 @@ that names the address sends the address as Host, which no route matches.
 
 The `skylab` password is in the layer's `secret.sops.yaml`. metachat's
 bearer token is one `cluster-secrets` key, substituted into a Secret here.
+Forgejo's is another, substituted into a Secret in each of the two layers.
 
 ### Egress
 
@@ -103,7 +107,8 @@ The `alloy` namespace carries a default-deny egress policy that allows only:
 
 1. kube-dns on 53/udp and 53/tcp.
 2. The `kube-apiserver` entity on 6443/tcp, for pod discovery.
-3. The metachat pods on 8080/tcp, whose ingress policy admits Alloy.
+3. The metachat pods on 8080/tcp and the Forgejo pods on 3000/tcp, whose
+   ingress policies admit Alloy.
 4. `INGEST_TAILNET_IP` on 443/tcp.
 
 A missing `INGEST_TAILNET_IP` substitutes empty, which makes the policy and
