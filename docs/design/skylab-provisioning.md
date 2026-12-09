@@ -97,7 +97,7 @@ never wrong.
 ### Resources
 
 One directory, `opentofu/resources/skylab/`, with providers
-`hetznercloud/hcloud ~> 1.70.0` and `e-breuninger/netbox`, and no module:
+`hetznercloud/hcloud ~> 1.70.0` and `netboxlabs/netbox`, and no module:
 nothing else uses one.
 
 1. **`hcloud_server`**: `server_type = "cx33"` (x86, 4 vCPU, 8 GB, 80 GB,

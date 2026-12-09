@@ -8,13 +8,13 @@ module "lxc" {
   tags             = ["dns", local.link]
 
   cores     = local.nb_vm.vcpus
-  memory_mb = local.nb_vm.memory_mb
+  memory_mb = local.nb_vm.memory
   # NetBox stores disk in MB (decimal); the module takes GB.
-  disk_size_gb      = floor(local.nb_vm.disk_size_mb / 1000)
+  disk_size_gb      = floor(local.nb_vm.disk / 1000)
   disk_datastore_id = "local"
 
-  static_ipv4_cidr = data.netbox_ip_address.primary4.ip_address
-  ipv4_gateway     = split("/", data.netbox_ip_address.gateway.ip_address)[0]
+  static_ipv4_cidr = data.netbox_ip_address.primary4.address
+  ipv4_gateway     = split("/", data.netbox_ip_address.gateway.address)[0]
   # Never the chain itself, or a cold rebuild cannot resolve apt.
   dns_servers     = ["9.9.9.9", "149.112.112.112"]
   ssh_public_keys = var.ssh_public_keys

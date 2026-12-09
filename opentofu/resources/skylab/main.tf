@@ -131,16 +131,16 @@ check "netbox_sizing" {
   assert {
     condition = !local.in_eu || (
       local.nb_vm.vcpus == data.hcloud_server_type.skylab.cores &&
-      local.nb_vm.memory_mb == data.hcloud_server_type.skylab.memory * 1000 &&
-      local.nb_vm.disk_size_mb == data.hcloud_server_type.skylab.disk * 1000
+      local.nb_vm.memory == data.hcloud_server_type.skylab.memory * 1000 &&
+      local.nb_vm.disk == data.hcloud_server_type.skylab.disk * 1000
     )
-    error_message = "NetBox sizes skylab at ${local.nb_vm.vcpus} vCPU / ${local.nb_vm.memory_mb} MB / ${local.nb_vm.disk_size_mb} MB, but cx33 is ${data.hcloud_server_type.skylab.cores} / ${data.hcloud_server_type.skylab.memory * 1000} / ${data.hcloud_server_type.skylab.disk * 1000}. Update one to match the other."
+    error_message = "NetBox sizes skylab at ${local.nb_vm.vcpus} vCPU / ${local.nb_vm.memory} MB / ${local.nb_vm.disk} MB, but cx33 is ${data.hcloud_server_type.skylab.cores} / ${data.hcloud_server_type.skylab.memory * 1000} / ${data.hcloud_server_type.skylab.disk * 1000}. Update one to match the other."
   }
 }
 
 check "netbox_primary_ipv4" {
   assert {
-    condition     = !local.in_eu || try(split("/", data.netbox_ip_address.skylab[0].ip_address)[0] == hcloud_primary_ip.ipv4[0].ip_address, false)
+    condition     = !local.in_eu || try(split("/", data.netbox_ip_address.skylab[0].address)[0] == hcloud_primary_ip.ipv4[0].ip_address, false)
     error_message = "NetBox's primary IPv4 for skylab is not the Hetzner primary IP. Enter the address on the branch record after apply."
   }
 }

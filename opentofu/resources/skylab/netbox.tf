@@ -1,18 +1,20 @@
 # Skylab's NetBox record. Its site is the apply gate: main places it outside
 # the EU, the NetBox branch at an EU site (docs/design/skylab-provisioning.md).
 data "netbox_virtual_machines" "skylab" {
-  filters = [{ name = "name__ie", value = "skylab" }]
+  filters = {
+    name__ie = ["skylab"]
+  }
 
   lifecycle {
     postcondition {
-      condition     = length(self.virtual_machines) == 1
-      error_message = "NetBox must hold exactly one VM named 'skylab'; it holds ${length(self.virtual_machines)}."
+      condition     = length(self.results) == 1
+      error_message = "NetBox must hold exactly one VM named 'skylab'; it holds ${length(self.results)}."
     }
   }
 }
 
 locals {
-  nb_vm = data.netbox_virtual_machines.skylab.virtual_machines[0]
+  nb_vm = data.netbox_virtual_machines.skylab.results[0]
 }
 
 data "netbox_site" "skylab" {
