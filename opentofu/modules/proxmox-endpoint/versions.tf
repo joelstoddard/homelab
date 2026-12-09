@@ -3,7 +3,7 @@ terraform {
   required_providers {
     netbox = {
       source  = "netboxlabs/netbox"
-      version = ">= 0.1.0"
+      version = "~> 0.1.1"
     }
   }
 }

@@ -7,7 +7,7 @@ terraform {
     }
     netbox = {
       source  = "netboxlabs/netbox"
-      version = ">= 0.1.0"
+      version = "~> 0.1.1"
     }
     null = {
       source  = "hashicorp/null"
