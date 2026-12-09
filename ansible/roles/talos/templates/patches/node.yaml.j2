@@ -7,7 +7,7 @@
 {% set log_url = 'tcp://' ~ talos_logging_address ~ ':' ~ talos_logging_port ~ '/' if talos_logging_address else '' %}
 machine:
   install:
-    image: factory.talos.dev/installer/{{ talos_pi_schematic_id if is_pi else talos_schematic_id }}:{{ talos_version }}
+    image: factory.talos.dev/{{ talos_installer }}/{{ talos_pi_schematic_id if is_pi else talos_schematic_id }}:{{ talos_version }}
   nodeLabels:
     topology.kubernetes.io/zone: {{ (zone_device.name if zone_device else node) | lower }}
 {% if log_url %}

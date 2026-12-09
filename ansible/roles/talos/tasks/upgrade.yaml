@@ -24,7 +24,19 @@
 # Calls go straight to the node (--endpoints = itself), except the upgrade
 # call itself: talosctl's --drain fetches a kubeconfig from --endpoints, and
 # only control-plane nodes serve one, so a worker upgrading itself would
-# fail the drain — that call proxies through the control-plane VIP instead.
+# fail the drain — that call proxies through the control-plane VIP instead,
+# or, on a cluster reached by name, through that name.
+
+# A cluster reached by name (skylab) dials the name and targets the address
+# it resolves to (tasks/endpoint.yaml); a LAN node is both.
+- name: Resolve the tailnet endpoint of {{ inventory_hostname }}
+  ansible.builtin.include_tasks: endpoint.yaml
+  when: talos_api_address | length > 0
+
+- name: Name the node and endpoint of {{ inventory_hostname }}
+  ansible.builtin.set_fact:
+    talos_upgrade_node: "{{ talos_bootstrap_ip if talos_api_address else ansible_host }}"
+    talos_upgrade_endpoint: "{{ talos_api_address or ansible_host }}"
 
 - name: Set the target build for {{ inventory_hostname }}
   ansible.builtin.set_fact:
@@ -33,7 +45,7 @@
     talos_upgrade_config: "{{ talos_clusterconfig_dir }}/{{ talos_cluster_name }}-{{ inventory_hostname }}.yaml"
     talos_upgrade_ctl: >-
       {{ talosctl_bin }} --talosconfig {{ talos_talosconfig }}
-      --nodes {{ ansible_host }} --endpoints {{ ansible_host }}
+      --nodes {{ talos_upgrade_node }} --endpoints {{ talos_upgrade_endpoint }}
 
 # Every secret in a machine config comes from this bundle, so talos_redact
 # hides exactly these values: docs/design/talos-machine-config.md.
@@ -107,8 +119,8 @@
   ansible.builtin.command:
     cmd: >-
       {{ talosctl_bin }} --talosconfig {{ talos_talosconfig }}
-      --nodes {{ ansible_host }} --endpoints {{ talos_vip }}
-      upgrade --image factory.talos.dev/installer/{{ talos_upgrade_schematic }}:{{ talos_version }}
+      --nodes {{ talos_upgrade_node }} --endpoints {{ talos_vip or talos_upgrade_endpoint }}
+      upgrade --image factory.talos.dev/{{ talos_installer }}/{{ talos_upgrade_schematic }}:{{ talos_version }}
       --wait --timeout 15m
   changed_when: true
   when: talos_upgrade_needed | bool and not (talos_upgrade_is_pi | bool)

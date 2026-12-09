@@ -44,13 +44,17 @@ so skylab's upgrade never depends on reaching the home cluster.
 `make -C ansible apply-upgrade CLUSTER=skylab` runs `upgrade.yaml` against
 `talos:&skylab`:
 
-1. Authenticated `talosctl apply-config` of the freshly rendered config.
+1. Authenticated `talosctl apply-config` of the freshly rendered config,
+   rendered at the running Kubernetes version: a config names the
+   Kubernetes images, so rendering `KUBERNETES_VERSION` would move
+   Kubernetes here, before the new Talos and outside `upgrade-k8s`.
 2. `talosctl upgrade --image
    factory.talos.dev/hcloud-installer/<skylab schematic>:<TALOS_VERSION>`.
    Talos 1.13 always preserves data on upgrade (`--preserve` is deprecated),
    so etcd survives, and the A/B boot keeps `talosctl rollback` available.
-3. `talosctl upgrade-k8s --to <KUBERNETES_VERSION>`, a no-op when the
-   version has not moved. One minor per run, as Kubernetes allows.
+3. `talosctl upgrade-k8s --to <KUBERNETES_VERSION>`, skipped when the
+   running version already matches. One minor per run, as Kubernetes
+   allows. A check run prints its plan (`--dry-run`).
 4. `talosctl health`.
 
 The Longhorn gate and the Pi netboot branch do not run: skylab has neither.
@@ -87,7 +91,7 @@ rollback image for a bad rebuild.
 
 `reset.yaml`, `resize.yaml` and `upgrade.yaml` refuse a skylab host by name
 and leave skylab out of `"all"`, pointing at this rebuild or at `server_type`
-(`ansible/roles/talos/tasks/home-targets.yaml`).
+(`ansible/roles/talos/tasks/cluster-targets.yaml`).
 
 ### No etcd backups
 

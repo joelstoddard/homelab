@@ -19,7 +19,7 @@
   connection: local
   gather_facts: false
   vars:
-    reset_candidates: "{{ talos_home_hosts if reset_hosts == 'all' else reset_hosts }}"
+    reset_candidates: "{{ talos_target_hosts if reset_hosts == 'all' else reset_hosts }}"
   tasks:
     - name: Require an explicit target list.
       ansible.builtin.assert:
@@ -28,10 +28,10 @@
           reset_hosts is required — a JSON list of NetBox names, or "all":
           make apply-reset EXTRA_VARS='{"reset_hosts": ["Zond"]}'
 
-    - name: Refuse targets outside the home cluster.
+    - name: Refuse targets outside the cluster.
       ansible.builtin.include_role:
         name: talos
-        tasks_from: home-targets
+        tasks_from: cluster-targets
       vars:
         talos_targets: "{{ reset_candidates }}"
 

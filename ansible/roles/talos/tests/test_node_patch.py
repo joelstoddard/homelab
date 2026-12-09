@@ -33,6 +33,7 @@ PLAYBOOK = """\
     talos_schematic_id: vm
     talos_pi_schematic_id: pi
     talos_logging_port: 5170
+    talos_installer: installer
   tasks:
     - ansible.builtin.template:
         src: "{{ roles_dir }}/talos/templates/patches/node.yaml.j2"
@@ -55,10 +56,10 @@ class NodePatchTest(unittest.TestCase):
             f.write(content)
         return path
 
-    def _render(self, address, node="node-a"):
+    def _render(self, address, node="node-a", **extra):
         args = [PLAYBOOK_BIN, "-i", self.inventory, self.playbook,
                 "-e", f"roles_dir={ROLES}", "-e", f"out={self.out}",
-                "-e", json.dumps({"talos_logging_address": address, "node": node})]
+                "-e", json.dumps({"talos_logging_address": address, "node": node, **extra})]
         result = subprocess.run(args, cwd=self.tmp, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout)
         with open(self.out) as f:
@@ -83,6 +84,12 @@ class NodePatchTest(unittest.TestCase):
     def test_address_adds_no_kernel_log_document(self):
         # The service stream already carries kernel lines, with the node tag.
         self.assertEqual(self._kmsg(self._render("192.168.1.50")), [])
+
+    def test_install_image_comes_from_the_cluster_installer(self):
+        # An hcloud node needs the hcloud installer, not the metal one.
+        docs = self._render("", talos_installer="hcloud-installer")
+        self.assertEqual(docs[0]["machine"]["install"]["image"],
+                         "factory.talos.dev/hcloud-installer/vm:v1.13.10")
 
     def test_no_address_no_logging(self):
         docs = self._render("")

@@ -1,0 +1,32 @@
+---
+# Roll the cluster's Kubernetes onto talos_kubernetes_release after its nodes
+# are on the new Talos build. Invoked once from the last localhost play of
+# playbooks/upgrade.yaml, for clusters with talos_upgrade_kubernetes. A check
+# run prints talosctl's plan instead (--dry-run, which changes nothing).
+
+- name: Upgrade Kubernetes where the cluster rolls it.
+  when: talos_upgrade_kubernetes | bool
+  block:
+    - name: Name the bootstrap node's endpoint and address.
+      ansible.builtin.include_tasks: endpoint.yaml
+
+    - name: Read the running Kubernetes version.
+      ansible.builtin.command:
+        cmd: "{{ kubectl_bin }} --context {{ talos_cluster_name }} version -o json"
+      register: talos_k8s_version
+      changed_when: false
+      check_mode: false
+
+    - name: Upgrade Kubernetes to {{ talos_kubernetes_release }}
+      ansible.builtin.command:
+        cmd: >-
+          {{ talosctl_bin }} --talosconfig {{ talos_talosconfig }}
+          --nodes {{ talos_bootstrap_ip }} --endpoints {{ talos_bootstrap_endpoint }}
+          upgrade-k8s --to {{ talos_kubernetes_release | regex_replace('^v', '') }}
+          {% if ansible_check_mode %}--dry-run{% endif %}
+      changed_when: not ansible_check_mode
+      check_mode: false
+      when: (talos_k8s_version.stdout | from_json).serverVersion.gitVersion != talos_kubernetes_release
+
+    - name: Wait for the cluster to be healthy on the new Kubernetes.
+      ansible.builtin.import_tasks: health.yaml
