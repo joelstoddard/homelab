@@ -10,7 +10,8 @@ string setting's value; a panel or dashboard link carrying
 "homelabRequires": "<flag>" is kept only when that boolean flag is true, and
 one carrying "homelabUnless": "<flag>" only when it is false; a list of flags
 there drops the panel when any is true. Panels below a
-dropped one move up to close the gap. Re-run after editing either file;
+dropped one move up to close the gap, and a kept panel beside an emptied slot
+of its own top and height widens into it. Re-run after editing either file;
 test_hosts.py fails while a committed host file is stale.
 """
 import copy
@@ -54,6 +55,27 @@ def _filter(panels, features):
     return kept
 
 
+def _overlap(a, b):
+    return a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]
+
+
+def _widen(kept, dropped):
+    """Give the slot a dropped panel leaves to the kept panel beside it, left first, when both share a top and a height."""
+    for gone in (p["gridPos"] for p in dropped if "gridPos" in p):
+        boxes = [p["gridPos"] for p in kept if "gridPos" in p]
+        if any(_overlap(gone, b) for b in boxes):
+            continue
+        level = [b for b in boxes if (b["y"], b["h"]) == (gone["y"], gone["h"])]
+        left = [b for b in level if b["x"] + b["w"] == gone["x"]]
+        right = [b for b in level if b["x"] == gone["x"] + gone["w"]]
+        if left:
+            left[0]["w"] += gone["w"]
+        elif right:
+            right[0]["x"] = gone["x"]
+            right[0]["w"] += gone["w"]
+    return kept
+
+
 def _reflow(panels):
     """Close the vertical gaps dropped panels leave, so the file matches what Grafana draws."""
     spans = [(p["gridPos"]["y"], p["gridPos"]["y"] + p["gridPos"]["h"]) for p in panels if "gridPos" in p]
@@ -69,7 +91,9 @@ def render(template, host, features):
     values = {PLACEHOLDER: host}
     values.update({f"__{k.upper()}__": v for k, v in features.items() if isinstance(v, str)})
     d = _substitute(copy.deepcopy(template), values)
-    d["panels"] = _reflow(_filter(d.get("panels", []), features))
+    panels = d.get("panels", [])
+    kept = _filter(panels, features)
+    d["panels"] = _reflow(_widen(kept, [p for p in panels if not any(p is k for k in kept)]))
     if "links" in d:
         d["links"] = _filter(d["links"], features)
     d["uid"] = f"homelab-host-{host}"

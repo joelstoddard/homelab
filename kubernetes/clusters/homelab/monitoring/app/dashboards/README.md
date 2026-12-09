@@ -50,8 +50,9 @@ sensors, and its NetBox table reads the virtual machine record. `hostnet` is
 false where the collector is not on the host network, as on skylab, whose
 `node_network_*` and TCP series describe the Alloy pod, so the Network panels
 are dropped. Skylab's logs are its pod logs (`cluster="skylab"`), by Loki's
-`detected_level`. Dropping a panel that shares its row leaves the space beside
-its neighbour empty. A panel,
+`detected_level`. A kept panel beside the slot a dropped one leaves widens
+into it, the left neighbour first, when both share a top edge and a height;
+a slot another kept panel already fills is left alone. A panel,
 row or dashboard link carrying `"homelabRequires": "<flag>"` is dropped for a
 host whose flag is false, so a Pi shows no empty Fans, Power or CPU-core rows
 and no Proxmox link; one carrying `"homelabUnless": "<flag>"` is kept only
