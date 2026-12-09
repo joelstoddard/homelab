@@ -109,18 +109,20 @@ the pod's `hostAliases` invalid, so the layer fails instead of running open.
 
 ### Checks
 
-Unverified, and checked on the live node once the layer is up:
+The path holds on the live node when all of these do:
 
 1. `cilium-dbg status --verbose` lists `tailscale0` among its devices, with
    masquerading `IPTables [IPv4: Enabled]`, and `ipMasqAgent` is off. Its
    default non-masquerade list holds `100.64.0.0/10`, so pod traffic would
    leave untranslated and the ingest device would drop it.
-2. A capture on `tailscale0` shows the node's 100.x as the source, and the
-   TLS handshake completes at the 1280 MTU.
+2. From an ordinary pod, with `curl --resolve` naming the ingest address and
+   the certificate verified: a write route answers 401 without the
+   credential and 400 for a junk body with it, a 200 kB body included, which
+   passes the 1280 MTU. Any other Host or path answers 404.
 3. `up{cluster="skylab"}` is present in the home Prometheus, and
    `{cluster="skylab"}` returns lines in Loki.
 
-`make -C kubernetes lint` gains two checks:
+`make -C kubernetes lint` has two checks:
 
 1. Skylab's `alloy` namespace carries a default-deny egress policy.
 2. In the home tree, only the two ingest IngressRoutes name the `ingest`
