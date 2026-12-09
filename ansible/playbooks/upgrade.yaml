@@ -23,7 +23,7 @@
   gather_subset:
     - "!all"
   vars:
-    upgrade_candidates: "{{ groups['talos'] | default([]) if upgrade_hosts == 'all' else upgrade_hosts }}"
+    upgrade_candidates: "{{ talos_home_hosts if upgrade_hosts == 'all' else upgrade_hosts }}"
     upgrade_pi_targets: "{{ upgrade_candidates | intersect(groups['pis'] | default([])) }}"
   tasks:
     - name: Require an explicit target list.
@@ -32,6 +32,13 @@
         fail_msg: >-
           upgrade_hosts is required — a JSON list of NetBox names, or "all":
           make apply-upgrade EXTRA_VARS='{"upgrade_hosts": ["k8s-agent-01"]}'
+
+    - name: Refuse targets outside the home cluster.
+      ansible.builtin.include_role:
+        name: talos
+        tasks_from: home-targets
+      vars:
+        talos_targets: "{{ upgrade_candidates }}"
 
     - name: Refuse an empty list or targets that are not Talos nodes.
       ansible.builtin.assert:
