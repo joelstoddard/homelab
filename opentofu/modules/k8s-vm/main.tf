@@ -42,7 +42,7 @@ data "netbox_mac_addresses" "nic" {
 
   lifecycle {
     postcondition {
-      condition     = lower(self.mac_address) == local.convention_mac
+      condition     = lower(try(one(self.results).mac_address, "")) == local.convention_mac
       error_message = "NetBox records a MAC for '${var.vm_name}' interface 01 that is not ${local.convention_mac}. Correct NetBox."
     }
   }
@@ -76,10 +76,10 @@ module "vm" {
   vm_id     = local.vm_id
 
   cores          = local.nb_vm.vcpus
-  memory_mb      = local.nb_vm.memory_mb
+  memory_mb      = local.nb_vm.memory
   balloon_min_mb = local.balloon_min_mb
   # NetBox stores disk in MB (decimal). The vm module expects GB.
-  disk_size_gb = floor(local.nb_vm.disk_size_mb / 1000)
+  disk_size_gb = floor(local.nb_vm.disk / 1000)
 
   disk_datastore_id = var.disk_datastore_id
   network_bridge    = var.network_bridge

@@ -49,8 +49,8 @@ data "netbox_devices" "router" {
 
   lifecycle {
     postcondition {
-      condition     = self.primary_ip4_id != null
-      error_message = "NetBox's wan-router device at the site of '${var.node_name}' (${self.name}) has no primary IPv4."
+      condition     = try(one(self.results).primary_ip4_id, null) != null
+      error_message = "NetBox has no single wan-router device with a primary IPv4 at the site of '${var.node_name}'."
     }
   }
 }

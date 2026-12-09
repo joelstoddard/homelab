@@ -8,8 +8,8 @@ data "netbox_devices" "leader" {
 
   lifecycle {
     postcondition {
-      condition     = self.primary_ip4_id != null
-      error_message = "The NetBox device tagged 'proxmox-leader' (${self.name}) has no primary IPv4."
+      condition     = try(one(self.results).primary_ip4_id, null) != null
+      error_message = "NetBox has no single device tagged 'proxmox-leader' with a primary IPv4."
     }
   }
 }
