@@ -17,6 +17,13 @@
   kubernetes: {
     managerFilePatterns: ['/^kubernetes/clusters/.+\\.ya?ml$/'],
   },
+  customDatasources: {
+    // The installer downloads from the Grafana.com catalog, which can trail the plugin's GitHub releases.
+    'grafana-plugins': {
+      defaultRegistryUrlTemplate: 'https://grafana.com/api/plugins/{{packageName}}/versions',
+      transformTemplates: ['{"releases": [items[status = "active"].{"version": version, "releaseTimestamp": createdAt}]}'],
+    },
+  },
   customManagers: [
     {
       description: 'Pins annotated with a "# renovate:" comment on the line above',
@@ -46,9 +53,8 @@
       customType: 'regex',
       managerFilePatterns: ['/^kubernetes/clusters/[^/]+/monitoring/app/grafana/values\\.yaml$/'],
       matchStrings: ['plugins, install, netboxlabs-netbox-datasource, (?<currentValue>[0-9.]+)\\]'],
-      depNameTemplate: 'netboxlabs/netboxlabs-grafana-datasource',
-      datasourceTemplate: 'github-releases',
-      extractVersionTemplate: '^v(?<version>.+)$',
+      depNameTemplate: 'netboxlabs-netbox-datasource',
+      datasourceTemplate: 'custom.grafana-plugins',
     },
     {
       description: 'Grafana image.tag; as docker.io/grafana/grafana it joins the plugin installer image in the grafana monorepo group (make -C kubernetes lint)',

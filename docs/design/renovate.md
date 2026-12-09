@@ -110,6 +110,14 @@ when something breaks.
   `env:` key. Two more custom managers read the digest-pinned `dns_lancache_image`
   and the Grafana NetBox plugin version in the Grafana values.
 
+- **The Grafana plugin version comes from the Grafana.com catalog.** The
+  installer init container downloads from the catalog, and a version that
+  exists only as a GitHub release fails there with `plugin.versionNotFound`.
+  Grafana's Deployment is `Recreate`, so that failure leaves no Grafana pod
+  running. The `grafana-plugins` custom datasource reads
+  `https://grafana.com/api/plugins/<plugin id>/versions` and offers only the
+  versions the catalog marks `active`.
+
 - **PR notes carry the manual steps.**
   1. Alloy chart: set `alloy_version` (apt, `ansible/roles/alloy`) to the
      chart's appVersion.
