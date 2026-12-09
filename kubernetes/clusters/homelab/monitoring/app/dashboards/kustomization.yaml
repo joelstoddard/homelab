@@ -247,3 +247,6 @@ configMapGenerator:
   - name: dashboard-metachat
     files: [Services/metachat.json]
     options: {annotations: {grafana_folder: Services}}
+  - name: dashboard-forgejo
+    files: [Services/forgejo.json]
+    options: {annotations: {grafana_folder: Services}}
