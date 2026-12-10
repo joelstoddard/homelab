@@ -26,6 +26,8 @@
           {% if ansible_check_mode %}--dry-run{% endif %}
       changed_when: not ansible_check_mode
       check_mode: false
+      # A single-node roll takes minutes; a stuck image pre-pull never ends.
+      timeout: 1200
       when: (talos_k8s_version.stdout | from_json).serverVersion.gitVersion != talos_kubernetes_release
 
     - name: Wait for the cluster to be healthy on the new Kubernetes.

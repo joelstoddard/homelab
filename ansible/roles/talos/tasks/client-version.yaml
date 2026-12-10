@@ -1,0 +1,23 @@
+---
+# Require talosctl on the nodes' Talos minor. A 1.14 client against 1.13
+# nodes hung upgrade-k8s's image pre-pull for hours (#325).
+
+- name: Read the talosctl client version.
+  ansible.builtin.command:
+    cmd: "{{ talosctl_bin }} version --client --short"
+  register: talos_client_version
+  changed_when: false
+  check_mode: false
+
+- name: Require talosctl on the nodes' Talos minor.
+  ansible.builtin.assert:
+    that: talos_client_minor == talos_node_minor
+    fail_msg: >-
+      talosctl is {{ talos_client_version.stdout | regex_search('v[\d.]+') }};
+      the nodes run {{ talos_version }}. Install talosctl {{ talos_version }}:
+      ./install.sh on Linux, or the talosctl-darwin-arm64 asset of that
+      release on macOS.
+    quiet: true
+  vars:
+    talos_client_minor: "{{ talos_client_version.stdout | regex_search('v\\d+\\.\\d+') }}"
+    talos_node_minor: "{{ talos_version | regex_search('v\\d+\\.\\d+') }}"

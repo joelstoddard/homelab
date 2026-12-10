@@ -10,6 +10,10 @@
   ansible.builtin.import_tasks: cluster.yaml
   tags: [always]
 
+- name: Check talosctl against the nodes' version.
+  ansible.builtin.import_tasks: client-version.yaml
+  tags: [always]
+
 - name: Ensure the build + role-files directories exist.
   # check_mode: false because the render below writes into these under
   # --check; without it the decrypt targets a directory that does not exist.
