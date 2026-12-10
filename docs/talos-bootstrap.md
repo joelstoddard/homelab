@@ -65,6 +65,8 @@ is a worker. All Pis boot from a USB→NVMe SSD (Prerequisite 4), so etcd on
 1. **Workstation tooling.** `sudo ./install.sh` (installs `talosctl`,
    `kubectl`, `helm`, `tofu`, `sops`, `age`, Docker, …). Then
    `make build` and `make bootstrap-secrets` per [setup.md](./setup.md).
+   `talosctl` must be on `TALOS_VERSION`'s minor; the `talos` role refuses
+   to render configs with any other.
 2. **NetBox records (the source of truth).** Both OpenTofu and the Ansible
    inventory read NetBox; model the cluster there:
    - **12 VMs** — `platform=talos`, each pinned to its NUC, with the
@@ -398,19 +400,25 @@ with `CLUSTER=skylab`, and every step is a full outage of its apps. Roll it
 only after the home cluster has taken the same `versions.env` and is
 healthy. Design: [`design/skylab-upgrades.md`](design/skylab-upgrades.md).
 
-In-place upgrade (one Talos minor, one Kubernetes minor):
+In-place upgrade (one Talos minor, one Kubernetes minor). The play renders
+the config itself, at the running Kubernetes version, so `upgrade-k8s` alone
+moves Kubernetes:
 
 ```bash
-make -C ansible apply-talos CLUSTER=skylab TAGS=config
-make -C ansible apply-upgrade CLUSTER=skylab   # apply-config, upgrade, upgrade-k8s, health
+make -C ansible check-upgrade CLUSTER=skylab EXTRA_VARS='{"upgrade_hosts": "all"}'
+make -C ansible apply-upgrade CLUSTER=skylab EXTRA_VARS='{"upgrade_hosts": "all"}'
 ```
+
+`upgrade-k8s` fails after 20 minutes. It stops before changing anything if
+it fails during its image pre-pull: pull the image it names with
+`talosctl image pull --namespace system <image>` (kubelet) or
+`--namespace cri` (control plane), then run `apply-upgrade` again.
 
 Rebuild (multi-minor Talos jump, or a broken node):
 
 ```bash
 # 1. Tailscale admin console: remove the skylab device, so the new
 #    server takes the same MagicDNS name.
-make -C ansible apply-talos CLUSTER=skylab TAGS=config
 make -C opentofu skylab-rebuild                # image, render, replace
 # 2. Wait for skylab to appear on the tailnet.
 make -C ansible apply-talos CLUSTER=skylab     # bootstrap, Cilium seed, health
