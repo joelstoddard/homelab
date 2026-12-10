@@ -1,5 +1,5 @@
 # GNU make required.
-.PHONY: default help build dev fmt lint check apply clean check-secrets skylab-image
+.PHONY: default help build dev fmt lint check apply clean check-secrets skylab-image skylab-rebuild skylab-tailnet-free
 
 # LIMIT=<dirname> filters iteration to one resources/<dirname>/.
 LIMIT ?=
@@ -44,6 +44,7 @@ help:
 	@echo "  apply   - tofu apply -auto-approve. Default."
 	@echo "  clean   - Remove .terraform/ in each dir."
 	@echo "  skylab-image - Upload skylab's Talos snapshot unless one exists. Bills a temporary server."
+	@echo "  skylab-rebuild - Replace the skylab server from the current snapshot and config. Remove its tailnet device first."
 	@echo
 	@echo "Filter to one resource dir with LIMIT=<dirname>."
 	@echo "resources/pihole-config runs only with LIMIT=pihole-config, after 'make -C ../ansible apply-dns'."
@@ -198,6 +199,33 @@ skylab-image:
 		--architecture x86 \
 		--description "Talos $$TALOS_VERSION skylab" \
 		--labels "$$labels"
+
+# The new node joins the tailnet as a new device, so a device still named
+# skylab would make it skylab-1. Checked first, before anything bills.
+skylab-tailnet-free:
+	@if ! tailscale status --json | python3 -c 'import json, sys; peers = json.load(sys.stdin).get("Peer") or {}; sys.exit(any(p["DNSName"].split(".")[0] == "skylab" for p in peers.values()))'; then \
+		echo ">> a tailnet device still holds the name skylab; remove it in the Tailscale admin console first"; \
+		exit 1; \
+	fi
+
+# Replaces the server from the current snapshot and a fresh config; the
+# primary IP and Forgejo's Volume survive (docs/design/skylab-upgrades.md).
+skylab-rebuild: RESOURCE_DIRS := resources/skylab
+skylab-rebuild: skylab-tailnet-free dev skylab-image
+	$(MAKE) -C ../ansible apply-talos CLUSTER=skylab TAGS=config
+	@set -e; \
+	set -a; eval "$$(sops -d $(SKYLAB_SECRETS))"; set +a; \
+	id=$$(printf 'Authorization: Bearer %s\n' "$$HCLOUD_TOKEN" \
+		| curl -fsSG -H @- https://api.hetzner.cloud/v1/servers --data-urlencode name=skylab \
+		| python3 -c 'import json, sys; print(json.load(sys.stdin)["servers"][0]["id"])'); \
+	echo ">> lifting delete and rebuild protection on server $$id"; \
+	printf 'Authorization: Bearer %s\n' "$$HCLOUD_TOKEN" \
+		| curl -fsS -H @- -H 'Content-Type: application/json' -X POST \
+			-d '{"delete": false, "rebuild": false}' \
+			https://api.hetzner.cloud/v1/servers/$$id/actions/change_protection > /dev/null
+	@# The replacement server takes delete and rebuild protection from main.tf.
+	$(call run_tofu,apply,-auto-approve -replace=hcloud_server.skylab[0])
+	@echo ">> next: make -C ../ansible apply-talos CLUSTER=skylab"
 
 clean:
 	@for d in $(RESOURCE_DIRS); do rm -rf $$d/.terraform; done

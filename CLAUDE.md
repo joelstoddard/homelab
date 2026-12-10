@@ -237,7 +237,8 @@ places it at Nuremberg, so every blanket apply manages the live node; a build
 window edits the record on a NetBox branch read through `NETBOX_HEADERS`
 (`TF_VAR_netbox_headers`).
 `make -C opentofu skylab-image` uploads the snapshot and is never part of
-`apply`; `secrets.env` holds `HCLOUD_TOKEN`, and the Makefile refuses to run
+`apply`; `make -C opentofu skylab-rebuild` replaces the server from it (after
+its tailnet device is removed; the primary IP and Volume survive); `secrets.env` holds `HCLOUD_TOKEN`, and the Makefile refuses to run
 the directory without it. See `docs/design/skylab-provisioning.md`. The same
 gate covers skylab's DNS-only `turn` record (`cloudflare/cloudflare`), which
 points at the primary IP.
