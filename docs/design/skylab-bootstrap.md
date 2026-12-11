@@ -123,8 +123,8 @@ it and has more than one host.
    Tailscale Serve config for Forgejo (`docs/design/skylab-forgejo.md`):
    TCP 443 passed through to `127.0.0.1:30443`, Forgejo's fixed NodePort
    (`talos_forgejo_nodeport`).
-3. The Forgejo Volume mount, a `UserVolumeConfig`
-   (`docs/design/skylab-forgejo.md`).
+3. The `application-data` Volume mount, an `ExistingVolumeConfig`
+   (`docs/design/skylab-forgejo.md`, "Storage").
 4. `VolumeConfig` `EPHEMERAL` with a `maxSize` of 64 GiB, a 2 GiB
    `SwapVolumeConfig` on the system disk, a `ZswapConfig` (`maxPoolPercent:
    20`), and kubelet `memorySwap.swapBehavior: LimitedSwap`. The CX33's

@@ -72,7 +72,7 @@ The path for multi-minor Talos jumps and for a broken node.
    the server, and restore both.
 
 What survives: the primary IP (`auto_delete = false`), so DNS and TURN
-clients are unaffected; the Forgejo Volume (`prevent_destroy`), which Talos
+clients are unaffected; the `application-data` Volume (`prevent_destroy`), which Talos
 mounts on the new server; and the PKI bundle in SOPS, so the `skylab`
 talosconfig and kubeconfig contexts stay valid. Everything else comes back
 from git: `apply-talos CLUSTER=skylab` bootstraps and seeds Cilium, and
@@ -96,8 +96,8 @@ and leave skylab out of `"all"`, pointing at this rebuild or at `server_type`
 ### No etcd backups
 
 Skylab holds no state that is not elsewhere: manifests and SOPS secrets are
-in git, the PKI is in the SOPS bundle, and Forgejo is on its own Volume and is
-itself a replica of GitHub. An in-place upgrade preserves etcd; a lost etcd
+in git, the PKI is in the SOPS bundle, Forgejo is on the `application-data`
+Volume and is itself a replica of GitHub. An in-place upgrade preserves etcd; a lost etcd
 is a rebuild. Skylab is cattle.
 
 ### Downtime
