@@ -5,3 +5,8 @@ policies:
     receiver: ntfy
     group_by: [alertname]
     repeat_interval: 4h
+    routes:
+      # Priority 5 in ntfy, repeated at Grafana's cap: its 5-day notification log retention.
+      - receiver: ntfy-critical
+        object_matchers: [[severity, '=', critical]]
+        repeat_interval: 120h

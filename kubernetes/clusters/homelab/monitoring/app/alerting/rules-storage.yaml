@@ -114,6 +114,8 @@ groups:
         for: 15m
         annotations:
           summary: 'Voyager pool is {{ humanizePercentage $values.B.Value }} used: ZFS slows past 80 %'
+        labels:
+          severity: critical
       - uid: infra-truenas-pool-critical
         title: Voyager pool above 90 %
         condition: C
@@ -140,3 +142,5 @@ groups:
         for: 15m
         annotations:
           summary: 'Voyager pool is {{ humanizePercentage $values.B.Value }} used: free space or add disks before NFS writes fail'
+        labels:
+          severity: critical
