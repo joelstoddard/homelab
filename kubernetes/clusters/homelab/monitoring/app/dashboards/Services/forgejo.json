@@ -229,7 +229,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * (1 - node_filesystem_avail_bytes{instance=\"skylab\", mountpoint=\"/var/mnt/forgejo\"} / node_filesystem_size_bytes{instance=\"skylab\", mountpoint=\"/var/mnt/forgejo\"})"
+          "expr": "100 * (1 - node_filesystem_avail_bytes{instance=\"skylab\", mountpoint=\"/var/mnt/application-data\"} / node_filesystem_size_bytes{instance=\"skylab\", mountpoint=\"/var/mnt/application-data\"})"
         }
       ],
       "fieldConfig": {
@@ -301,12 +301,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "node_filesystem_size_bytes{instance=\"skylab\", mountpoint=\"/var/mnt/forgejo\"} - node_filesystem_avail_bytes{instance=\"skylab\", mountpoint=\"/var/mnt/forgejo\"}",
+          "expr": "node_filesystem_size_bytes{instance=\"skylab\", mountpoint=\"/var/mnt/application-data\"} - node_filesystem_avail_bytes{instance=\"skylab\", mountpoint=\"/var/mnt/application-data\"}",
           "legendFormat": "used"
         },
         {
           "refId": "B",
-          "expr": "node_filesystem_size_bytes{instance=\"skylab\", mountpoint=\"/var/mnt/forgejo\"}",
+          "expr": "node_filesystem_size_bytes{instance=\"skylab\", mountpoint=\"/var/mnt/application-data\"}",
           "legendFormat": "size"
         }
       ],
