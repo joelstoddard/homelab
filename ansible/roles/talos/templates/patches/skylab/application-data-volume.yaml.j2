@@ -1,0 +1,9 @@
+{# The Hetzner Volume shared by skylab's apps, one subdirectory each, at /var/mnt/application-data
+   (docs/design/skylab-forgejo.md, "Storage"). Talos cannot rename a provisioned user volume, so
+   this mounts the partition the former `forgejo` UserVolumeConfig created, by its label. #}
+apiVersion: v1alpha1
+kind: ExistingVolumeConfig
+name: application-data
+discovery:
+  volumeSelector:
+    match: volume.partition_label == "u-forgejo"
