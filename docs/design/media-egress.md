@@ -547,6 +547,14 @@ handler into a liveness restart.
   home address, which is the entire case for the label. The failure looks
   exactly like a dead VPN from inside the UI: trackers green, peers zero. See
   "Bring-up" for the keys to confirm.
+- **"Use proxy for hostname lookups" stops the DHT.** With it on, qBittorrent
+  5.2.3 (libtorrent 2.0.14) opens no SOCKS5 UDP association once it loads
+  certain torrents with UDP trackers: `dht_nodes` stays at 0, no peer connects,
+  and every magnet waits in `metaDL` while its HTTP trackers announce over TCP.
+  With no torrents loaded the same client reaches the DHT, so a fresh client
+  passes every test. The setting buys no privacy here, because `gost`
+  resolves every proxied name through CoreDNS anyway (the DNS trap above).
+  Keep `Proxy\HostnameLookupEnabled=false`.
 - **`cilium-dbg monitor --related-to <endpoint>` is how a direct dial becomes
   visible.** Run it on the client's node, against the endpoint id from
   `cilium-dbg endpoint list`; `Policy denied ... identity <id>->world` naming
@@ -608,12 +616,14 @@ Verified 2026-09-26:
      `proxyBypassFilter` (above, "Traps") before relying on any application
      test that names another `.svc` host.
    - **qBittorrent**: Options → Connection → Proxy Server. SOCKS5, same host
-     and port, with *Use proxy for hostname lookups* enabled and, separately,
-     *Use proxy for peer connections* — the one setting that decides whether
-     peer traffic leaves through the tunnel (below, "Traps"). Confirm all of
-     it in `/config/qBittorrent/qBittorrent.conf` rather than from the UI:
-     `Proxy\Type=SOCKS5`, `Proxy\Profiles\BitTorrent=true` and
-     `Session\ProxyPeerConnections=true` must all be present.
+     and port, with *Use proxy for peer connections* enabled — the one
+     setting that decides whether peer traffic leaves through the tunnel —
+     and *Use proxy for hostname lookups* disabled, because it stops the DHT
+     (both in "Traps"). Confirm all of it in
+     `/config/qBittorrent/qBittorrent.conf` rather than from the UI:
+     `Proxy\Type=SOCKS5`, `Proxy\Profiles\BitTorrent=true`,
+     `Session\ProxyPeerConnections=true` and
+     `Proxy\HostnameLookupEnabled=false` must all be present.
 5. **Client egress test.** An unlabelled pod's connection to `:1055` was
    refused, settling the `NotIn`/`DoesNotExist` selector question empirically
    rather than from source: the label is genuinely the control. With the
