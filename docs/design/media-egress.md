@@ -188,7 +188,8 @@ succeeds, every datagram through it is dropped, and the only evidence is
 `cilium-dbg monitor --type drop` on the client's node. A torrent then knows
 about a thousand seeders, connects to none, and keeps announcing to its
 tracker throughout, because an announce is a plain `CONNECT` over TCP.
-`gost` runs as `socks5://:1055?bind=true&udp=true`; both flags are off by
+`gost` runs as `socks5://:1055?bind=true&udp=true` (plus the bypass in
+"Traps"); both flags are off by
 default, and `udp=true` without the egress range buys nothing. Confirm at
 bring-up (below) that a datagram actually round-trips, not merely that the
 association is granted.
@@ -547,15 +548,20 @@ handler into a liveness restart.
   home address, which is the entire case for the label. The failure looks
   exactly like a dead VPN from inside the UI: trackers green, peers zero. See
   "Bring-up" for the keys to confirm.
-- **The DHT comes up after only some restarts.** With torrents loaded,
-  qBittorrent reaches the DHT after roughly half of its restarts and holds
-  `dht_nodes` at 0 after the rest, though its SOCKS5 UDP association opens and
-  carries traffic both ways. It fails this way on libtorrent 1.2.20, 2.0.13,
-  2.0.14, 2.0.15 and 2.1.3 alike, and with *Use proxy for hostname lookups* on
-  or off; the cause is unknown. With no torrents loaded it reaches the DHT
-  every time, so a fresh client passes every test. A magnet needs the DHT or a
-  live tracker to fetch its metadata, so check `dht_nodes` two minutes after a
-  restart and restart again while it reads 0.
+- **One undeliverable datagram ends a `gost` UDP relay for good.** The relay
+  loop returns on the first failed send and closes both sockets, discarding
+  the error unlogged, while the SOCKS5 control connection stays open. The
+  client sees a live association and every later datagram vanishes:
+  qBittorrent's DHT gets replies for its first seconds, then none, and its
+  node table ages out to 0 over about half an hour. libtorrent sends DHT
+  queries to `0.0.0.0:0` from bogus node entries within the first minute of
+  a session; `bypass=0.0.0.0/32,::/128` on the listener drops those before the
+  send, which is the only thing standing between the DHT and this trap. A
+  datagram to a name that fails to resolve, or to `0.0.0.0:0` without the
+  bypass, reproduces it; a round trip that still answers after one is the
+  check. Any other failed send (an IPv6 destination with no IPv6 route, for
+  one) ends the relay the same way, and upstream (`go-gost/x`,
+  `internal/net/udp/relay.go`) has no option for it.
 - **`cilium-dbg monitor --related-to <endpoint>` is how a direct dial becomes
   visible.** Run it on the client's node, against the endpoint id from
   `cilium-dbg endpoint list`; `Policy denied ... identity <id>->world` naming
