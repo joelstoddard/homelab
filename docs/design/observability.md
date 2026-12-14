@@ -489,8 +489,12 @@ git, `monitoring/app/alerting/`, through the chart's alerts sidecar
   Grafana template) as user `grafana`, so Grafana to ntfy depends on neither
   Traefik nor the DNS chain.
 - The policy is one root route to `ntfy`, grouped by `alertname`, repeating
-  every 4 h. Provisioning replaces the whole tree, so every route lives in
-  `policy.yaml`.
+  every 4 h, and one child route for `severity=critical` to `ntfy-critical`,
+  the same webhook with `priority=5`, repeating every 120 h. That is Grafana's
+  cap, set by its 5-day notification log retention: no repeat interval sends
+  only once. The two Voyager pool rules carry the label. Provisioning replaces
+  the whole tree, so every route lives in `policy.yaml`, and a route naming a
+  contact point the Secret lacks fails the whole tree.
 - Every rule group is in the folder `Alert rules (DO NOT DELETE)`, which holds
   no dashboards, so in the Dashboards browser it looks empty. Deleting a
   folder in the UI deletes its rules, silently, and the sidecar provisions

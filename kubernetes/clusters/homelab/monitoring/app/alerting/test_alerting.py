@@ -135,6 +135,11 @@ class Rules(unittest.TestCase):
         level = lambda r: r["data"][2]["model"]["conditions"][0]["evaluator"]["params"][0]
         self.assertEqual((level(warn), level(crit)), (0.8, 0.9))
 
+    def test_pool_rules_are_critical(self):
+        # The label routes them to the priority-5 contact point that pushes once per 5 days.
+        for uid in ("infra-truenas-pool-warning", "infra-truenas-pool-critical"):
+            self.assertEqual(rule(uid).get("labels", {}).get("severity"), "critical", uid)
+
     def test_probe_rule_reads_probe_success(self):
         # A failed blackbox probe still scrapes with up == 1; only probe_success carries the result.
         expr = rule("infra-probe-failing")["data"][0]["model"]["expr"]
@@ -163,6 +168,15 @@ class Wiring(unittest.TestCase):
     def test_policy_routes_to_ntfy(self):
         policies = load(os.path.join(HERE, "policy.yaml"))["policies"]
         self.assertEqual([p["receiver"] for p in policies], ["ntfy"])
+
+    def test_critical_route_repeats_at_the_retention_cap(self):
+        # Grafana caps repeat_interval at its 5-day notification log retention; a longer
+        # value buys no fewer pushes, so 120h is "as close to once as Grafana allows".
+        routes = load(os.path.join(HERE, "policy.yaml"))["policies"][0]["routes"]
+        critical = [r for r in routes if ["severity", "=", "critical"] in r["object_matchers"]]
+        self.assertEqual(len(critical), 1, routes)
+        self.assertEqual(critical[0]["receiver"], "ntfy-critical")
+        self.assertEqual(critical[0]["repeat_interval"], "120h")
 
     def test_contact_point_secret_is_encrypted_and_labelled(self):
         # The sidecar finds the Secret by its plaintext label; generatorOptions never reach a resource,
