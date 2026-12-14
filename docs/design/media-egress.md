@@ -547,6 +547,15 @@ handler into a liveness restart.
   home address, which is the entire case for the label. The failure looks
   exactly like a dead VPN from inside the UI: trackers green, peers zero. See
   "Bring-up" for the keys to confirm.
+- **The DHT comes up after only some restarts.** With torrents loaded,
+  qBittorrent reaches the DHT after roughly half of its restarts and holds
+  `dht_nodes` at 0 after the rest, though its SOCKS5 UDP association opens and
+  carries traffic both ways. It fails this way on libtorrent 1.2.20, 2.0.13,
+  2.0.14, 2.0.15 and 2.1.3 alike, and with *Use proxy for hostname lookups* on
+  or off; the cause is unknown. With no torrents loaded it reaches the DHT
+  every time, so a fresh client passes every test. A magnet needs the DHT or a
+  live tracker to fetch its metadata, so check `dht_nodes` two minutes after a
+  restart and restart again while it reads 0.
 - **`cilium-dbg monitor --related-to <endpoint>` is how a direct dial becomes
   visible.** Run it on the client's node, against the endpoint id from
   `cilium-dbg endpoint list`; `Policy denied ... identity <id>->world` naming
@@ -608,12 +617,15 @@ Verified 2026-09-26:
      `proxyBypassFilter` (above, "Traps") before relying on any application
      test that names another `.svc` host.
    - **qBittorrent**: Options → Connection → Proxy Server. SOCKS5, same host
-     and port, with *Use proxy for hostname lookups* enabled and, separately,
-     *Use proxy for peer connections* — the one setting that decides whether
-     peer traffic leaves through the tunnel (below, "Traps"). Confirm all of
-     it in `/config/qBittorrent/qBittorrent.conf` rather than from the UI:
-     `Proxy\Type=SOCKS5`, `Proxy\Profiles\BitTorrent=true` and
-     `Session\ProxyPeerConnections=true` must all be present.
+     and port, with *Use proxy for peer connections* enabled — the one
+     setting that decides whether peer traffic leaves through the tunnel —
+     and *Use proxy for hostname lookups* disabled: `gost` resolves every
+     proxied name through CoreDNS anyway (the DNS trap above), so the setting
+     buys nothing. Confirm all of it in
+     `/config/qBittorrent/qBittorrent.conf` rather than from the UI:
+     `Proxy\Type=SOCKS5`, `Proxy\Profiles\BitTorrent=true`,
+     `Session\ProxyPeerConnections=true` and
+     `Proxy\HostnameLookupEnabled=false` must all be present.
 5. **Client egress test.** An unlabelled pod's connection to `:1055` was
    refused, settling the `NotIn`/`DoesNotExist` selector question empirically
    rather than from source: the label is genuinely the control. With the
@@ -678,7 +690,12 @@ directly:
 2. A proxied HTTP client still egresses via the pinned exit node, through
    `gost`'s SOCKS5 listener.
 3. The one that motivated all of this: with a torrent added, qBittorrent
-   actually connects to peers and downloads, not just to trackers.
+   actually connects to peers and downloads, not just to trackers. It does,
+   but only to peers that accept incoming connections: Mullvad forwards no
+   port, so the client is firewalled, and most dials through `gost` to a
+   tracker's peer list time out. A public Ubuntu ISO with 494 seeds reached
+   1 peer at about 50 KB/s. A torrent with HTTP web seeds downloads at full
+   speed through the proxy.
 
 ## Rejected, and why
 
