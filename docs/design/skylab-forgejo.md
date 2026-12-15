@@ -93,8 +93,8 @@ PodSecurity `restricted` namespace:
    measured, as for Alloy and Prometheus. That makes it Burstable, so it can
    swap under `LimitedSwap`: about request ÷ node memory × swap, roughly
    64 Mi of the 2 GiB swap volume.
-6. The HTTP Service is a `NodePort` on a fixed port, which the Serve config
-   names (see "Access").
+6. The HTTP Service is the chart's default `ClusterIP`, behind skylab's
+   Traefik (see "Access").
 
 The image is multi-arch, so the server type does not constrain it.
 
@@ -104,8 +104,7 @@ Set through `gitea.config.<section>`:
 
 | Section | Key | Value | Why |
 |---|---|---|---|
-| `server` | `PROTOCOL` | `https` | Forgejo terminates TLS itself; skylab runs no Traefik. |
-| `server` | `CERT_FILE`, `KEY_FILE` | the cert-manager Secret, mounted | See "Name and certificate". |
+| `server` | `PROTOCOL` | `http` | TLS ends at skylab's Traefik (`docs/design/skylab-traefik.md`). |
 | `server` | `ROOT_URL` | `https://forgejo.${DOMAIN}/` | Clone URLs name the tailnet hostname. |
 | `server` | `DISABLE_SSH` | `true` | Git over HTTPS with a token. SSH would need a second Serve port and grant. |
 | `service` | `DISABLE_REGISTRATION` | `true` | Accounts are created by hand. |
@@ -115,9 +114,6 @@ Set through `gitea.config.<section>`:
 | `metrics` | `ENABLED` | `true` | `Services/forgejo.json` and the Glance widget read it (`skylab-monitoring.md`). |
 | `metrics` | `TOKEN` | from the `forgejo-metrics` Secret | `/metrics` ignores `REQUIRE_SIGNIN_VIEW`, and every tailnet member reaches the port. |
 
-The readiness probe sets `scheme: HTTPS`, because Forgejo answers plain HTTP
-on its port with 400.
-
 ### Access
 
 Over the tailnet only, at `forgejo.${DOMAIN}`:
@@ -126,17 +122,18 @@ Over the tailnet only, at `forgejo.${DOMAIN}`:
    reaches the Tailscale system extension through
    `ExtensionServiceConfig.configFiles`, mounted at a path whose parent
    exists in the extension's rootfs (for example
-   `/etc/tailscale-serve.json`). Serve passes TCP on 443 through to Forgejo's
-   NodePort on `127.0.0.1`. Skylab's `nodePort.addresses: ["127.0.0.0/8"]`
-   serves it there and not on the public address
-   (`docs/design/skylab-security.md`).
+   `/etc/tailscale-serve.json`). Serve passes TCP on 443 through to
+   Traefik's NodePort on `127.0.0.1`, and Traefik routes `forgejo.${DOMAIN}`
+   to Forgejo's plain-HTTP Service (`docs/design/skylab-traefik.md`).
+   Skylab's `nodePort.addresses: ["127.0.0.0/8"]` serves the NodePort there
+   and not on the public address (`docs/design/skylab-security.md`).
 2. **Every tailnet member** reaches `tag:skylab` on 443/tcp. Grants narrow it
    as the tailnet grows. Forgejo's login gates each person.
 3. **No Talos firewall rule.** `tailscaled` takes Serve ports in its netstack
    before packets reach `tailscale0`, and the hop to `127.0.0.1` is on
    loopback, which Talos trusts. The tailnet ACL is the only gate.
-4. **The `forgejo` NetworkPolicy** admits the host, which carries Serve's
-   proxied connection, and the reconciler's pods.
+4. **The `forgejo` NetworkPolicy** admits Traefik's pods, the host (the
+   kubelet's probes) and the reconciler's pods.
 
 Forgejo is not on the Cloudflare Tunnel and has no public hostname.
 
@@ -158,10 +155,8 @@ Forgejo is not on the Cloudflare Tunnel and has no public hostname.
    rebuild keeps it, and it lives in SOPS. The tailnet's DNS server is the
    Pi-hole VIP, so LAN and tailnet clients both resolve the name; only
    tailnet clients can reach it.
-4. **Renewal.** cert-manager renews 30 days before expiry. A monthly
-   `CronJob` runs `kubectl rollout restart` on the Forgejo Deployment, with a
-   ServiceAccount allowed to patch that one Deployment, so Forgejo always
-   loads the renewed certificate in time.
+4. **Renewal.** cert-manager renews 30 days before expiry, and Traefik
+   serves the renewed Secret without a restart.
 
 ### Credentials
 
@@ -211,10 +206,8 @@ Each run:
 A repository deleted on GitHub is left in Forgejo, and so is one converted
 for failover, which is no longer a mirror. The first run is the bulk import.
 
-The script reaches Forgejo at `https://forgejo.${DOMAIN}:3000` but connects
-to the `forgejo-http` Service: the certificate names the tailnet hostname,
-which no resolver on skylab answers, and the certificate is still checked
-against that name.
+The script reaches Forgejo over plain HTTP at the `forgejo-http` Service,
+in-cluster; TLS ends at skylab's Traefik.
 
 ### Failover
 
@@ -276,9 +269,7 @@ Checked on skylab on 2026-12-08:
    `repo` scope.
 2. That the token set under Mirror settings takes effect at the next sync,
    at the first rotation.
-3. Whether Forgejo reloads a renewed certificate on its own. If it does, the
-   restart `CronJob` goes.
-4. Forgejo's real swap use under `LimitedSwap`.
+3. Forgejo's real swap use under `LimitedSwap`.
 
 ## Rejected alternatives
 
@@ -329,9 +320,7 @@ Checked on skylab on 2026-12-08:
 5. **Removing `ALLOWED_DOMAINS`** lets anyone with the admin login make the
    node fetch from arbitrary hosts. Dropping `api.github.com` from it fails
    every migration with `migration can only call allowed HTTP servers`.
-6. **Dropping the restart `CronJob`** before checking that Forgejo reloads its
-   certificate lets it serve an expired certificate after 90 days.
-7. **Unpinning skylab's tailnet address** breaks the Bind9 record at the next
+6. **Unpinning skylab's tailnet address** breaks the Bind9 record at the next
    rebuild: `forgejo.${DOMAIN}` resolves to a dead address.
-8. **Giving the cert-manager token the `${DOMAIN}` zone** lets a compromised
+7. **Giving the cert-manager token the `${DOMAIN}` zone** lets a compromised
    skylab rewrite every record in the LAN domain.

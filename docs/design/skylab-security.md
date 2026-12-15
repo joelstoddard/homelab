@@ -14,8 +14,8 @@ the boundary around them.
 Skylab is one Talos node on a public address, with no route to the LAN. HTTP
 leaves through a Cloudflare Tunnel, coturn listens on `hostNetwork`, the
 operator reaches apid and the Kubernetes API over Tailscale, and tailnet
-members reach Forgejo through Tailscale Serve on the node
-(`docs/design/skylab-forgejo.md`). Four facts shape the design:
+members reach Forgejo through Tailscale Serve on the node and skylab's
+Traefik (`docs/design/skylab-traefik.md`). Four facts shape the design:
 
 1. **Cilium answers NodePorts before the Talos firewall sees them.** Its tc
    program on the native device rewrites a NodePort packet before any
@@ -93,8 +93,8 @@ datapath, so it also covers any Service a Helm chart creates.
 
 The norm is also no `NodePort` or `LoadBalancer` Service on skylab:
 cloudflared connects outbound and coturn is on `hostNetwork`. The one
-exception is Forgejo's HTTPS Service, a `NodePort` on a fixed port that
-Tailscale Serve forwards to on `127.0.0.1`. The chart creates it from
+exception is Traefik's `websecure` Service, a `NodePort` on a fixed port
+that Tailscale Serve forwards to on `127.0.0.1`. The chart creates it from
 `HelmRelease` values, and `nodePort.addresses` keeps it off the public
 address.
 
@@ -162,10 +162,11 @@ and points here for the list.
    `["127.0.0.0/8"]`.
 2. The metadata-deny `CiliumClusterwideNetworkPolicy` exists, and a
    kustomization that Flux applies lists it.
-3. Each of `joelst`, `metachat`, `forgejo`, `cloudflared` and `alloy`
-   that exists carries a default-deny egress policy over its namespace.
+3. Each of `joelst`, `metachat`, `forgejo`, `cloudflared`, `alloy` and
+   `traefik` that exists carries a default-deny egress policy over its
+   namespace.
 4. No manifest under `kubernetes/clusters/skylab/` declares `type: NodePort`
-   or `type: LoadBalancer`. Chart-created Services, Forgejo's included, are
+   or `type: LoadBalancer`. Chart-created Services, Traefik's included, are
    invisible offline; check 1 covers them.
 
 Each failure message names what the setting protects.

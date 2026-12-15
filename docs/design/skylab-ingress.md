@@ -65,9 +65,9 @@ In `resources/cloudflare/`:
    `content = "${tunnel.id}.cfargotunnel.com"`, `proxied = true`, `ttl = 1`.
    `name` is the full FQDN.
 
-The routes point at the Services directly. Skylab runs no Traefik: the
-tunnel terminates TLS at Cloudflare, and nothing else on skylab needs a
-router. Each hostname, its record and its route sit in the same file and
+The routes point at the Services directly: the tunnel terminates TLS at
+Cloudflare. Skylab's Traefik serves the tailnet path, and a tunnel route moves
+to it when its service needs a Middleware (`docs/design/skylab-traefik.md`). Each hostname, its record and its route sit in the same file and
 change in the same PR. Tofu knows the Service names, which are stable and not
 secret.
 
