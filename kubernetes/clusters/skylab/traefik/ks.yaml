@@ -1,0 +1,17 @@
+# Traefik, skylab's one entry point for its tailnet services
+# (docs/design/skylab-traefik.md): no pod before the metadata deny.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: traefik
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./kubernetes/clusters/skylab/traefik/app
+  prune: true
+  wait: true
+  dependsOn:
+    - name: cilium-policies
+  sourceRef:
+    kind: GitRepository
+    name: flux-system

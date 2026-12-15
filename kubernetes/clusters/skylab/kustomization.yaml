@@ -11,6 +11,7 @@ resources:
   - cert-manager/ks.yaml
   - cert-manager-issuers/ks.yaml
   - cloudflared/ks.yaml
+  - traefik/ks.yaml
   - joelst/ks.yaml
   - metachat/ks.yaml
   - forgejo/ks.yaml
