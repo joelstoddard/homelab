@@ -4,6 +4,12 @@
 # providers enabled.
 deployment:
   replicas: 2
+  # Cluster DNS cannot resolve the LAN wildcard; the forward-auth Middleware
+  # reaches Authelia on skylab through the tailscale layer's auth-client.
+  hostAliases:
+    - ip: 10.96.0.200
+      hostnames:
+        - auth.${DOMAIN}
 # topology.kubernetes.io/zone is the physical host (NUC for VMs, the Pi
 # itself), set by the Talos machine config for Longhorn's replica
 # anti-affinity and reused here. ScheduleAnyway, not DoNotSchedule: an
