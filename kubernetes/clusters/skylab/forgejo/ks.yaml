@@ -15,6 +15,7 @@ spec:
     - name: cilium-policies
     - name: cert-manager-issuers
     - name: cluster-secrets
+    - name: traefik
   sourceRef:
     kind: GitRepository
     name: flux-system

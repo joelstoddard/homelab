@@ -199,11 +199,6 @@ class Request(unittest.TestCase):
         self.assertEqual(got, {"method": "POST", "path": "/api/things", "host": f"127.0.0.1:{self.port}",
                                "auth": "Bearer x", "body": '{"a": 1}'})
 
-    def test_dial_connects_elsewhere_under_the_url_s_name(self):
-        # Forgejo's certificate names its tailnet hostname, which no cluster resolver answers.
-        got = mirror.request(f"http://forgejo.example.com:{self.port}", "Bearer x", "GET", "/", dial="127.0.0.1")
-        self.assertEqual(got["host"], f"forgejo.example.com:{self.port}")
-
     def test_an_empty_answer_is_none(self):
         self.assertIsNone(mirror.request(f"http://127.0.0.1:{self.port}", "Bearer x", "DELETE", "/thing"))
 

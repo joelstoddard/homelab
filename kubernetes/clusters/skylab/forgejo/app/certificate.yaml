@@ -1,5 +1,5 @@
-# Forgejo serves this itself; skylab runs no ingress
-# (docs/design/skylab-forgejo.md, "Name and certificate").
+# Skylab's Traefik serves this through Forgejo's IngressRoute and reloads it on
+# renewal (docs/design/skylab-forgejo.md, "Name and certificate").
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
