@@ -109,11 +109,25 @@ layer therefore runs a second kernel-mode device, `auth-client`
    `app/secret-auth-client.sops.yaml`.
 3. **The tailnet policy** (the private repository; this repo documents the
    interface only) owns `tag:auth-client` and grants it `tag:skylab` on
-   443/tcp. That grant also reaches Forgejo's route, which Forgejo's login
-   gates.
-4. **The `auth-client` Service** on 10.96.0.200:443. Home Traefik names it
-   through `deployment.hostAliases` in its values; an OIDC client pod does the
-   same.
+   8443/tcp. A home OIDC client's back-channel needs 443/tcp as well, added
+   with the first such client; that grant also reaches Forgejo's route,
+   which Forgejo's login gates.
+4. **The `auth-client` Service** on 10.96.0.200, ports 443 and 8443. Home
+   Traefik names it through `deployment.hostAliases` in its values; an OIDC
+   client pod does the same.
+5. **The `authz` entry point.** Forward-auth sends the protected request's
+   host, path and method as `X-Forwarded-*` headers. Skylab's `websecure`
+   trusts no source, so it replaces them, and Authelia would judge
+   `auth.${DOMAIN}` instead of the protected host. The Middleware therefore
+   calls `https://auth.${DOMAIN}:8443/api/authz/forward-auth`: Serve passes
+   tailnet 8443 to Traefik's `authz` entry point (NodePort 30445,
+   `talos_traefik_authz_nodeport`), which keeps forwarded headers
+   (`forwardedHeaders.insecure`) and routes only `/api/authz/` to Authelia.
+   Three layers keep anyone else from setting those headers: only
+   `tag:auth-client` may reach tailnet 8443, the NodePort binds loopback
+   only, and Traefik's ingress policy admits port 8444 from the host alone.
+   Home Traefik sets the headers itself (`trustForwardHeader: false`), and
+   its own `websecure` strips any a client sends.
 
 ## Configuration
 
@@ -329,8 +343,9 @@ One pull request, and no client changes:
    to skylab's Traefik rather than straight to a Service.
 2. The Bind9 `auth` record replaced by a passthrough name
    (`dns_passthrough_names`).
-3. Skylab's Traefik trusts cloudflared's forwarded headers, so Authelia's
-   regulation sees the client's address rather than cloudflared's.
+3. Skylab's `websecure` trusts cloudflared's forwarded headers, so
+   Authelia's regulation sees the client's address rather than cloudflared's.
+   The `authz` entry point is unchanged.
 
 Clients, redirect URIs, cookies and storage stay as they are. A public
 service without its own login takes the same Middleware, in-cluster.

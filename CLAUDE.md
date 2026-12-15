@@ -279,7 +279,8 @@ LB-IPAM pool or L2, `nodePort.addresses: ["127.0.0.0/8"]`),
 `cert-manager`, `cert-manager-issuers` (one DNS-01 `ClusterIssuer`,
 `cnameStrategy: Follow`, its token scoped to the challenge zone alone),
 `cloudflared`, `traefik` (the tailnet entry point: Tailscale Serve
-forwards 443 to its `websecure` NodePort 30444 on loopback, TLS ends there
+forwards 443 to its `websecure` NodePort 30444 and 8443 to its `authz`
+NodePort 30445 (forward-auth checks, forwarded headers kept) on loopback, TLS ends there
 with one certificate per name, routes are `IngressRoute`s beside each app's
 certificate; its Service's ClusterIP is pinned to 10.96.0.200, which in-cluster
 OIDC clients name for `auth.${DOMAIN}` through `hostAliases`, and the pin
@@ -399,7 +400,8 @@ device `ingest`, a second, userspace Deployment in the `tailscale` layer
 (`tag:ingest`, Serve passing TCP 443 through). `web` and `websecure` set
 `asDefault: true` so a route naming no entry point never joins it; lint
 enforces both (`docs/design/skylab-monitoring.md`). The shared `default-headers` middleware, the shared `forward-auth`
-Middleware (Authelia on skylab at `https://auth.${DOMAIN}/api/authz/forward-auth`,
+Middleware (Authelia on skylab at `https://auth.${DOMAIN}:8443/api/authz/forward-auth`,
+skylab Traefik's `authz` entry point, which keeps the forwarded headers,
 reached through the `auth-client` device; it fails closed, and a device off the
 tailnet cannot log in, `docs/design/authelia.md`) and one `<service>-auth`
 basic-auth Middleware per other service that has no login of its own

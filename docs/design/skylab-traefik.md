@@ -38,8 +38,8 @@ tailnet client → <name>.${DOMAIN} (Bind9 → skylab's tailnet address)
    certificate"). Skylab issues no wildcard: the home cluster issues
    `*.${DOMAIN}`. Traefik watches the Secrets and serves a renewed
    certificate without a restart. Apps behind it serve plain HTTP.
-4. **Policy.** Traefik admits the host on 8443 (Serve's connection through
-   the NodePort) and 8080 (the kubelet's `/ping` probes). Its egress is
+4. **Policy.** Traefik admits the host on 8443 and 8444 (Serve's
+   connections through the NodePorts) and 8080 (the kubelet's `/ping` probes). Its egress is
    kube-dns, the API server for the CRD provider's watch, and each backend
    on its app port. Each backend admits Traefik's pods by namespace and
    label.
@@ -51,7 +51,12 @@ tailnet client → <name>.${DOMAIN} (Bind9 → skylab's tailnet address)
    the Service is deleted once (`docs/design/authelia.md`, "Live traps").
    Traefik admits each such client's pods on 8443, and the client's egress
    policy allows Traefik's pods on 8443.
-6. **The tunnel stays direct.** cloudflared reaches `joelst` and
+6. **A second entry point, `authz`**, on NodePort 30445
+   (`talos_traefik_authz_nodeport`), which Serve forwards tailnet 8443 to. It
+   keeps `X-Forwarded-*` headers, which `websecure` strips, and routes only
+   Authelia's `/api/authz/` API: home Traefik's forward-auth checks
+   (`docs/design/authelia.md`, "The home path").
+7. **The tunnel stays direct.** cloudflared reaches `joelst` and
    `metachat` without Traefik. A tunnel hostname moves to Traefik when its
    service needs a Middleware.
 
