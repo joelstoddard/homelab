@@ -1,0 +1,45 @@
+# Authelia's subdirectory of the application-data Volume, as a static local
+# volume beside Forgejo's (docs/design/skylab-forgejo.md, "Storage"). The
+# directory must exist before the first pod; the kubelet does not create it.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: authelia-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: authelia
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: authelia-local
+  local:
+    path: /var/mnt/application-data/authelia
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - skylab
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: authelia
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: authelia-local
+  volumeName: authelia
+  resources:
+    requests:
+      storage: 1Gi

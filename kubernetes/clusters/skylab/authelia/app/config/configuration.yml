@@ -1,0 +1,90 @@
+# Flux substitutes this file, so the DOMAIN variable is the only dollar sign
+# allowed in it; secrets arrive as files under /secrets (docs/design/authelia.md).
+server:
+  address: tcp://:9091/
+  # The image's health-check file is in /app, under a read-only root; the
+  # kubelet probes /api/health instead.
+  disable_healthcheck: true
+
+# Egress allows DNS alone; Talos keeps the node's clock synced.
+ntp:
+  disable_startup_check: true
+
+log:
+  level: info
+  format: json
+
+telemetry:
+  metrics:
+    enabled: true
+    address: tcp://:9959/metrics
+
+totp:
+  issuer: auth.${DOMAIN}
+
+webauthn:
+  display_name: Authelia
+
+authentication_backend:
+  file:
+    path: /secrets/users.yml
+    watch: false
+
+access_control:
+  default_policy: deny
+  rules:
+    # Admin tools: group admins only.
+    - domain:
+        - longhorn.${DOMAIN}
+        - traefik.${DOMAIN}
+        - rumba.${DOMAIN}
+        - tango.${DOMAIN}
+        - salsa.${DOMAIN}
+        - samba.${DOMAIN}
+      subject: group:admins
+      policy: two_factor
+    - domain: "*.${DOMAIN}"
+      policy: two_factor
+
+session:
+  cookies:
+    - domain: ${DOMAIN}
+      authelia_url: https://auth.${DOMAIN}
+
+regulation:
+  max_retries: 3
+  find_time: 2m
+  ban_time: 10m
+
+storage:
+  local:
+    path: /data/db.sqlite3
+
+notifier:
+  filesystem:
+    filename: /data/notification.txt
+
+identity_providers:
+  oidc:
+    jwks:
+      - key_id: main
+        algorithm: RS256
+        use: sig
+        key: {{ secret "/secrets/oidc-jwks.pem" | mindent 10 "|" | msquote }}
+    clients:
+      # Authelia's Forgejo guide: PKCE, client_secret_basic, groups for admin.
+      - client_id: forgejo
+        client_name: Forgejo
+        client_secret: {{ secret "/secrets/oidc-forgejo-digest" | msquote }}
+        public: false
+        authorization_policy: two_factor
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - https://forgejo.${DOMAIN}/user/oauth2/authelia/callback
+        scopes: [openid, email, profile, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        access_token_signed_response_alg: none
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic

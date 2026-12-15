@@ -31,6 +31,14 @@ spec:
         - ports:
             - port: "3000"
               protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+            app.kubernetes.io/name: authelia
+      toPorts:
+        - ports:
+            - port: "9091"
+              protocol: TCP
 ---
 # Tailscale Serve's connection arrives from the host through the NodePort, and
 # the kubelet's /ping probes from the host on Traefik's own port.
