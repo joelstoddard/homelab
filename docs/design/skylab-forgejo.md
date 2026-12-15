@@ -135,6 +135,27 @@ Over the tailnet only, at `forgejo.${DOMAIN}`:
 4. **The `forgejo` NetworkPolicy** admits Traefik's pods, the host (the
    kubelet's probes) and the reconciler's pods.
 
+### Sign-in through Authelia
+
+Forgejo is an OIDC client of Authelia (`docs/design/authelia.md`), through
+the chart's `gitea.oauth`: one source, `authelia`, discovered at
+`https://auth.${DOMAIN}/.well-known/openid-configuration`, with scopes
+`email,profile,groups`. Its client ID and secret are the `forgejo-oidc`
+Secret (`secret-oidc.sops.yaml`); Authelia holds the secret's digest.
+
+1. **No auto-registration** (`oauth2_client.ENABLE_AUTO_REGISTRATION:
+   false`, `ACCOUNT_LINKING: login`). The first OIDC login links to the
+   existing admin account, which owns the mirrors and signs the reconciler
+   in. Admin is not derived from `groups`.
+2. **The local password stays** as break glass: if Authelia is down or
+   misconfigured, the admin signs in with `forgejo-admin`.
+3. **The back-channel** (discovery, token, keys) goes through skylab's
+   Traefik under the issuer's own name: `global.hostAliases` maps
+   `auth.${DOMAIN}` to Traefik's pinned ClusterIP
+   (`docs/design/skylab-traefik.md`), so Forgejo validates Authelia's real
+   certificate. The `forgejo` egress policy allows Traefik's pods on 8443,
+   and Traefik's ingress policy admits Forgejo's.
+
 Forgejo is not on the Cloudflare Tunnel and has no public hostname.
 
 ### Name and certificate
@@ -160,7 +181,8 @@ Forgejo is not on the Cloudflare Tunnel and has no public hostname.
 
 ### Credentials
 
-One SOPS Secret in the layer, `forgejo-admin`, encrypted to the skylab key:
+`forgejo-admin`, a SOPS Secret encrypted to the skylab key (the OIDC
+client's Secret is under "Sign-in through Authelia"):
 
 1. `username`, `password`: the admin user, through the chart's
    `gitea.admin.existingSecret`. The mirrors belong to this user.

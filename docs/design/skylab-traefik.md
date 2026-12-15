@@ -1,7 +1,7 @@
 # Traefik on skylab
 
-Skylab's one entry point for the services tailnet members reach. Forgejo is
-the first route; Authelia (issue #150) is the next.
+Skylab's one entry point for the services tailnet members reach. Its routes
+are Forgejo and Authelia (`docs/design/authelia.md`).
 
 ## Problem
 
@@ -43,7 +43,15 @@ tailnet client → <name>.${DOMAIN} (Bind9 → skylab's tailnet address)
    kube-dns, the API server for the CRD provider's watch, and each backend
    on its app port. Each backend admits Traefik's pods by namespace and
    label.
-5. **The tunnel stays direct.** cloudflared reaches `joelst` and
+5. **A pinned ClusterIP, 10.96.0.200**, in the static band of the Service
+   range. In-cluster OIDC clients reach the issuer `https://auth.${DOMAIN}`
+   through Traefik, by `hostAliases` naming that address, so they validate
+   Authelia's real certificate; no resolver on skylab answers the name.
+   `spec.clusterIP` is immutable: the upgrade that first pins it fails until
+   the Service is deleted once (`docs/design/authelia.md`, "Live traps").
+   Traefik admits each such client's pods on 8443, and the client's egress
+   policy allows Traefik's pods on 8443.
+6. **The tunnel stays direct.** cloudflared reaches `joelst` and
    `metachat` without Traefik. A tunnel hostname moves to Traefik when its
    service needs a Middleware.
 

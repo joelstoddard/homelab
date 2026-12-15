@@ -83,6 +83,11 @@ entry pins that.
   userspace Deployment with its own ServiceAccount, auth Secret and state
   Secret, tagged `tag:ingest`, which routes nothing. It is skylab's path to
   the two write routes: `docs/design/skylab-monitoring.md`.
+- A third, `auth-client` (`app/auth-client.yaml`), runs the other way: a
+  kernel-mode device tagged `tag:auth-client` that forwards everything it
+  receives to skylab, behind the ClusterIP Service `auth-client`. It is the
+  home cluster's path to Authelia: `docs/design/authelia.md`, "The home
+  path".
 - Change the router through git; Flux rolls it. The state Secret is not
   Flux's: deleting the namespace deletes the identity.
 - A cluster rebuild enrols a new `homelab`; delete the stale machine in the
