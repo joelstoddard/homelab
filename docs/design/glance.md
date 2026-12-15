@@ -263,26 +263,24 @@ The self-signed certificates on the Proxmox, TrueNAS and Pi-hole backends are
 the same ones that make the `lan-insecure` `ServersTransport` necessary in
 `kubernetes/clusters/homelab/lan-services/`.
 
-## Behind basic auth
+## Behind Authelia forward-auth
 
-The page gets its own `glance-auth` Middleware and its own `glance-auth-users`
-Secret, never a share of `dashboard-auth` or `longhorn-auth`, per the rule in
-`docs/design/ingress-tls.md`.
+The route carries the shared `forward-auth` Middleware, so Authelia on
+skylab decides every request (`docs/design/authelia.md`, #208). There is no
+basic-auth Middleware and no Secret for Glance, and the layer carries no
+`*.sops.yaml`.
 
 It is behind auth for the reason the Traefik dashboard is: it renders a
 complete map of the homelab's internal services on a single screen, on a LAN
 that carries other people's devices. SearXNG is the standing exception to the
 per-service auth rule, and it does not extend here — a prompt on every keyword
-query makes a search engine unusable, while one prompt per browser session on a
-start page is mild.
+query makes a search engine unusable, while one login per session on a start
+page is mild.
 
-The hash must be **bcrypt** (`htpasswd -nB`). The `traefik` layer runs Flux
-substitution, and envsubst deletes a classic `$apr1$` hash because `apr1` is a
-valid identifier, which presents as a permanent 401 with a correct password.
-
-This is a stopgap, not an auth system, and it adds a third credential to the
-eventual forward-auth migration tracked in #208, behind the SSO
-provider in #150.
+The consequence is Authelia's: a device that is not on the tailnet cannot
+log in, so the page opens on tailnet devices only, though `home.${DOMAIN}`
+stays on Traefik's LAN address. If skylab or the tailnet path is down, the
+page returns an error rather than opening.
 
 ## LAN DNS needs no change
 
@@ -366,8 +364,9 @@ label's `glance-glance-` prefix, because the CRD provider appends a hash. Only r
 through the ingress are counted, so the `check-url` probes do not appear.
 
 Expect long flat stretches: a start page is opened a few times a day, not
-continuously. Sustained 4xx is the `glance-auth` middleware refusing a request,
-not Glance failing.
+continuously. 302s and 401s are the `forward-auth` middleware sending a
+request without a session to Authelia's login; 5xx with Glance's pod healthy
+is the middleware failing to reach Authelia, not Glance failing.
 
 ## Known limitations
 

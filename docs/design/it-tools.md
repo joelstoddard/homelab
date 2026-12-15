@@ -42,7 +42,7 @@ matches `Sec-Fetch-Site: same-origin`, which browsers set on fetch, XHR and
 WebSocket requests. Any other request falls through to the app's static route,
 so no other site can use the helpers to reach the LAN.
 
-**One credential.** `it-tools-auth` sits beside `glance-auth` in the
+**One credential.** `it-tools-auth` sits beside `dashboard-auth` in the
 `traefik` layer, as every per-service credential does
 (`docs/design/ingress-tls.md`). The helpers set no auth of their own:
 `ws-tcp-udp-bridge` has none, so Traefik is the only gate for all four. The

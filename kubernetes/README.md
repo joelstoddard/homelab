@@ -99,10 +99,10 @@ kubernetes/
         │       ├── secret-dashboard-auth.sops.yaml  # dashboard-auth-users: htpasswd, bcrypt only
         │       └── secret-longhorn-auth.sops.yaml   # longhorn-auth-users: a DIFFERENT credential
         ├── traefik-middlewares/
-        │   ├── ks.yaml                   # Flux Kustomization, dependsOn traefik — the Middleware CRD ships in the chart
+        │   ├── ks.yaml                   # Flux Kustomization, dependsOn traefik + cluster-secrets, postBuild — the Middleware CRD ships in the chart
         │   └── app/
         │       ├── kustomization.yaml    # namespace traefik (both CRs are namespaced, unlike the ClusterIssuers)
-        │       └── middlewares.yaml      # default-headers (HSTS) + one basic-auth Middleware per service
+        │       └── middlewares.yaml      # default-headers (HSTS), forward-auth (Authelia) + one basic-auth Middleware per other service
         ├── lan-services/
         │   ├── ks.yaml                   # Flux Kustomization "lan-services", dependsOn traefik + traefik-middlewares + cluster-secrets, postBuild
         │   └── app/
@@ -188,7 +188,7 @@ kubernetes/
         │       ├── config/               # glance.yml, generated WITH a name hash so an edit rolls the pod
         │       ├── deployment.yaml       # one replica; no command or env — the image entrypoint reads /app/config/glance.yml
         │       ├── service.yaml          # glance:8080, no scrape annotation (Glance exposes no metrics)
-        │       └── ingressroute.yaml     # Host(home.<domain>), default-headers + glance-auth
+        │       └── ingressroute.yaml     # Host(home.<domain>), default-headers + forward-auth
         ├── home-assistant/
         │   ├── ks.yaml                   # Flux Kustomization, dependsOn traefik + traefik-middlewares + longhorn + cluster-secrets, postBuild, NO sops
         │   └── app/
@@ -770,7 +770,7 @@ kubectl --context homelab -A get pods -l egress.homelab/via=media-egress
 
 `glance/` is the browser start page on `home.<domain>`: one stateless pod whose
 entire configuration is `app/config/glance.yml`, listing every service with a
-reachability dot, behind its own basic-auth middleware. Rationale:
+reachability dot, behind Authelia through the `forward-auth` middleware. Rationale:
 [`docs/design/glance.md`](../docs/design/glance.md).
 
 Consequences:
@@ -798,9 +798,10 @@ Consequences:
   file once at startup. Do not add `disableNameSuffixHash` here.
 - **No `timezones:` on the clock.** Glance resolves named zones at startup and
   the image ships no tzdata, so one entry crash-loops the pod.
-- **Its own basic auth**, `glance-auth` with the Secret in `traefik/app/`
-  beside the dashboard's and Longhorn's. This is the rule; SearXNG is the
-  exception.
+- **Behind Authelia forward-auth**, with no basic-auth Middleware or Secret
+  of its own (`docs/design/authelia.md`). A device off the tailnet cannot log
+  in, so the page opens on tailnet devices only. SearXNG is the exception to
+  putting auth in front.
 - **Nothing to add for DNS or TLS.** Bind9's wildcard resolves the name and
   `TLSStore/default` serves the certificate — and `home.` must NOT be added to
   `dns_passthrough_names`, which would break it.
@@ -1089,9 +1090,12 @@ certificate:
   `ingressClassName: traefik` plus the
   `traefik.ingress.kubernetes.io/router.entrypoints: websecure` and
   `router.tls: "true"` annotations. Both providers are on.
-- Anything without authentication of its own → give it **its own** basic-auth
-  `Middleware` and `Secret` (never reuse another service's), and attach
-  `traefik-default-headers@kubernetescrd` for HSTS. The `Middleware`s live in
+- Anything without authentication of its own → attach the `forward-auth`
+  Middleware (Authelia on skylab; steps in
+  [`docs/design/authelia.md`](../docs/design/authelia.md), "Adding a
+  forward-auth service"), or, where Authelia does not front it, **its own**
+  basic-auth `Middleware` and `Secret` (never reuse another service's); attach
+  `traefik-default-headers@kubernetescrd` for HSTS either way. The `Middleware`s live in
   the `traefik` namespace and serve every namespace. An
   `Ingress` annotation naming that qualified form resolves through the
   `kubernetesIngress` provider with nothing else enabled; a Traefik CR in
@@ -1117,7 +1121,10 @@ honest and transient: for the one reconcile between Traefik going Ready and
 that layer applying, the dashboard route and Longhorn's `Ingress` name
 middlewares that do not exist and Traefik refuses those routers. It heals
 itself. The basic-auth `Secret`s stay in `traefik/`, in the namespace that
-reads them, which is why the middleware layer needs no `decryption` block.
+reads them, which is why the middleware layer needs no `decryption` block. It
+substitutes `cluster-secrets` for the `forward-auth` Middleware's Authelia
+address, `https://auth.${DOMAIN}`, which home Traefik reaches through the
+`tailscale` layer's `auth-client` device by `hostAliases`.
 
 ```bash
 flux --context homelab get ks traefik
