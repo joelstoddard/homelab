@@ -11,7 +11,7 @@ ports:
       default: false
   websecure:
     asDefault: true
-    nodePort: 30443
+    nodePort: 30444
 providers:
   # IngressRoutes only, each in its app's namespace beside its certificate.
   kubernetesIngress:
