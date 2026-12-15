@@ -248,8 +248,9 @@ token data source as a sensitive output, and one proxied record per hostname
 in `hostnames.tf`, each marked `comment = "opentofu"`. Zones and IDs are in
 `secrets.env`, and the Makefile refuses to run the directory without it. Never move a proxied
 record into `resources/skylab/`: the gate closing deletes it.
-`acme.tf` is Forgejo's permanent DNS-only `_acme-challenge` CNAME from the
-LAN domain's zone into the challenge zone (`docs/design/skylab-forgejo.md`).
+`acme.tf` holds Forgejo's and Authelia's permanent DNS-only `_acme-challenge`
+CNAMEs from the LAN domain's zone into the challenge zone
+(`docs/design/skylab-forgejo.md`, `docs/design/authelia.md`).
 See `docs/design/skylab-ingress.md`.
 
 ### Kubernetes (kubernetes/)
@@ -280,15 +281,27 @@ LB-IPAM pool or L2, `nodePort.addresses: ["127.0.0.0/8"]`),
 `cloudflared`, `traefik` (the tailnet entry point: Tailscale Serve
 forwards 443 to its `websecure` NodePort 30444 on loopback, TLS ends there
 with one certificate per name, routes are `IngressRoute`s beside each app's
-certificate, `docs/design/skylab-traefik.md`), `joelst`, `metachat` (the server, plus
+certificate; its Service's ClusterIP is pinned to 10.96.0.200, which in-cluster
+OIDC clients name for `auth.${DOMAIN}` through `hostAliases`, and the pin
+landing on an existing Service needs that Service deleted once,
+`docs/design/skylab-traefik.md`), `authelia` (the identity provider at
+`https://auth.${DOMAIN}`, tailnet only: one replica, `Recreate`, plain
+manifests, SQLite on a static `local` PV over `application-data/authelia`,
+which must exist before the first pod, in-memory sessions so a restart logs
+everyone out, secrets as files under `/secrets` from a Secret with
+substitution disabled, egress kube-dns only; forward-auth for home services
+with no login of their own and OIDC for the apps that speak it,
+`docs/design/authelia.md`), `joelst`, `metachat` (the server, plus
 coturn on `hostNetwork` in a `privileged` `metachat-turn` namespace,
 `docs/design/skylab-migration.md`) and `forgejo` (chart 17.3.1 on a static
 `local` PV over `application-data/forgejo` on the Hetzner Volume, plain
-HTTP behind skylab's Traefik, with the hourly `forgejo-mirror` reconciler;
+HTTP behind skylab's Traefik, signing in through Authelia OIDC with no
+auto-registration (the local admin is break glass), with the hourly
+`forgejo-mirror` reconciler;
 `ALLOWED_DOMAINS` must keep
 `api.github.com`, and a mirror's GitHub token is rotated in the UI because
 the API has no field for it, `docs/design/skylab-forgejo.md`), plus `alloy` (one
-pod-network Alloy pushing metachat's and Forgejo's metrics, node metrics and pod logs home as
+pod-network Alloy pushing metachat's, Forgejo's and Authelia's metrics, node metrics and pod logs home as
 `cluster="skylab"`, through the tailnet device `ingest` named by
 `hostAliases`; no kubelet scrape, which the Talos firewall blocks;
 `docs/design/skylab-monitoring.md`); `lint` runs its security guards and
@@ -319,7 +332,12 @@ so a rescheduled pod is the same node; namespace labelled PodSecurity
 client secret in `app/secret.sops.yaml`; `TS_ROUTES` is the plaintext LAN
 prefix). The tailnet policy lives in a private repo (not named in this public
 repo), applied by GitOps; this repo documents only the `tag:homelab`
-interface. See `docs/design/tailscale-router.md`. `longhorn/`
+interface. See `docs/design/tailscale-router.md`. The same layer runs
+`auth-client` (`tag:auth-client`), a kernel-mode device with
+`TS_TAILNET_TARGET_IP` set to skylab, behind the ClusterIP Service
+`auth-client` pinned to 10.96.0.200: home Traefik and home OIDC clients map
+`auth.${DOMAIN}` to it with `hostAliases`, the home cluster's only path to
+Authelia (`docs/design/authelia.md`). `longhorn/`
 (`dependsOn: cilium`, `wait: true`) is the block storage: HelmRepository +
 HelmRelease 1.12.1 with values in a watched ConfigMap, namespace PSA
 privileged; every worker's `/var/lib/longhorn` on EPHEMERAL, 3 replicas with
@@ -380,12 +398,17 @@ routes of `monitoring/app/ingest/`: skylab reaches it through the tailnet
 device `ingest`, a second, userspace Deployment in the `tailscale` layer
 (`tag:ingest`, Serve passing TCP 443 through). `web` and `websecure` set
 `asDefault: true` so a route naming no entry point never joins it; lint
-enforces both (`docs/design/skylab-monitoring.md`). The shared `default-headers` middleware and one `<service>-auth` basic-auth
-Middleware per service that has no login of its own (`dashboard-auth`,
-`longhorn-auth`, `glance-auth` — there is no shared `basic-auth`, and a
+enforces both (`docs/design/skylab-monitoring.md`). The shared `default-headers` middleware, the shared `forward-auth`
+Middleware (Authelia on skylab at `https://auth.${DOMAIN}/api/authz/forward-auth`,
+reached through the `auth-client` device; it fails closed, and a device off the
+tailnet cannot log in, `docs/design/authelia.md`) and one `<service>-auth`
+basic-auth Middleware per other service that has no login of its own
+(`dashboard-auth`, `longhorn-auth`, `it-tools-auth`, `bentopdf-auth`,
+`changedetection-auth` — there is no shared `basic-auth`, and a
 shared credential is deliberately rejected) live in the `traefik` namespace
 but in their own layer, `traefik-middlewares/`
-(`dependsOn: traefik`): the `Middleware` CRD ships inside the chart's `crds/`
+(`dependsOn: traefik, cluster-secrets`, substituted for Authelia's
+address): the `Middleware` CRD ships inside the chart's `crds/`
 directory, so a CR of that kind cannot be in the same apply pass — the same
 reason `cert-manager` and `cert-manager-issuers` are split. Other namespaces
 reference them as `traefik-<name>@kubernetescrd`; an `Ingress` annotation
@@ -489,8 +512,8 @@ pinned to 1 because the engine counters live in the worker process. See
 substituted, and the only app layer with **no `decryption`** — it carries no
 `*.sops.yaml`) is the browser start page on `home.${DOMAIN}`: one stateless
 pod configured by `app/config/glance.yml` plus `app/stats/stats.yml`, behind
-its own `glance-auth` basic-auth Middleware whose Secret lives in
-`traefik/app/` beside the dashboard's and Longhorn's. The theme is the
+Authelia through the shared `forward-auth` Middleware, with no basic-auth
+Middleware or Secret of its own, so it opens on tailnet devices only. The theme is the
 dotfiles' ash-plus palette in monochrome. Tiles are static YAML in git,
 grouped by what each service does, chosen
 over Kubernetes service discovery, which wants a ClusterRole over several
