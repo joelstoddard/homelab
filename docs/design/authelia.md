@@ -160,17 +160,20 @@ so an edit rolls the pod.
 
 ## Access rules
 
-`default_policy: deny`, and `two_factor` on every rule. WebAuthn and TOTP are
+`default_policy: deny`, and `two_factor` on every rule that admits anyone. WebAuthn and TOTP are
 both enabled; regulation bans a user for 10 minutes after 3 failures in 2 minutes.
 
 | Domains | Subject | Policy |
 |---|---|---|
 | `longhorn`, `traefik`, `rumba`, `tango`, `salsa`, `samba` `.${DOMAIN}` | `group:admins` | `two_factor` |
+| the same hosts | anyone else | `deny` |
 | `*.${DOMAIN}` | any user | `two_factor` |
 
-Rules match in order, so a host on the first line never falls through to the
-second. A new admin tool is one more entry on the first rule; any other
-protected service needs no rule.
+Rules match in order, and a rule applies only when every criterion matches,
+its subject included: a user outside `admins` skips the first rule, so the
+second denies them before the catch-all can admit them. Both rules share one
+YAML anchor, so a new admin tool is one more entry in it; any other protected
+service needs no rule.
 
 ### Adding a user
 

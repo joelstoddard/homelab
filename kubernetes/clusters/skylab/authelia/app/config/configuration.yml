@@ -33,8 +33,9 @@ authentication_backend:
 access_control:
   default_policy: deny
   rules:
-    # Admin tools: group admins only.
-    - domain:
+    # Admin tools: group admins only. A rule applies only when its subject
+    # matches, so the deny keeps everyone else off the catch-all below.
+    - domain: &admin_hosts
         - longhorn.${DOMAIN}
         - traefik.${DOMAIN}
         - rumba.${DOMAIN}
@@ -43,6 +44,8 @@ access_control:
         - samba.${DOMAIN}
       subject: group:admins
       policy: two_factor
+    - domain: *admin_hosts
+      policy: deny
     - domain: "*.${DOMAIN}"
       policy: two_factor
 
