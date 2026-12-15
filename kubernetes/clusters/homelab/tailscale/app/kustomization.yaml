@@ -8,6 +8,8 @@ resources:
   - deployment.yaml
   - secret-ingest.sops.yaml
   - ingest.yaml
+  - secret-auth-client.sops.yaml
+  - auth-client.yaml
 # Hash-suffixed, so a changed forward target rolls the pod.
 configMapGenerator:
   - name: tailscale-ingest-serve
