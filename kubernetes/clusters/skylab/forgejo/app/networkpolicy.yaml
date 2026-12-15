@@ -25,6 +25,15 @@ spec:
         - ports:
             - port: "3000"
               protocol: TCP
+    # The OIDC back-channel to Authelia, through Traefik.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
     - toEntities:
         - kube-apiserver
       toPorts:

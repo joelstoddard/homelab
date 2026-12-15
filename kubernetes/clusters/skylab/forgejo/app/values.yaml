@@ -2,6 +2,14 @@
 # one replica, Recreate and SQLite (docs/design/skylab-forgejo.md). Flux
 # substitutes this file, so the DOMAIN variable is the only dollar sign
 # allowed in it, comments included.
+global:
+  # The OIDC back-channel reaches Authelia through skylab's Traefik, under the
+  # issuer's own name, which no resolver on skylab answers.
+  hostAliases:
+    - ip: 10.96.0.200
+      hostnames:
+        - auth.${DOMAIN}
+
 persistence:
   storageClass: forgejo-local
 
@@ -22,7 +30,18 @@ gitea:
   admin:
     # The mirrors belong to this user, and the reconciler signs in as it.
     existingSecret: forgejo-admin
+  # Sign-in through Authelia. No auto-registration: the first login links to
+  # the existing admin, whose local password stays as break glass.
+  oauth:
+    - name: authelia
+      provider: openidConnect
+      existingSecret: forgejo-oidc
+      autoDiscoverUrl: https://auth.${DOMAIN}/.well-known/openid-configuration
+      scopes: email,profile,groups
   config:
+    oauth2_client:
+      ENABLE_AUTO_REGISTRATION: false
+      ACCOUNT_LINKING: login
     server:
       # TLS ends at skylab's Traefik, which routes forgejo.${DOMAIN} here.
       PROTOCOL: http
