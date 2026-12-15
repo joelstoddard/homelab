@@ -47,14 +47,6 @@ spec:
   basicAuth:
     secret: longhorn-auth-users
 ---
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: glance-auth
-spec:
-  basicAuth:
-    secret: glance-auth-users
----
 # removeHeader: IT-Tools' cors-anywhere helper forwards request headers to
 # whatever site it fetches, so the credential must stop here.
 apiVersion: traefik.io/v1alpha1
