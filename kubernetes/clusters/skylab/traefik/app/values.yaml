@@ -4,6 +4,9 @@
 service:
   spec:
     type: NodePort
+    # Pinned in the static band so in-cluster OIDC clients can alias the
+    # issuer's name to it (docs/design/skylab-traefik.md).
+    clusterIP: 10.96.0.200
 ports:
   # No plain-HTTP listener reaches the node: Serve forwards 443 alone.
   web:

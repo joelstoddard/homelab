@@ -57,3 +57,12 @@ spec:
               protocol: TCP
             - port: "8080"
               protocol: TCP
+    # In-cluster OIDC clients' back-channel to Authelia.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: forgejo
+            app.kubernetes.io/name: forgejo
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
