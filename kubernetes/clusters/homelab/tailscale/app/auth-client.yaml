@@ -97,6 +97,8 @@ spec:
           ports:
             - name: https
               containerPort: 443
+            - name: authz
+              containerPort: 8443
             - name: metrics
               containerPort: 9002
           livenessProbe:
@@ -124,3 +126,7 @@ spec:
     - name: https
       port: 443
       targetPort: https
+    # Skylab's authz entry point, for forward-auth checks.
+    - name: authz
+      port: 8443
+      targetPort: authz

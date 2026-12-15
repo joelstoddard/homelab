@@ -74,16 +74,17 @@ spec:
   basicAuth:
     secret: changedetection-auth-users
 ---
-# Forward-auth through Authelia on skylab (docs/design/authelia.md): no login
-# until Authelia says yes, and an error, never the app, when it cannot answer.
+# Forward-auth through Authelia on skylab, failing closed when it cannot
+# answer; port 8443 is the entry point that keeps the X-Forwarded-* headers
+# Traefik sets (docs/design/authelia.md, "The home path").
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: forward-auth
 spec:
   forwardAuth:
-    address: https://auth.${DOMAIN}/api/authz/forward-auth
-    trustForwardHeader: true
+    address: https://auth.${DOMAIN}:8443/api/authz/forward-auth
+    trustForwardHeader: false
     authResponseHeaders:
       - Remote-User
       - Remote-Groups
