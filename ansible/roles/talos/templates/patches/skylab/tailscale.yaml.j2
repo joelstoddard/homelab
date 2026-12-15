@@ -1,11 +1,11 @@
 {# The node joins the tailnet on first boot, before Kubernetes exists. accept-routes stays off so
-   the home subnet router's LAN route never reaches skylab; Serve passes 443 through to Traefik
-   (docs/design/skylab-bootstrap.md, docs/design/skylab-traefik.md). #}
+   the home subnet router's LAN route never reaches skylab; Serve passes 443 and 8443 through to
+   Traefik (docs/design/skylab-bootstrap.md, docs/design/skylab-traefik.md). #}
 apiVersion: v1alpha1
 kind: ExtensionServiceConfig
 name: tailscale
 configFiles:
-  - content: '{"TCP": {"443": {"TCPForward": "127.0.0.1:{{ talos_traefik_nodeport }}"}}}'
+  - content: '{"TCP": {"443": {"TCPForward": "127.0.0.1:{{ talos_traefik_nodeport }}"}, "8443": {"TCPForward": "127.0.0.1:{{ talos_traefik_authz_nodeport }}"}}}'
     mountPath: /etc/tailscale-serve.json
 environment:
   - TS_AUTHKEY={{ talos_tailscale_authkey }}

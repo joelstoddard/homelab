@@ -40,8 +40,9 @@ spec:
             - port: "9091"
               protocol: TCP
 ---
-# Tailscale Serve's connection arrives from the host through the NodePort, and
-# the kubelet's /ping probes from the host on Traefik's own port.
+# Tailscale Serve's connections arrive from the host through the NodePorts
+# (websecure 8443, authz 8444), and the kubelet's /ping probes from the host on
+# Traefik's own port. Nothing else may reach authz, which trusts its headers.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -54,6 +55,8 @@ spec:
       toPorts:
         - ports:
             - port: "8443"
+              protocol: TCP
+            - port: "8444"
               protocol: TCP
             - port: "8080"
               protocol: TCP

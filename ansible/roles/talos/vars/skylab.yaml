@@ -24,6 +24,9 @@ talos_pod_subnet: "10.244.0.0/16"
 # Traefik's websecure NodePort, which Tailscale Serve forwards 443 to on
 # 127.0.0.1 (docs/design/skylab-traefik.md).
 talos_traefik_nodeport: 30444
+# Traefik's authz NodePort, which Serve forwards tailnet 8443 to: home
+# Traefik's forward-auth checks (docs/design/authelia.md, "The home path").
+talos_traefik_authz_nodeport: 30445
 
 # Day-2 upgrades (docs/design/skylab-upgrades.md): the hcloud installer, the
 # Kubernetes roll, and the tailscale extension verified with the other two.
