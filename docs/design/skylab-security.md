@@ -141,14 +141,14 @@ local files (`docs/design/authelia.md`).
 
 Inside the cluster, `cloudflared` also allows the joelst and metachat pods
 on 8080/tcp, its tunnel origins, and `forgejo` allows its own pods (the
-reconciler calls the Forgejo API), Traefik's pods on 8443/tcp (the OIDC
-back-channel to Authelia) and the `kube-apiserver` entity on 6443/tcp (the
-monthly restart `CronJob`).
+reconciler calls the Forgejo API) and Traefik's pods on 8443/tcp (the OIDC
+back-channel to Authelia).
 
 Ingress stays as `skylab-migration.md` has it: a NetworkPolicy admits only
-cloudflared into joelst and metachat. The `forgejo` NetworkPolicy admits the
-host, which carries Serve's proxied connection, the reconciler's pods, and
-the `alloy` pod, which scrapes `/metrics`.
+cloudflared into joelst and metachat. The `forgejo` NetworkPolicy admits
+Traefik's pods, which carry every tailnet request, the host (the kubelet's
+probes), the reconciler's pods, and the `alloy` pod, which scrapes
+`/metrics`.
 
 ### coturn's relay boundary
 

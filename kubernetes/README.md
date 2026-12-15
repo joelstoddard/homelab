@@ -121,7 +121,11 @@ kubernetes/
         │       ├── namespace.yaml        # PodSecurity "privileged" — NET_ADMIN + a privileged sysctl init
         │       ├── rbac.yaml             # SA + Role on the tailscale-state Secret
         │       ├── secret.sops.yaml      # tailscale-auth: TS_AUTHKEY (OAuth client secret)
-        │       └── deployment.yaml       # one replica, Recreate, hostname homelab
+        │       ├── deployment.yaml       # one replica, Recreate, hostname homelab
+        │       ├── secret-ingest.sops.yaml  # tailscale-ingest-auth: TS_AUTHKEY
+        │       ├── ingest.yaml           # userspace device ingest: skylab's way in
+        │       ├── secret-auth-client.sops.yaml  # TS_AUTHKEY, TS_TAILNET_TARGET_IP
+        │       └── auth-client.yaml      # kernel-mode device auth-client: the way to Authelia
         ├── longhorn/
         │   ├── ks.yaml                   # Flux Kustomization "longhorn", dependsOn cilium, wait
         │   └── app/
