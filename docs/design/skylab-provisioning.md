@@ -123,7 +123,8 @@ nothing else uses one.
    IPv4 address; skylab has no IPv6. Everything else is denied once the firewall is attached. The
    Talos firewall is the second layer; both are in
    `docs/design/skylab-security.md`.
-4. **`hcloud_volume`** and **`hcloud_volume_attachment`** for Forgejo, as
+4. **`hcloud_volume`** and **`hcloud_volume_attachment`** for the shared
+   `application-data` Volume, as
    `docs/design/skylab-forgejo.md` sets them out.
 
 **Cost:** €9.56/month (CX33 €8.49 + IPv4 €0.50 + the 10 GB Volume €0.57)

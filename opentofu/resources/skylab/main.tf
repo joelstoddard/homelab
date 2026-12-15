@@ -107,11 +107,12 @@ resource "hcloud_server" "skylab" {
   }
 }
 
-# Forgejo's repositories (docs/design/skylab-forgejo.md, "Storage"). The
-# separate attachment re-attaches the same Volume to a rebuilt server.
-resource "hcloud_volume" "forgejo" {
+# The data of skylab's apps, one subdirectory each (docs/design/skylab-forgejo.md,
+# "Storage"). The separate attachment re-attaches the same Volume to a rebuilt
+# server.
+resource "hcloud_volume" "application_data" {
   count    = local.in_eu ? 1 : 0
-  name     = "forgejo"
+  name     = "application-data"
   size     = 10
   location = local.location
 
@@ -120,10 +121,20 @@ resource "hcloud_volume" "forgejo" {
   }
 }
 
-resource "hcloud_volume_attachment" "forgejo" {
+resource "hcloud_volume_attachment" "application_data" {
   count     = local.in_eu ? 1 : 0
-  volume_id = hcloud_volume.forgejo[0].id
+  volume_id = hcloud_volume.application_data[0].id
   server_id = hcloud_server.skylab[0].id
+}
+
+moved {
+  from = hcloud_volume.forgejo
+  to   = hcloud_volume.application_data
+}
+
+moved {
+  from = hcloud_volume_attachment.forgejo
+  to   = hcloud_volume_attachment.application_data
 }
 
 # Checks warn and never block the apply.

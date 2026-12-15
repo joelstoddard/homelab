@@ -231,7 +231,7 @@ with `LIMIT=pihole-config`, which the root `make dns` does. Its
 `resources/skylab/` is the public cluster's one node on Hetzner Cloud
 (`hetznercloud/hcloud`): a `cx33` server from a Talos snapshot with the talos
 role's rendered config as `user_data`, a primary IPv4, a TURN-only firewall
-and Forgejo's Volume. Every billable resource is gated by `count` on NetBox
+and the `application-data` Volume (one subdirectory per app). Every billable resource is gated by `count` on NetBox
 placing skylab at a site whose name is a Hetzner `eu-central` city. Main
 places it at Nuremberg, so every blanket apply manages the live node; a build
 window edits the record on a NetBox branch read through `NETBOX_HEADERS`
@@ -280,7 +280,7 @@ LB-IPAM pool or L2, `nodePort.addresses: ["127.0.0.0/8"]`),
 `cloudflared`, `joelst`, `metachat` (the server, plus
 coturn on `hostNetwork` in a `privileged` `metachat-turn` namespace,
 `docs/design/skylab-migration.md`) and `forgejo` (chart 17.3.1 on a static
-`local` PV over the Hetzner Volume, serving its own certificate on NodePort
+`local` PV over `application-data/forgejo` on the Hetzner Volume, serving its own certificate on NodePort
 30443 behind Tailscale Serve, with the hourly `forgejo-mirror` reconciler
 and a monthly restart `CronJob`; `ALLOWED_DOMAINS` must keep
 `api.github.com`, and a mirror's GitHub token is rotated in the UI because

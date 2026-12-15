@@ -35,7 +35,11 @@ It does not cover a bad change made on GitHub.
 ### Storage
 
 A 10 GB Hetzner Volume, the minimum size, against about 21 MB of
-repositories.
+repositories. The Volume is `application-data`, shared by skylab's apps:
+each app has its own subdirectory and its own PersistentVolume, Forgejo's at
+`forgejo/`. One shared Volume, not one per app, because Talos selects disks
+by attribute and two Volumes of the same size are indistinguishable without
+their Hetzner IDs; the choice is revisited when the Volume grows.
 
 **OpenTofu** creates it in `opentofu/resources/skylab/`, behind the same
 NetBox-branch `count` as the server:
@@ -51,12 +55,16 @@ Shutting skylab down through the NetBox gate fails the plan at the Volume
 instead of deleting the mirror. Deleting the Volume takes a PR that removes
 `prevent_destroy`.
 
-**Talos** mounts it through a `UserVolumeConfig` named `forgejo` in skylab's
-patches (`templates/patches/skylab/`). Its disk selector matches the one disk
-that is not the system disk, and Talos mounts it at `/var/mnt/forgejo`.
+**Talos** mounts it through an `ExistingVolumeConfig` named
+`application-data` in skylab's patches (`templates/patches/skylab/`), at
+`/var/mnt/application-data`. It selects the partition labelled `u-forgejo`:
+a `UserVolumeConfig` named `forgejo` provisions a partition with that
+label, Talos cannot rename a provisioned user volume, and removing a
+`UserVolumeConfig` does not wipe its partition. The label is visible only in
+`talosctl`.
 
-**Kubernetes** sees it as a static `local` PersistentVolume at
-`/var/mnt/forgejo`, with the node affinity a `local` volume requires, a
+**Kubernetes** sees Forgejo's subdirectory as a static `local`
+PersistentVolume at `/var/mnt/application-data/forgejo`, with the node affinity a `local` volume requires, a
 `forgejo-local` StorageClass (`kubernetes.io/no-provisioner`,
 `WaitForFirstConsumer`) and `persistentVolumeReclaimPolicy: Retain`. No CSI
 driver runs, and no Hetzner API token is in the cluster.
