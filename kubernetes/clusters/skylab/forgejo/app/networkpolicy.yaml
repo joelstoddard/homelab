@@ -45,9 +45,9 @@ spec:
             - port: "443"
               protocol: TCP
 ---
-# The host carries Tailscale Serve's proxied connection and the kubelet's
-# probes; the namespace's own pods are the reconciler.
-# docs/design/skylab-forgejo.md, "Access".
+# Skylab's Traefik carries every tailnet request, the host the kubelet's probes;
+# the namespace's own pods are the reconciler. docs/design/skylab-forgejo.md,
+# "Access".
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -64,6 +64,9 @@ spec:
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: forgejo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
         # The /metrics scrape (docs/design/skylab-monitoring.md).
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: alloy

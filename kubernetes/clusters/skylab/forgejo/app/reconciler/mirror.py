@@ -8,8 +8,6 @@ import functools
 import http.client
 import json
 import os
-import socket
-import ssl
 import sys
 import urllib.parse
 
@@ -23,19 +21,14 @@ class ApiError(Exception):
         self.status = status
 
 
-def request(base, authorization, method, path, body=None, dial=None):
-    """One JSON call to base + path. dial names the host to connect to when it is not the URL's."""
+def request(base, authorization, method, path, body=None):
+    """One JSON call to base + path."""
     url = urllib.parse.urlsplit(base + path)
     if url.scheme == "https":
         conn = http.client.HTTPSConnection(url.hostname, url.port, timeout=TIMEOUT)
     else:
         conn = http.client.HTTPConnection(url.hostname, url.port, timeout=TIMEOUT)
     try:
-        if dial:
-            # The certificate is still checked against the URL's name.
-            conn.sock = socket.create_connection((dial, conn.port), TIMEOUT)
-            if url.scheme == "https":
-                conn.sock = ssl.create_default_context().wrap_socket(conn.sock, server_hostname=url.hostname)
         conn.request(method, url.path + (f"?{url.query}" if url.query else ""),
                      json.dumps(body) if body is not None else None,
                      {"Authorization": authorization, "Content-Type": "application/json",
@@ -112,8 +105,7 @@ def main():
     token = os.environ["GITHUB_TOKEN"]
     owner = os.environ["FORGEJO_USERNAME"]
     basic = base64.b64encode(f"{owner}:{os.environ['FORGEJO_PASSWORD']}".encode()).decode()
-    forgejo = functools.partial(request, os.environ["FORGEJO_URL"] + "/api/v1", f"Basic {basic}",
-                                dial=os.environ.get("FORGEJO_DIAL"))
+    forgejo = functools.partial(request, os.environ["FORGEJO_URL"] + "/api/v1", f"Basic {basic}")
     repos = github_repos(functools.partial(request, GITHUB, f"Bearer {token}"))
     failed = reconcile(repos, forgejo, owner, token)
     for line in failed:

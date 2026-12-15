@@ -2,13 +2,6 @@
 # one replica, Recreate and SQLite (docs/design/skylab-forgejo.md). Flux
 # substitutes this file, so the DOMAIN variable is the only dollar sign
 # allowed in it, comments included.
-service:
-  http:
-    # Tailscale Serve on the node forwards tailnet 443 to this port on
-    # loopback (talos_forgejo_nodeport).
-    type: NodePort
-    nodePort: 30443
-
 persistence:
   storageClass: forgejo-local
 
@@ -25,24 +18,14 @@ containerSecurityContext:
   seccompProfile:
     type: RuntimeDefault
 
-extraVolumes:
-  - name: tls
-    secret:
-      secretName: forgejo-tls
-extraContainerVolumeMounts:
-  - name: tls
-    mountPath: /tls
-    readOnly: true
-
 gitea:
   admin:
     # The mirrors belong to this user, and the reconciler signs in as it.
     existingSecret: forgejo-admin
   config:
     server:
-      PROTOCOL: https
-      CERT_FILE: /tls/tls.crt
-      KEY_FILE: /tls/tls.key
+      # TLS ends at skylab's Traefik, which routes forgejo.${DOMAIN} here.
+      PROTOCOL: http
       DOMAIN: forgejo.${DOMAIN}
       ROOT_URL: https://forgejo.${DOMAIN}/
       DISABLE_SSH: true
@@ -62,9 +45,6 @@ gitea:
         secretKeyRef:
           name: forgejo-metrics
           key: token
-  readinessProbe:
-    httpGet:
-      scheme: HTTPS
 
 # The chart's test pod is a Helm hook that nothing here runs.
 test:

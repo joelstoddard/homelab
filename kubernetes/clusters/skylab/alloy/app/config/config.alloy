@@ -51,8 +51,7 @@ prometheus.scrape "metachat" {
 
 // --------------------------------------------------------------- forgejo --
 
-// Forgejo serves TLS itself, with a certificate for its tailnet name; the
-// Service name is not on it.
+// Plain HTTP in-cluster; TLS ends at skylab's Traefik.
 prometheus.scrape "forgejo" {
 	targets = [{
 		__address__ = "forgejo-http.forgejo.svc.cluster.local:3000",
@@ -60,13 +59,8 @@ prometheus.scrape "forgejo" {
 	}]
 	forward_to      = [prometheus.remote_write.home.receiver]
 	job_name        = "forgejo"
-	scheme          = "https"
 	scrape_interval = "60s"
 	bearer_token    = sys.env("FORGEJO_METRICS_TOKEN")
-
-	tls_config {
-		server_name = "forgejo." + sys.env("DOMAIN")
-	}
 }
 
 // ---------------------------------------------------------- node metrics --

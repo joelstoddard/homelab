@@ -277,12 +277,15 @@ LB-IPAM pool or L2, `nodePort.addresses: ["127.0.0.0/8"]`),
 `cilium-policies` (the metadata-service deny), `cluster-secrets`,
 `cert-manager`, `cert-manager-issuers` (one DNS-01 `ClusterIssuer`,
 `cnameStrategy: Follow`, its token scoped to the challenge zone alone),
-`cloudflared`, `joelst`, `metachat` (the server, plus
+`cloudflared`, `traefik` (the tailnet entry point: Tailscale Serve
+forwards 443 to its `websecure` NodePort 30444 on loopback, TLS ends there
+with one certificate per name, routes are `IngressRoute`s beside each app's
+certificate, `docs/design/skylab-traefik.md`), `joelst`, `metachat` (the server, plus
 coturn on `hostNetwork` in a `privileged` `metachat-turn` namespace,
 `docs/design/skylab-migration.md`) and `forgejo` (chart 17.3.1 on a static
-`local` PV over `application-data/forgejo` on the Hetzner Volume, serving its own certificate on NodePort
-30443 behind Tailscale Serve, with the hourly `forgejo-mirror` reconciler
-and a monthly restart `CronJob`; `ALLOWED_DOMAINS` must keep
+`local` PV over `application-data/forgejo` on the Hetzner Volume, plain
+HTTP behind skylab's Traefik, with the hourly `forgejo-mirror` reconciler;
+`ALLOWED_DOMAINS` must keep
 `api.github.com`, and a mirror's GitHub token is rotated in the UI because
 the API has no field for it, `docs/design/skylab-forgejo.md`), plus `alloy` (one
 pod-network Alloy pushing metachat's and Forgejo's metrics, node metrics and pod logs home as

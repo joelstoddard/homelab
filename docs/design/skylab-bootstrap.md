@@ -121,8 +121,8 @@ it and has more than one host.
 1. `cluster.allowSchedulingOnControlPlanes: true`.
 2. The Tailscale `ExtensionServiceConfig` above, which also carries the
    Tailscale Serve config for Forgejo (`docs/design/skylab-forgejo.md`):
-   TCP 443 passed through to `127.0.0.1:30443`, Forgejo's fixed NodePort
-   (`talos_forgejo_nodeport`).
+   TCP 443 passed through to `127.0.0.1:30444`, Traefik's fixed NodePort
+   (`talos_traefik_nodeport`, `docs/design/skylab-traefik.md`).
 3. The `application-data` Volume mount, an `ExistingVolumeConfig`
    (`docs/design/skylab-forgejo.md`, "Storage").
 4. `VolumeConfig` `EPHEMERAL` with a `maxSize` of 64 GiB, a 2 GiB

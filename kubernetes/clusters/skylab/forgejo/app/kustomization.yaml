@@ -10,7 +10,7 @@ resources:
   - certificate.yaml
   - helmrepository.yaml
   - helmrelease.yaml
-  - restart.yaml
+  - ingressroute.yaml
   - reconciler
 # values.yaml -> the ConfigMap the HelmRelease reads via valuesFrom. No hash
 # suffix so the HelmRelease can name it; the watch label makes helm-controller

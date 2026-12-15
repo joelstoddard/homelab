@@ -68,8 +68,9 @@ directory.
 | `forgejo` | Forgejo and its mirror reconciler |
 | `alloy` | The push to the home Prometheus and Loki (`docs/design/skylab-monitoring.md`) |
 
-Skylab runs no Traefik (the tunnel terminates TLS and cloudflared reaches
-the Services directly), no Longhorn (Talos mounts the `application-data` Volume), no
+Skylab's Traefik carries the tailnet path only (the tunnel terminates TLS
+and cloudflared reaches the Services directly, `docs/design/skylab-traefik.md`),
+and skylab runs no Longhorn (Talos mounts the `application-data` Volume), no
 Tailscale layer (a system extension) and no Prometheus or Loki: its `alloy`
 layer pushes home (`docs/design/skylab-monitoring.md`). cert-manager runs
 only because Forgejo serves its own HTTPS on the tailnet; it is split from

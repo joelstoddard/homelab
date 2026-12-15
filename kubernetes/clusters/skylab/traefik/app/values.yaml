@@ -1,0 +1,21 @@
+# Non-default values only (docs/design/skylab-traefik.md). Tailscale Serve on
+# the node forwards tailnet 443 to websecure's NodePort on loopback
+# (talos_traefik_nodeport); Cilium binds NodePorts to 127.0.0.0/8 only.
+service:
+  spec:
+    type: NodePort
+ports:
+  # No plain-HTTP listener reaches the node: Serve forwards 443 alone.
+  web:
+    expose:
+      default: false
+  websecure:
+    asDefault: true
+    nodePort: 30444
+providers:
+  # IngressRoutes only, each in its app's namespace beside its certificate.
+  kubernetesIngress:
+    enabled: false
+ingressRoute:
+  dashboard:
+    enabled: false

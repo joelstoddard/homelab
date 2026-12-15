@@ -21,9 +21,9 @@ talos_cluster_endpoint: "https://{{ talos_api_address }}:6443"
 talos_tailnet_cidr: "100.64.0.0/10"
 talos_pod_subnet: "10.244.0.0/16"
 
-# Forgejo's HTTPS NodePort, which Tailscale Serve forwards 443 to on
-# 127.0.0.1 (docs/design/skylab-forgejo.md, "Access").
-talos_forgejo_nodeport: 30443
+# Traefik's websecure NodePort, which Tailscale Serve forwards 443 to on
+# 127.0.0.1 (docs/design/skylab-traefik.md).
+talos_traefik_nodeport: 30444
 
 # Day-2 upgrades (docs/design/skylab-upgrades.md): the hcloud installer, the
 # Kubernetes roll, and the tailscale extension verified with the other two.
