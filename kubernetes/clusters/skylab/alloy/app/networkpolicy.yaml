@@ -41,6 +41,14 @@ spec:
         - ports:
             - port: "3000"
               protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+            app.kubernetes.io/name: authelia
+      toPorts:
+        - ports:
+            - port: "9959"
+              protocol: TCP
     - toCIDR:
         - ${INGEST_TAILNET_IP}/32
       toPorts:
