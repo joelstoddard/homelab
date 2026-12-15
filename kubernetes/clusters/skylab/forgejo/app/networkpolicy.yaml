@@ -1,5 +1,5 @@
-# Default-deny egress: kube-dns, Forgejo's own port (the reconciler), the API
-# server (the restart CronJob) and the internet on 443 for GitHub.
+# Default-deny egress: kube-dns, Forgejo's own port (the reconciler), Traefik
+# (the OIDC back-channel) and the internet on 443 for GitHub.
 # docs/design/skylab-security.md, "Pod egress".
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -33,12 +33,6 @@ spec:
       toPorts:
         - ports:
             - port: "8443"
-              protocol: TCP
-    - toEntities:
-        - kube-apiserver
-      toPorts:
-        - ports:
-            - port: "6443"
               protocol: TCP
     - toCIDRSet:
         - cidr: 0.0.0.0/0
