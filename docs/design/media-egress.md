@@ -188,7 +188,8 @@ succeeds, every datagram through it is dropped, and the only evidence is
 `cilium-dbg monitor --type drop` on the client's node. A torrent then knows
 about a thousand seeders, connects to none, and keeps announcing to its
 tracker throughout, because an announce is a plain `CONNECT` over TCP.
-`gost` runs as `socks5://:1055?bind=true&udp=true`; both flags are off by
+`gost` runs as `socks5://:1055?bind=true&udp=true` (plus the bypass in
+"Traps"); both flags are off by
 default, and `udp=true` without the egress range buys nothing. Confirm at
 bring-up (below) that a datagram actually round-trips, not merely that the
 association is granted.
@@ -547,6 +548,20 @@ handler into a liveness restart.
   home address, which is the entire case for the label. The failure looks
   exactly like a dead VPN from inside the UI: trackers green, peers zero. See
   "Bring-up" for the keys to confirm.
+- **One undeliverable datagram ends a `gost` UDP relay for good.** The relay
+  loop returns on the first failed send and closes both sockets, discarding
+  the error unlogged, while the SOCKS5 control connection stays open. The
+  client sees a live association and every later datagram vanishes:
+  qBittorrent's DHT gets replies for its first seconds, then none, and its
+  node table ages out to 0 over about half an hour. libtorrent sends DHT
+  queries to `0.0.0.0:0` from bogus node entries within the first minute of
+  a session; `bypass=0.0.0.0/32,::/128` on the listener drops those before the
+  send, which is the only thing standing between the DHT and this trap. A
+  datagram to a name that fails to resolve, or to `0.0.0.0:0` without the
+  bypass, reproduces it; a round trip that still answers after one is the
+  check. Any other failed send (an IPv6 destination with no IPv6 route, for
+  one) ends the relay the same way, and upstream (`go-gost/x`,
+  `internal/net/udp/relay.go`) has no option for it.
 - **`cilium-dbg monitor --related-to <endpoint>` is how a direct dial becomes
   visible.** Run it on the client's node, against the endpoint id from
   `cilium-dbg endpoint list`; `Policy denied ... identity <id>->world` naming
@@ -608,12 +623,15 @@ Verified 2026-09-26:
      `proxyBypassFilter` (above, "Traps") before relying on any application
      test that names another `.svc` host.
    - **qBittorrent**: Options → Connection → Proxy Server. SOCKS5, same host
-     and port, with *Use proxy for hostname lookups* enabled and, separately,
-     *Use proxy for peer connections* — the one setting that decides whether
-     peer traffic leaves through the tunnel (below, "Traps"). Confirm all of
-     it in `/config/qBittorrent/qBittorrent.conf` rather than from the UI:
-     `Proxy\Type=SOCKS5`, `Proxy\Profiles\BitTorrent=true` and
-     `Session\ProxyPeerConnections=true` must all be present.
+     and port, with *Use proxy for peer connections* enabled — the one
+     setting that decides whether peer traffic leaves through the tunnel —
+     and *Use proxy for hostname lookups* disabled: `gost` resolves every
+     proxied name through CoreDNS anyway (the DNS trap above), so the setting
+     buys nothing. Confirm all of it in
+     `/config/qBittorrent/qBittorrent.conf` rather than from the UI:
+     `Proxy\Type=SOCKS5`, `Proxy\Profiles\BitTorrent=true`,
+     `Session\ProxyPeerConnections=true` and
+     `Proxy\HostnameLookupEnabled=false` must all be present.
 5. **Client egress test.** An unlabelled pod's connection to `:1055` was
    refused, settling the `NotIn`/`DoesNotExist` selector question empirically
    rather than from source: the label is genuinely the control. With the
@@ -678,7 +696,12 @@ directly:
 2. A proxied HTTP client still egresses via the pinned exit node, through
    `gost`'s SOCKS5 listener.
 3. The one that motivated all of this: with a torrent added, qBittorrent
-   actually connects to peers and downloads, not just to trackers.
+   actually connects to peers and downloads, not just to trackers. It does,
+   but only to peers that accept incoming connections: Mullvad forwards no
+   port, so the client is firewalled, and most dials through `gost` to a
+   tracker's peer list time out. A public Ubuntu ISO with 494 seeds reached
+   1 peer at about 50 KB/s. A torrent with HTTP web seeds downloads at full
+   speed through the proxy.
 
 ## Rejected, and why
 

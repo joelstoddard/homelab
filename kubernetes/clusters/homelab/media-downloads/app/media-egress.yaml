@@ -211,7 +211,9 @@ spec:
             - -metrics
             - :9101
             - -L
-            - socks5://:1055?bind=true&udp=true
+            # bypass drops datagrams to the unspecified address: one failed
+            # send ends a UDP relay for good (docs/design/media-egress.md).
+            - socks5://:1055?bind=true&udp=true&bypass=0.0.0.0/32,::/128
           # Non-root is load-bearing, not hygiene: the kill switch's last
           # accept is `meta skuid 0`, so a root proxy would bypass it —
           # uid 1000 is what makes the ruleset actually govern this traffic.
