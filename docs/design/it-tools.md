@@ -3,7 +3,7 @@
 `kubernetes/clusters/homelab/it-tools/` serves IT-Tools at
 `it-tools.${DOMAIN}`: converters, encoders, generators and network tools in
 the browser. One static app pod and four helper pods serve the tools that
-need a server, all on that one hostname, behind one basic-auth credential.
+need a server, all on that one hostname, behind Authelia forward-auth.
 
 ## Source
 
@@ -27,7 +27,7 @@ removes the prefix:
 | `/svc/cors` | `cors-anywhere` (`sharevb/cors-anywhere`) | short-URL expander, multi-link downloader |
 | `/svc/bridge` | `tcp-udp-bridge` (`sharevb/ws-tcp-udp-bridge`) | TCP/UDP port tester (WebSocket) |
 
-Same-origin calls carry the browser's cached credential, so
+Same-origin calls carry the browser's Authelia session cookie, so
 `tools-settings.json` holds URLs and no `auth`. The app serves that file to
 anyone who loads the page, so a credential in it would be public. Same-origin
 calls also pass the app's `Cross-Origin-Embedder-Policy: require-corp`, which
@@ -35,20 +35,23 @@ a helper on another hostname would have to answer with CORS and CORP headers.
 A URL in `tools-settings.json` overrides the tool's own URL field, so a
 browser's stored value cannot point a tool elsewhere.
 
-**Same-origin requests only.** A browser can attach the cached credential to a
-request another site starts: a WebSocket handshake is not subject to CORS, an
-`<img>` makes a GET and a form makes a POST. Every `/svc/*` rule therefore also
-matches `Sec-Fetch-Site: same-origin`, which browsers set on fetch, XHR and
-WebSocket requests. Any other request falls through to the app's static route,
-so no other site can use the helpers to reach the LAN.
+**Same-origin requests only.** A browser can attach the session cookie to a
+request another site starts: every service under `${DOMAIN}` is the same site,
+a WebSocket handshake is not subject to CORS, an `<img>` makes a GET and a
+form makes a POST. Every `/svc/*` rule therefore also matches
+`Sec-Fetch-Site: same-origin`, which browsers set on fetch, XHR and WebSocket
+requests. Any other request falls through to the app's static route, so no
+other site can use the helpers to reach the LAN.
 
-**One credential.** `it-tools-auth` sits beside `dashboard-auth` in the
-`traefik` layer, as every per-service credential does
-(`docs/design/ingress-tls.md`). The helpers set no auth of their own:
-`ws-tcp-udp-bridge` has none, so Traefik is the only gate for all four. The
-Middleware sets `removeHeader: true`, because `cors-anywhere` forwards
-request headers to the site it fetches: without it, the short-URL expander
-sends the credential to every site it expands.
+**One login.** Every route carries the shared `forward-auth` Middleware
+(`docs/design/authelia.md`). The helpers set no auth of their own:
+`ws-tcp-udp-bridge` has none, so Traefik is the only gate for all four. Every
+helper route then runs `strip-cookie` (`app/middlewares.yaml`), which deletes
+the `Cookie` header, because the Authelia session cookie is set on the whole
+domain and `cors-anywhere` forwards request headers to the site it fetches.
+Its own `CORSANYWHERE_REMOVE_HEADERS` list drops `cookie` too ("The
+cors-anywhere route"); `strip-cookie` keeps the session off every helper
+whatever that list holds.
 
 **No Docker image downloader.** Its helper mounts `/var/run/docker.sock`, and
 Talos runs containerd with no Docker. `tools-filter.json` hides the tool.
@@ -149,11 +152,10 @@ reading its repository's history and changing the tag and digest by hand.
 ## Traps
 
 **The WebSocket depends on the browser.** The port tester opens its WebSocket
-with no `Authorization` header and relies on the browser sending the cached
-credential and `Sec-Fetch-Site` on the upgrade. If a browser sends neither,
-the port tester fails in that browser; the bridge route is never opened
-without them. Safari sends the credential only once the password is saved in
-Passwords; until then it also asks again on every reload.
+with no `Authorization` header and relies on the browser sending the session
+cookie and `Sec-Fetch-Site` on the upgrade. If a browser sends neither, the
+port tester fails in that browser; the bridge route is never opened without
+them.
 
 **The port tester is a socket client, not a scanner.** Configure opens TCP to
 the target and the log then shows only what the target sends. A TLS port such
