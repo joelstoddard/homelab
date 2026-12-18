@@ -37,6 +37,7 @@ resources:
   - sure/ks.yaml
   - dawarich/ks.yaml
   - paperless/ks.yaml
+  - metube/ks.yaml
   - orb-agent/ks.yaml
   - lancache/ks.yaml
   - nebula-sync/ks.yaml

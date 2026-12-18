@@ -1,0 +1,20 @@
+# MeTube has no login of its own, so its one route carries the shared Authelia
+# forward-auth Middleware (docs/design/authelia.md).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: metube
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`metube.${DOMAIN}`)
+      middlewares:
+        - name: default-headers
+          namespace: traefik
+        - name: forward-auth
+          namespace: traefik
+      services:
+        - name: metube
+          port: 8081
