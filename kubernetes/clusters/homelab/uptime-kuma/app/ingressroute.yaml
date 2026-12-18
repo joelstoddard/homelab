@@ -1,5 +1,6 @@
-# No auth Middleware: Uptime Kuma has its own login. Its UI runs over
-# Socket.IO; Traefik passes WebSocket upgrades with no extra Middleware.
+# Behind Authelia forward-auth, with Uptime Kuma's own login turned off in its
+# settings (docs/design/uptime-kuma.md). Its UI runs over Socket.IO; Traefik
+# passes WebSocket upgrades with no extra Middleware.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -12,6 +13,8 @@ spec:
       match: Host(`uptime.${DOMAIN}`)
       middlewares:
         - name: default-headers
+          namespace: traefik
+        - name: forward-auth
           namespace: traefik
       services:
         - name: uptime-kuma

@@ -95,14 +95,12 @@ kubernetes/
         │       ├── helmrepository.yaml   # https://traefik.github.io/charts
         │       ├── helmrelease.yaml      # chart traefik 41.5.0, values from the ConfigMap
         │       ├── values.yaml           # 2 replicas, pinned LB IP, TLSStore/default, dashboard route
-        │       ├── certificate.yaml      # wildcard-tls: ${DOMAIN} + *.${DOMAIN}, production issuer
-        │       ├── secret-dashboard-auth.sops.yaml  # dashboard-auth-users: htpasswd, bcrypt only
-        │       └── secret-longhorn-auth.sops.yaml   # longhorn-auth-users: a DIFFERENT credential
+        │       └── certificate.yaml      # wildcard-tls: ${DOMAIN} + *.${DOMAIN}, production issuer
         ├── traefik-middlewares/
         │   ├── ks.yaml                   # Flux Kustomization, dependsOn traefik + cluster-secrets, postBuild — the Middleware CRD ships in the chart
         │   └── app/
         │       ├── kustomization.yaml    # namespace traefik (both CRs are namespaced, unlike the ClusterIssuers)
-        │       └── middlewares.yaml      # default-headers (HSTS), forward-auth (Authelia) + one basic-auth Middleware per other service
+        │       └── middlewares.yaml      # default-headers (HSTS), forward-auth (Authelia)
         ├── lan-services/
         │   ├── ks.yaml                   # Flux Kustomization "lan-services", dependsOn traefik + traefik-middlewares + cluster-secrets, postBuild
         │   └── app/
@@ -453,8 +451,9 @@ Consequences:
 - Pods on VMs get ~2,000 write IOPS at ~4 ms mean with all three
   replicas remote; pods on Pis ~900 write IOPS at ~8 ms — numbers in
   [`docs/design/longhorn.md`](../docs/design/longhorn.md).
-- **The UI is an `Ingress` behind Traefik** (`longhorn.<domain>`, basic auth
-  — the UI has no authentication of its own and can delete volumes). So
+- **The UI is an `Ingress` behind Traefik** (`longhorn.<domain>`, Authelia
+  forward-auth — the UI has no authentication of its own and can delete
+  volumes). So
   `ks.yaml` gained `dependsOn: cluster-secrets` for `${DOMAIN}` — but
   deliberately *not* `dependsOn: traefik`: an `Ingress` with no controller is
   inert and starts routing when Traefik appears, whereas making storage wait
@@ -1097,10 +1096,11 @@ certificate:
 - Anything without authentication of its own → attach the `forward-auth`
   Middleware (Authelia on skylab; steps in
   [`docs/design/authelia.md`](../docs/design/authelia.md), "Adding a
-  forward-auth service"), or, where Authelia does not front it, **its own**
-  basic-auth `Middleware` and `Secret` (never reuse another service's); attach
-  `traefik-default-headers@kubernetescrd` for HSTS either way. The `Middleware`s live in
-  the `traefik` namespace and serve every namespace. An
+  forward-auth service"), or, where Authelia cannot front it, **its own**
+  basic-auth `Middleware` and `Secret` (never reuse another service's); no
+  service in this tree takes that path. Attach
+  `traefik-default-headers@kubernetescrd` for HSTS either way. The
+  `Middleware`s live in the `traefik` namespace and serve every namespace. An
   `Ingress` annotation naming that qualified form resolves through the
   `kubernetesIngress` provider with nothing else enabled; a Traefik CR in
   another namespace referencing them by name + namespace needs
@@ -1124,9 +1124,8 @@ the chart: kustomize-controller would fail it with `no matches for kind
 honest and transient: for the one reconcile between Traefik going Ready and
 that layer applying, the dashboard route and Longhorn's `Ingress` name
 middlewares that do not exist and Traefik refuses those routers. It heals
-itself. The basic-auth `Secret`s stay in `traefik/`, in the namespace that
-reads them, which is why the middleware layer needs no `decryption` block. It
-substitutes `cluster-secrets` for the `forward-auth` Middleware's Authelia
+itself. Neither layer holds a `Secret`, so neither has a `decryption` block.
+The middleware layer substitutes `cluster-secrets` for the `forward-auth` Middleware's Authelia
 address, `https://auth.${DOMAIN}`, which home Traefik reaches through the
 `tailscale` layer's `auth-client` device by `hostAliases`.
 

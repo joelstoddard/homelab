@@ -127,7 +127,7 @@
     {
       "type": "stat",
       "title": "4xx share",
-      "description": "Share of responses that are client errors: unknown hosts (404), basic-auth refusals (401) and clients that hung up (499). Scanners hitting the bare address keep this above zero.",
+      "description": "Share of responses that are client errors: unknown hosts (404), forward-auth refusals (401) and clients that hung up (499). Scanners hitting the bare address keep this above zero.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1279,7 +1279,7 @@
     {
       "type": "timeseries",
       "title": "4xx share by service",
-      "description": "Share of each selected service's responses that are client errors. A service behind a basic-auth middleware shows its 401s here.",
+      "description": "Share of each selected service's responses that are client errors. A service behind the forward-auth middleware shows its 401s here.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

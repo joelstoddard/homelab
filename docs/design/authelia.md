@@ -243,12 +243,12 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 | Service | Wired |
 |---|---|
 | Glance | yes (#208) |
-| Longhorn UI | follow-up |
-| Traefik dashboard | follow-up |
-| IT-Tools | follow-up |
-| BentoPDF | follow-up |
-| changedetection.io | follow-up; its own single password stays off |
-| Uptime Kuma | follow-up; its built-in auth is disabled once forward-auth is in front |
+| Longhorn UI | yes (#696) |
+| Traefik dashboard | yes (#697) |
+| IT-Tools | yes (#698); `strip-cookie` keeps the session cookie off the helpers |
+| BentoPDF | yes (#699) |
+| changedetection.io | yes (#700); its own single password stays off |
+| Uptime Kuma | yes (#701); its built-in auth is disabled in its UI |
 | MeTube | yes (#164) |
 | Shlink web client | #168; its API key is exposed to anyone who reaches it |
 | netboot.xyz web UI | #152 |
@@ -269,8 +269,8 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
    `traefik-forward-auth@kubernetescrd`). The `forward-auth` Middleware is in
    `traefik-middlewares/app/middlewares.yaml`, which is why that layer
    substitutes `cluster-secrets`.
-2. Delete the service's basic-auth Middleware and its Secret in
-   `traefik/app/`.
+2. A service that carried a basic-auth Middleware loses it and its Secret;
+   the app's own login, if any, is turned off.
 3. An admin tool joins the first access rule; anything else is covered by
    `*.${DOMAIN}`.
 4. The hostname must be under `${DOMAIN}`: the session cookie is set on
