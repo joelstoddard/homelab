@@ -1,5 +1,5 @@
-# BentoPDF has no login of its own, so its one route carries its own
-# basic-auth Middleware (docs/design/ingress-tls.md).
+# BentoPDF has no login of its own, so its one route is behind Authelia
+# forward-auth (docs/design/authelia.md).
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -13,7 +13,7 @@ spec:
       middlewares:
         - name: default-headers
           namespace: traefik
-        - name: bentopdf-auth
+        - name: forward-auth
           namespace: traefik
       services:
         - name: bentopdf
