@@ -437,7 +437,8 @@ Traefik 404. See `docs/design/ingress-tls.md`.
 `monitoring/` (`dependsOn: cilium, longhorn, cluster-secrets,
 traefik-middlewares`, `wait: true`) is Prometheus as a remote-write-only
 TSDB, Loki Monolithic on Longhorn and a Grafana whose config is all from
-git (its 1Gi Longhorn volume holds annotations, not config) and whose dashboards
+git (its 1Gi Longhorn volume holds annotations, not config), signing in
+through Authelia (OIDC, group `admins` → Admin) beside the local admin, and whose dashboards
 are JSON under `monitoring/app/dashboards/<Folder>/` (one ConfigMap per
 file, sidecar-loaded, read-only in the UI; datasource UIDs `prometheus` /
 `loki` are fixed). `alloy/` (`dependsOn: monitoring`, PSA privileged) is
@@ -565,10 +566,11 @@ No auth middleware — Home Assistant has its own login, as do SearXNG,
 Jellyfin, the four \*arr applications and qBittorrent. Two replicas are
 impossible, not merely unwise. See `docs/design/home-assistant.md`.
 `actual/` and `uptime-kuma/` (`dependsOn: traefik, traefik-middlewares, longhorn,
-cluster-secrets`, substituted, no `decryption`) are Actual, the finance
+cluster-secrets`, substituted; `decryption` on `actual/` alone, for its OIDC
+client secret) are Actual, the finance
 manager, on `actual.${DOMAIN}`, and Uptime Kuma, a status page with no
 notifications, on `uptime.${DOMAIN}`. Each is one replica, `Recreate`, its
-own login, a preferred arm64 affinity and a Longhorn RWO volume (2Gi / 1Gi),
+own login (Actual's also through Authelia, OIDC), a preferred arm64 affinity and a Longhorn RWO volume (2Gi / 1Gi),
 running as uid 1000 on a read-only root. Both keep SQLite on Longhorn,
 never on Voyager: SQLite corrupts on NFS. Uptime Kuma pins
 `UPTIME_KUMA_DB_TYPE=sqlite`, its monitors are UI state with no backup until
@@ -645,7 +647,7 @@ one-PostgreSQL-per-app pattern until the HA database (#173). See
 `docs/design/spliit.md`.
 `sure/` (`dependsOn: traefik, traefik-middlewares, longhorn, cluster-secrets`,
 substituted, `decryption`) is Sure, personal finance on trial against Actual,
-on `sure.${DOMAIN}` with its own login, CSV import only (no SimpleFIN, Plaid
+on `sure.${DOMAIN}` with its own login and Authelia (OIDC), CSV import only (no SimpleFIN, Plaid
 or OpenAI). The Rails `web` and Sidekiq `worker` are two containers of one
 `Recreate` pod because both mount the RWO `sure-storage` claim; `web` runs
 `db:prepare` on every start. Its own PostgreSQL (Spliit's pattern) and a
@@ -656,7 +658,7 @@ lost job. `RAILS_FORCE_SSL=false` keeps the `/up` probes from being redirected;
 `docs/design/sure.md`.
 `dawarich/` (`dependsOn: traefik, traefik-middlewares, longhorn,
 cluster-secrets`, substituted, `decryption`) is Dawarich, location history, on
-`dawarich.${DOMAIN}` with its own login; the phone posts over the tailnet with
+`dawarich.${DOMAIN}` with its own login and Authelia (OIDC); the phone posts over the tailnet with
 an API key. One Rails container with Sidekiq embedded, whose entrypoint copies
 `public_dist` into an `emptyDir` `public/` and migrates and seeds on every
 start — the seed creates the admin `demo@dawarich.app` / `safepassword` on an
@@ -671,7 +673,7 @@ with `DAWARICH_METRICS_PASSWORD` from `cluster-secrets`. See
 `docs/design/dawarich.md`.
 `paperless/` (`dependsOn: traefik, traefik-middlewares, longhorn,
 cluster-secrets`, substituted, `decryption`) is Paperless-ngx on
-`paperless.${DOMAIN}` with its own login. Documents live on Voyager's own
+`paperless.${DOMAIN}` with its own login and Authelia (OIDC). Documents live on Voyager's own
 `paperless` dataset (Mapall user `paperless`, one NFS PersistentVolume mounted
 by `subPath` as `media/`, `consume/` and `export/`; the consume folder is also
 an SMB share for the scanner and is polled every 30 s, as NFS has no inotify).
