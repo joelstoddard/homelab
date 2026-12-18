@@ -65,9 +65,9 @@ password from `CHANGEDETECTION_PASSWORD` in `ntfy/app/secret.sops.yaml`. The
 Service publishes port 80; the policies name the pod's 8080, because Cilium
 sees the backend, not the Service.
 
-**Its own credential.** The app's password is optional and off by default, so
-its one route carries `changedetection-auth`, a basic-auth Middleware whose
-Secret sits in `traefik/app/` with the other per-service credentials.
+**Behind forward-auth.** The app's password is optional and stays off, so its
+one route carries the shared `forward-auth` Middleware, Authelia on skylab
+(`docs/design/authelia.md`).
 
 ## Observability
 
