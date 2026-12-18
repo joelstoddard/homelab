@@ -102,7 +102,9 @@ layer therefore runs a second kernel-mode device, `auth-client`
    forwarder beside it. The cost is `NET_ADMIN` and a privileged init
    container setting `net.ipv4.ip_forward` in the pod's own network
    namespace, which the namespace's PodSecurity `privileged` label already
-   admits for the router.
+   admits for the router. The DNAT takes the kubelet's probes and
+   Prometheus's scrapes too, so the pod has neither: a probe on port 9002
+   reaches skylab, times out, and restarts the pod every 90 seconds.
 2. **`tag:auth-client`**, with its node key in the `tailscale-auth-client-state`
    Secret, so a rescheduled pod is the same node. Its auth key and the target
    address (a copy of `dns_skylab_tailnet_ip`) are in
