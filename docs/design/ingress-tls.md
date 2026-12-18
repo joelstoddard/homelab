@@ -26,7 +26,7 @@ client → Pi-hole VIP → lancache-dns → Bind9: * IN A 192.168.1.x  (every na
        → :80 web, 301 → https → :443 websecure, TLS from TLSStore/default → wildcard-tls
          (:8443 uploads, the same TLS, for the Proxmox routes only — "Request timeouts")
        → router: an IngressRoute Host rule, or a plain Ingress
-       → middlewares: traefik-default-headers@kubernetescrd, traefik-longhorn-auth@kubernetescrd
+       → middlewares: traefik-default-headers@kubernetescrd, traefik-forward-auth@kubernetescrd
 ```
 
 Every router is served the default store's wildcard: **adding a service is one
@@ -50,15 +50,13 @@ not here. Until it lands, a remote client gets NXDOMAIN, not a routing error.
 - **`cert-manager`** — chart and CRDs only, `dependsOn: cilium` (the webhook
   needs pod networking on its first reconcile), `wait: true`.
 - **`cert-manager-issuers`** — the two `ClusterIssuer`s and the Cloudflare token.
-- **`traefik`** — chart, `TLSStore/default`, the wildcard `Certificate`, the
-  per-service basic-auth Secrets; two replicas spread over
-  `topology.kubernetes.io/zone`.
+- **`traefik`** — chart, `TLSStore/default`, the wildcard `Certificate`; two
+  replicas spread over `topology.kubernetes.io/zone`.
   Both providers stay on: `kubernetesCRD` for hand-written routes,
   `kubernetesIngress` for charts that only emit an `Ingress` (Longhorn is the
   first). `wait: true`.
-- **`traefik-middlewares`** — the shared `default-headers`, the shared
-  `forward-auth` (Authelia on skylab, `docs/design/authelia.md`), and one
-  basic-auth `Middleware` per other service without a login of its own;
+- **`traefik-middlewares`** — the shared `default-headers` and the shared
+  `forward-auth` (Authelia on skylab, `docs/design/authelia.md`);
   `dependsOn: traefik, cluster-secrets`, substituted for Authelia's address.
 
 **Two of those five layers exist only because of one hazard, the `cilium` /
@@ -152,7 +150,7 @@ manifests **after** SOPS decryption. Three hazards, all from running last:
    substituted layer's values file is silently eaten — a mangled comment, or a
    mangled value if the sigil migrates out of one. None carries `$` today.
 
-## Headers and basic auth
+## Headers and auth
 
 The `Middleware`s live in `traefik` and serve every namespace as
 `traefik-<name>@kubernetescrd`. Two paths reach that name, and only one of them
@@ -163,36 +161,31 @@ enabled, while a Traefik CR in another namespace referencing them by name +
 namespace goes through `kubernetesCRD`, which is what
 `providers.kubernetesCRD.allowCrossNamespace: true` permits. Both stay on.
 
-Basic auth is load-bearing, because neither the Traefik dashboard nor the
-Longhorn UI authenticates on its own — but they get **one middleware and one
-Secret each**, never a shared pair. A single credential across both means a leak
-from either exposes both, and neither can be rotated without disrupting the
-other. They are also not equivalent risks: the dashboard is read-only, so its
-credential guards *confidentiality* — the dashboard is a complete routing map,
+Auth is load-bearing, because neither the Traefik dashboard nor the Longhorn
+UI authenticates on its own. Both sit behind the shared `forward-auth`
+Middleware: Authelia on skylab, with per-user identity, revocation and a second
+factor (`docs/design/authelia.md`, #150), and both are on its `admins`-only
+access rule. They are not equivalent risks: the dashboard is read-only, so its
+login guards *confidentiality* — the dashboard is a complete routing map,
 every internal hostname, address and port on one page, on a LAN that carries
 other people's devices. Longhorn's guards *integrity*: that UI can delete
 volumes.
 
-Per-service passwords stop reuse; they do not give per-user identity, revocation
-or MFA, and they are a stopgap rather than an auth system. The `forward-auth`
-Middleware is the replacement: Authelia on skylab, with a second factor
-(`docs/design/authelia.md`, #150). Glance is behind it, and each remaining
-basic-auth service moves to it by the steps in that document, deleting its
-Middleware and Secret.
-
 **The rule is scoped to services with no login of their own**, and more of them
 clear that bar than not. Jellyfin, SearXNG, Home Assistant, the four \*arr
 applications and qBittorrent all authenticate themselves, so their routes carry
-`default-headers` alone; `dashboard-auth`, `longhorn-auth`, `it-tools-auth`,
-`bentopdf-auth` and `changedetection-auth` are the whole of this layer's basic
-auth, and `forward-auth` covers Glance. A credential in front of an application
-that already has one is a second prompt and no security — the four \*arr
+`default-headers` alone. `forward-auth` fronts the Traefik dashboard, Longhorn,
+Glance, IT-Tools, BentoPDF, changedetection.io and Uptime Kuma, whose own login
+is turned off behind it, and `traefik-middlewares` holds no basic-auth
+Middleware. A credential in front of an application that already has one is a
+second prompt and no security — the four \*arr
 middlewares and qBittorrent's were removed on that basis on 2026-09-20
 (`docs/design/media-foundation.md`, "Ingress and auth").
 
-**Spliit is the one service without a login that carries no basic auth.** Each
-of its groups lives at an unguessable link meant to be passed to the people who
-share the costs, and a credential in front would have to be passed with it. It
+**Spliit is the one service without a login that carries no auth
+Middleware.** Each of its groups lives at an unguessable link meant to be
+passed to the people who share the costs, and a credential in front would have
+to be passed with it. It
 holds names and amounts, and it is reachable from the LAN and the tailnet only.
 The open "create group" page is the cost: anyone who can reach it can add a
 group (`docs/design/spliit.md`). Revisit this if Spliit is ever published.
@@ -426,9 +419,7 @@ A rebuild re-creates all of this from git except what lives outside it:
 
 Then the encrypted inputs: `cluster-secrets/app/secrets.sops.yaml` (the three
 keys above), `cert-manager-issuers/app/secret.sops.yaml` (`api-token`),
-one `traefik/app/secret-<service>-auth.sops.yaml` per basic-auth service
-(`users`, bcrypt), and the `dns`
-role's `dns_passthrough_names` in
+and the `dns` role's `dns_passthrough_names` in
 `ansible/inventory/group_vars/dns.sops.yaml`. The role's `dns_traefik_lb_ip`
 is not a secret in git: it is the NetBox IP tagged `traefik-lb`.
 
