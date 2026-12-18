@@ -10,7 +10,6 @@ resources:
   # in this same pass); the Secrets they name stay here, in the namespace that
   # reads them. One per service, never shared — middlewares.yaml explains why.
   - secret-dashboard-auth.sops.yaml
-  - secret-longhorn-auth.sops.yaml
 configMapGenerator:
   - name: traefik-values
     files:

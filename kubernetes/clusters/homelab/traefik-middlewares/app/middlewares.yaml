@@ -39,14 +39,6 @@ spec:
   basicAuth:
     secret: dashboard-auth-users
 ---
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: longhorn-auth
-spec:
-  basicAuth:
-    secret: longhorn-auth-users
----
 # Forward-auth through Authelia on skylab, failing closed when it cannot
 # answer; port 8443 is the entry point that keeps the X-Forwarded-* headers
 # Traefik sets (docs/design/authelia.md, "The home path").
