@@ -124,7 +124,7 @@
       "type": "timeseries",
       "title": "Requests by status",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
-      "description": "A start page is opened rarely, so expect long flat stretches. Sustained 4xx here is the basic-auth middleware refusing, not Glance.",
+      "description": "A start page is opened rarely, so expect long flat stretches. Sustained 4xx here is the forward-auth middleware refusing, not Glance.",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
