@@ -11,3 +11,4 @@ resources:
   - service.yaml
   - ingressroute.yaml
   - cnp.yaml
+  - secret-oidc.sops.yaml

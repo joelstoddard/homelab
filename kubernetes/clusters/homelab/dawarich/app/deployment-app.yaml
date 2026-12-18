@@ -18,6 +18,12 @@ spec:
       labels:
         app.kubernetes.io/name: dawarich
     spec:
+      # Cluster DNS cannot resolve the LAN wildcard: auth reaches Authelia on
+      # skylab through the tailscale layer's auth-client.
+      hostAliases:
+        - ip: 10.96.0.200
+          hostnames:
+            - auth.${DOMAIN}
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -95,6 +101,26 @@ spec:
               value: metrics
             - name: METRICS_PASSWORD
               value: ${DAWARICH_METRICS_PASSWORD}
+            # Discovery against Authelia (docs/design/authelia.md), which
+            # requires PKCE. No auto-registration: an OIDC login attaches to
+            # the existing account with the same verified email.
+            - name: OIDC_ISSUER
+              value: https://auth.${DOMAIN}
+            - name: OIDC_CLIENT_ID
+              value: dawarich
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: dawarich-oidc
+                  key: client-secret
+            - name: OIDC_REDIRECT_URI
+              value: https://dawarich.${DOMAIN}/users/auth/openid_connect/callback
+            - name: OIDC_PKCE_ENABLED
+              value: "true"
+            - name: OIDC_PROVIDER_NAME
+              value: Authelia
+            - name: OIDC_AUTO_REGISTER
+              value: "false"
           ports:
             - name: http
               containerPort: 3000

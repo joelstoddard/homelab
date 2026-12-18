@@ -21,6 +21,12 @@ spec:
       # Service links would inject PAPERLESS_PORT=tcp://..., which the app reads
       # as its own port setting (docs/design/paperless.md).
       enableServiceLinks: false
+      # Cluster DNS cannot resolve the LAN wildcard: auth reaches Authelia on
+      # skylab through the tailscale layer's auth-client.
+      hostAliases:
+        - ip: 10.96.0.200
+          hostnames:
+            - auth.${DOMAIN}
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -82,6 +88,25 @@ spec:
                 secretKeyRef:
                   name: paperless-secrets
                   key: PAPERLESS_SECRET_KEY
+            # Authelia's Paperless guide (docs/design/authelia.md). Auto-signup
+            # stays off: the first OIDC login connects to the existing admin.
+            - name: PAPERLESS_OIDC_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-secrets
+                  key: PAPERLESS_OIDC_SECRET
+            - name: PAPERLESS_APPS
+              value: allauth.socialaccount.providers.openid_connect
+            # $(PAPERLESS_OIDC_SECRET) is the kubelet's expansion of the
+            # variable above, which Flux's substitution leaves alone.
+            - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
+              value: >-
+                {"openid_connect": {"SCOPE": ["openid", "profile", "email"],
+                "OAUTH_PKCE_ENABLED": true, "APPS": [{"provider_id": "authelia",
+                "name": "Authelia", "client_id": "paperless",
+                "secret": "$(PAPERLESS_OIDC_SECRET)",
+                "settings": {"server_url": "https://auth.${DOMAIN}",
+                "token_auth_method": "client_secret_basic"}}]}}
           ports:
             - name: http
               containerPort: 8000

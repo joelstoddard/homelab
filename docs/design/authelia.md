@@ -111,9 +111,9 @@ layer therefore runs a second kernel-mode device, `auth-client`
    `app/secret-auth-client.sops.yaml`.
 3. **The tailnet policy** (the private repository; this repo documents the
    interface only) owns `tag:auth-client` and grants it `tag:skylab` on
-   8443/tcp. A home OIDC client's back-channel needs 443/tcp as well, added
-   with the first such client; that grant also reaches Forgejo's route,
-   which Forgejo's login gates.
+   8443/tcp for forward-auth and on 443/tcp for the home OIDC clients'
+   back-channel. The 443 grant also reaches Forgejo's route, which Forgejo's
+   login gates.
 4. **The `auth-client` Service** on 10.96.0.200, ports 443 and 8443. Home
    Traefik names it through `deployment.hostAliases` in its values; an OIDC
    client pod does the same.
@@ -227,12 +227,12 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 | Service | Wired | Gotcha |
 |---|---|---|
 | Forgejo | yes (skylab) | PKCE S256; `groups` claim available but not used for admin |
-| Grafana | follow-up | needs Authelia's claims policy: Grafana does not fetch userinfo the standard way |
-| Proxmox VE | follow-up | realm set in the GUI |
-| Paperless-ngx | follow-up | `client_secret_basic`; groups must pre-exist |
-| Actual | follow-up | the first OIDC user becomes the owner, permanently |
-| Sure | follow-up | the email must be verified and match a user |
-| Dawarich | follow-up | set `OIDC_PKCE_ENABLED=true` |
+| Grafana | yes (#702) | the `grafana` claims policy puts the claims in the ID token: Grafana does not fetch userinfo the standard way |
+| Paperless-ngx | yes (#704) | `client_secret_basic`; groups must pre-exist |
+| Actual | yes (#705) | no PKCE (`require_pkce: false`); the first OIDC user becomes the owner, permanently |
+| Sure | yes (#706) | the email must be verified and match a user |
+| Dawarich | yes (#707) | no Authelia guide: the client follows Dawarich 1.24's source; `OIDC_PKCE_ENABLED=true` |
+| Proxmox VE | #703 | the NUCs are not on the tailnet and cannot reach the issuer; waits for Authelia to go public |
 | Immich | #163 | mobile redirect URI `app.immich:///oauth-callback` |
 | Open WebUI | #166 | `ENABLE_OAUTH_SIGNUP`; roles from `groups` |
 | Guacamole | #171 | implicit flow only: a public client, no PKCE |
@@ -305,6 +305,38 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 Forgejo is the worked example: `kubernetes/clusters/skylab/forgejo/app/values.yaml`
 (`gitea.oauth`, `oauth2_client`), `secret-oidc.sops.yaml`, and its client in
 `configuration.yml`.
+Grafana is the home example:
+`kubernetes/clusters/homelab/monitoring/app/grafana/values.yaml`
+(`auth.generic_oauth`, `envValueFrom`, `hostAliases`) and
+`secret-oidc.sops.yaml` beside it.
+
+### Home clients
+
+Each home client keeps its local login as break glass. The client secret is
+`client-secret` in the layer's `secret-oidc.sops.yaml` (`grafana-oidc`,
+`actual-oidc`, `sure-oidc`, `dawarich-oidc`), except Paperless's, which is
+`PAPERLESS_OIDC_SECRET` in `paperless-secrets`, expanded by the kubelet into
+`PAPERLESS_SOCIALACCOUNT_PROVIDERS` as `$(PAPERLESS_OIDC_SECRET)`; Flux's
+substitution leaves `$(...)` alone. Steps outside git:
+
+1. **Grafana.** None. Group `admins` maps to Admin, anyone else to Viewer;
+   the local admin keeps the login form.
+2. **Paperless-ngx.** Sign in locally as `admin`, then connect Authelia from
+   the profile's connected accounts. Auto-signup is off, so an unconnected
+   OIDC login creates no user.
+3. **Actual.** In Settings, switch the server to OpenID once ("Start using
+   OpenID"). The owner signs in first: the first OIDC user becomes the
+   server owner, permanently.
+4. **Sure and Dawarich.** The Authelia user's email must equal the existing
+   account's email: Sure's `AUTH_JIT_MODE=link_only` and Dawarich's
+   `OIDC_AUTO_REGISTER=false` attach an OIDC login to that account and never
+   create one.
+
+Each app's local login stays on. Turning it off
+(`AUTH_LOCAL_LOGIN_ENABLED=false` for Sure,
+`ALLOW_EMAIL_PASSWORD_LOGIN=false` for Dawarich,
+`PAPERLESS_DISABLE_REGULAR_LOGIN` for Paperless) is a separate change, once
+OIDC login is proven on each.
 
 ## Accepted consequence: tailnet-only login
 

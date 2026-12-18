@@ -29,6 +29,8 @@ opt-out.
 
 **No auth Middleware.** Actual has its own server password, set in the UI on
 the first visit and never in git. The route carries `default-headers` only.
+Authelia is configured as its OpenID provider, and the login switches to it
+once, in Settings (`docs/design/authelia.md`, "Home clients").
 
 **HTTPS is required, and free.** The browser app uses `SharedArrayBuffer`,
 which browsers allow only in a secure context. `TLSStore/default` serves the
@@ -56,6 +58,6 @@ exits with "ports must be within range". The pod sets
 `enableServiceLinks: false`; keep it, and keep it for any Service renamed to
 match an app's own environment prefix.
 
-**The server password is the only gate.** The route is reachable from the LAN
-and the tailnet. Set the password on the first visit, before anyone else
-reaches the page.
+**The server password is the only gate until the switch to OpenID.** The
+route is reachable from the LAN and the tailnet. Set the password on the
+first visit, before anyone else reaches the page.

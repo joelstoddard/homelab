@@ -56,7 +56,9 @@ it. `APPLICATION_PROTOCOL=http`, because Traefik terminates TLS and a forced
 redirect would break the probes.
 
 **Its own login and API keys**, so no auth Middleware: the phone apps post with
-an API key and cannot answer a basic-auth prompt.
+an API key and cannot answer a basic-auth prompt. It also signs in through
+Authelia (OIDC, `secret-oidc.sops.yaml`), linking to the account with the same
+email (`docs/design/authelia.md`, "Home clients").
 
 **Network.** `postgres-ingress` admits Dawarich on 5432 and `alloy-cluster` on
 9187; `valkey-ingress` admits Dawarich on 6379, plus the kubelet's probe.

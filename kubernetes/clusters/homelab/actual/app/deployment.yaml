@@ -22,6 +22,12 @@ spec:
       # Service links would inject ACTUAL_PORT=tcp://..., which the app reads
       # as its own port setting (docs/design/actual.md, Traps).
       enableServiceLinks: false
+      # Cluster DNS cannot resolve the LAN wildcard: auth reaches Authelia on
+      # skylab through the tailscale layer's auth-client.
+      hostAliases:
+        - ip: 10.96.0.200
+          hostnames:
+            - auth.${DOMAIN}
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -42,6 +48,22 @@ spec:
       containers:
         - name: actual
           image: docker.io/actualbudget/actual-server:26.12.0
+          # Authelia's Actual guide (docs/design/authelia.md). The first OIDC
+          # login becomes the server owner, permanently.
+          env:
+            - name: ACTUAL_OPENID_DISCOVERY_URL
+              value: https://auth.${DOMAIN}
+            - name: ACTUAL_OPENID_CLIENT_ID
+              value: actual
+            - name: ACTUAL_OPENID_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: actual-oidc
+                  key: client-secret
+            - name: ACTUAL_OPENID_SERVER_HOSTNAME
+              value: https://actual.${DOMAIN}
+            - name: ACTUAL_OPENID_AUTH_METHOD
+              value: oauth2
           ports:
             - name: http
               containerPort: 5006

@@ -54,7 +54,9 @@ regenerate `SECRET_KEY_BASE`**: Sure derives its Active Record encryption keys
 from it, and data encrypted under the old keys becomes unreadable.
 
 **Its own login**, so no auth Middleware (`docs/design/ingress-tls.md`). The
-first account is created in the UI.
+first account is created in the UI. It also signs in through Authelia (OIDC,
+`secret-oidc.sops.yaml`), linking to the account with the same email
+(`docs/design/authelia.md`, "Home clients").
 
 **Network.** `postgres-ingress` admits Sure on 5432 and `alloy-cluster` on the
 exporter's 9187; `valkey-ingress` admits Sure on 6379, plus the kubelet's TCP

@@ -163,6 +163,10 @@ defaults that hide the control-plane components.
   kube-apiserver's stdout, which the node Alloy ships with the rest of the
   pod logs; the query keeps the `ResponseComplete` stage and shows user,
   verb and object. A read (`get`, `list`, `watch`) is never recorded.
+- **Sign-in through Authelia.** `auth.generic_oauth` in `values.yaml`, the
+  client secret in `grafana/secret-oidc.sops.yaml`; group `admins` maps to
+  Admin, anyone else to Viewer, and the local admin keeps the login form as
+  break glass (`docs/design/authelia.md`).
 - **Rotating the admin password.** The `grafana-admin` Secret only seeds
   a new database, so changing it alone changes nothing. Change the live
   password first through `PUT /api/user/password`, authenticating with the

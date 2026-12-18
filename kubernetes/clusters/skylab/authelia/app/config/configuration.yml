@@ -69,6 +69,9 @@ notifier:
 
 identity_providers:
   oidc:
+    claims_policies:
+      grafana:
+        id_token: [email, name, groups, preferred_username]
     jwks:
       - key_id: main
         algorithm: RS256
@@ -86,6 +89,86 @@ identity_providers:
         redirect_uris:
           - https://forgejo.${DOMAIN}/user/oauth2/authelia/callback
         scopes: [openid, email, profile, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        access_token_signed_response_alg: none
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic
+      # Grafana reads claims from the ID token, not userinfo: the grafana policy puts them there.
+      - client_id: grafana
+        client_name: Grafana
+        client_secret: {{ secret "/secrets/oidc-grafana-digest" | msquote }}
+        public: false
+        authorization_policy: two_factor
+        require_pkce: true
+        pkce_challenge_method: S256
+        claims_policy: grafana
+        redirect_uris:
+          - https://grafana.${DOMAIN}/login/generic_oauth
+        scopes: [openid, email, profile, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        access_token_signed_response_alg: none
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic
+      # Authelia's Paperless guide; the callback keeps its trailing slash.
+      - client_id: paperless
+        client_name: Paperless-ngx
+        client_secret: {{ secret "/secrets/oidc-paperless-digest" | msquote }}
+        public: false
+        authorization_policy: two_factor
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - https://paperless.${DOMAIN}/accounts/oidc/authelia/login/callback/
+        scopes: [openid, email, profile, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        access_token_signed_response_alg: none
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic
+      # Authelia's Actual guide: Actual sends no PKCE challenge.
+      - client_id: actual
+        client_name: Actual
+        client_secret: {{ secret "/secrets/oidc-actual-digest" | msquote }}
+        public: false
+        authorization_policy: two_factor
+        require_pkce: false
+        redirect_uris:
+          - https://actual.${DOMAIN}/openid/callback
+        scopes: [openid, email, profile, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        access_token_signed_response_alg: none
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic
+      # Authelia's Sure guide.
+      - client_id: sure
+        client_name: Sure
+        client_secret: {{ secret "/secrets/oidc-sure-digest" | msquote }}
+        public: false
+        authorization_policy: two_factor
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - https://sure.${DOMAIN}/auth/openid_connect/callback
+        scopes: [openid, email, profile, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        access_token_signed_response_alg: none
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic
+      # No Authelia guide; Dawarich 1.24 sends PKCE with OIDC_PKCE_ENABLED.
+      - client_id: dawarich
+        client_name: Dawarich
+        client_secret: {{ secret "/secrets/oidc-dawarich-digest" | msquote }}
+        public: false
+        authorization_policy: two_factor
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - https://dawarich.${DOMAIN}/users/auth/openid_connect/callback
+        scopes: [openid, email, profile]
         response_types: [code]
         grant_types: [authorization_code]
         access_token_signed_response_alg: none
