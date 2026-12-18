@@ -16,6 +16,18 @@ initChownData:
   enabled: false
 testFramework:
   enabled: false
+# The OIDC client secret, and the token exchange's route to Authelia: cluster
+# DNS cannot resolve the LAN wildcard, so auth reaches skylab through the
+# tailscale layer's auth-client.
+envValueFrom:
+  GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+    secretKeyRef:
+      name: grafana-oidc
+      key: client-secret
+hostAliases:
+  - ip: 10.96.0.200
+    hostnames:
+      - auth.${DOMAIN}
 admin:
   existingSecret: grafana-admin
   userKey: admin-user
@@ -31,6 +43,24 @@ grafana.ini:
     news_feed_enabled: false
   auth.anonymous:
     enabled: false
+  # Authelia's Grafana guide (docs/design/authelia.md). The local admin keeps
+  # its login form as break glass; group admins maps to Admin.
+  auth.generic_oauth:
+    enabled: true
+    name: Authelia
+    icon: signin
+    client_id: grafana
+    scopes: openid profile email groups
+    empty_scopes: false
+    auth_url: https://auth.${DOMAIN}/api/oidc/authorization
+    token_url: https://auth.${DOMAIN}/api/oidc/token
+    api_url: https://auth.${DOMAIN}/api/oidc/userinfo
+    login_attribute_path: preferred_username
+    groups_attribute_path: groups
+    name_attribute_path: name
+    role_attribute_path: contains(groups[*], 'admins') && 'Admin' || 'Viewer'
+    use_pkce: true
+    auth_style: InHeader
   plugins:
     # The pre-installer upgrades the decoupled core datasource plugins in
     # place; plugins-bundled is read-only in this image, the uninstall half

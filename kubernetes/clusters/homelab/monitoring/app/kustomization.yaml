@@ -9,6 +9,7 @@ resources:
   - grafana/helmrelease.yaml
   - secret-grafana-admin.sops.yaml
   - grafana/secret-netbox-datasource.sops.yaml
+  - grafana/secret-oidc.sops.yaml
   - ingest/middleware.yaml
   - ingest/ingressroutes.yaml
   - ingest/secret-ingest-auth.sops.yaml
