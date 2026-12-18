@@ -404,8 +404,8 @@ Middleware (Authelia on skylab at `https://auth.${DOMAIN}:8443/api/authz/forward
 skylab Traefik's `authz` entry point, which keeps the forwarded headers,
 reached through the `auth-client` device; it fails closed, and a device off the
 tailnet cannot log in, `docs/design/authelia.md`; it fronts every service
-with no login of its own except Spliit and SearXNG, and no basic-auth
-Middleware remains) live in the `traefik` namespace
+with no login of its own except Spliit and SearXNG, and the only basic-auth
+Middleware is `ingest-auth`) live in the `traefik` namespace
 but in their own layer, `traefik-middlewares/`
 (`dependsOn: traefik, cluster-secrets`, substituted for Authelia's
 address): the `Middleware` CRD ships inside the chart's `crds/`
