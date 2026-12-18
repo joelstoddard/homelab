@@ -49,9 +49,8 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: tailscale-auth-client
-      annotations:
-        prometheus.io/scrape: "true"
-        prometheus.io/port: "9002"
+      # No scrape and no probe: TS_TAILNET_TARGET_IP forwards every packet
+      # sent to the pod to skylab, so nothing reaches port 9002.
     spec:
       serviceAccountName: tailscale-auth-client
       initContainers:
@@ -90,24 +89,11 @@ spec:
             # As for the router: Talos exposes nf_tables, not legacy iptables.
             - name: TS_DEBUG_FIREWALL_MODE
               value: nftables
-            - name: TS_ENABLE_HEALTH_CHECK
-              value: "true"
-            - name: TS_ENABLE_METRICS
-              value: "true"
           ports:
             - name: https
               containerPort: 443
             - name: authz
               containerPort: 8443
-            - name: metrics
-              containerPort: 9002
-          livenessProbe:
-            httpGet:
-              path: /healthz
-              port: metrics
-            initialDelaySeconds: 30
-            periodSeconds: 10
-            failureThreshold: 6
           securityContext:
             capabilities:
               add: ["NET_ADMIN"]
