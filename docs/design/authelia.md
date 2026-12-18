@@ -249,7 +249,7 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 | BentoPDF | yes (#699) |
 | changedetection.io | yes (#700); its own single password stays off |
 | Uptime Kuma | yes (#701); its built-in auth is disabled in its UI |
-| metube | #164 |
+| MeTube | yes (#164) |
 | Shlink web client | #168; its API key is exposed to anyone who reaches it |
 | netboot.xyz web UI | #152 |
 

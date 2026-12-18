@@ -358,7 +358,7 @@ full list is `flux-system`, `cilium`, `cilium-lb`, `descheduler`, `cluster-secre
 `cert-manager-issuers`, `traefik`, `traefik-middlewares`, `lan-services`,
 `tailscale`, `longhorn`, `longhorn-jobs`, `monitoring`, `alloy`,
 `host-monitoring`, `searxng`, `media`, `media-downloads`, `media-egress`, `glance`,
-`home-assistant`, `actual`, `uptime-kuma`, `ntfy`, `it-tools`, `bentopdf`, `changedetection`, `spliit`, `sure`, `dawarich`, `paperless`, `orb-agent`, `lancache`, `nebula-sync`).
+`home-assistant`, `actual`, `uptime-kuma`, `ntfy`, `it-tools`, `bentopdf`, `changedetection`, `spliit`, `sure`, `dawarich`, `paperless`, `metube`, `orb-agent`, `lancache`, `nebula-sync`).
 `cluster-secrets/` is one SOPS Secret in `flux-system` holding `DOMAIN`,
 `TRAEFIK_LB_IP` and `ACME_EMAIL`. Its 19 address keys are a copy of NetBox,
 because Flux cannot query it: `cluster-secrets/netbox.json` names the NetBox
@@ -621,6 +621,16 @@ whole LAN, from `cluster-secrets`) and the Kubernetes and Talos API ports.
 Changes go to ntfy's `changedetection` topic as the write-only ntfy user
 `changedetection`; its Apprise URL and the watches are UI state on the volume.
 See `docs/design/changedetection.md`.
+`metube/` (`dependsOn: traefik, traefik-middlewares, cluster-secrets`,
+substituted, no `decryption`) is MeTube, a yt-dlp front end, on
+`metube.${DOMAIN}`, behind Authelia `forward-auth`: one pod as uid 1000 on a
+read-only root (the image's nightly yt-dlp update is root-only and stays off,
+so a site change waits for the next image). Videos, temp files and the JSON
+queue state share one NFS PersistentVolume over Voyager's own `metube`
+dataset (500 GiB quota, Mapall `metube`); no Longhorn claim. `metube-egress`
+allows DNS and the internet and denies `${LAN_PREFIX}` and the Kubernetes and
+Talos API ports, as changedetection's does; downloads leave from the home IP,
+not `media-egress`. See `docs/design/metube.md`.
 `spliit/` (`dependsOn: traefik, traefik-middlewares, longhorn,
 cluster-secrets`, substituted, `decryption`) is Spliit, shared expenses, on
 `spliit.${DOMAIN}`, with **no auth Middleware**: the one documented exception
