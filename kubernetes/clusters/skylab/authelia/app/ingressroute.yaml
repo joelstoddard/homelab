@@ -1,0 +1,33 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: authelia
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`auth.${DOMAIN}`)
+      kind: Rule
+      services:
+        - name: authelia
+          port: 9091
+  tls:
+    secretName: authelia-tls
+---
+# Home Traefik's forward-auth checks, on the entry point that keeps their
+# X-Forwarded-* headers; only the authz API is routed there.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: authelia-authz
+spec:
+  entryPoints:
+    - authz
+  routes:
+    - match: Host(`auth.${DOMAIN}`) && PathPrefix(`/api/authz/`)
+      kind: Rule
+      services:
+        - name: authelia
+          port: 9091
+  tls:
+    secretName: authelia-tls

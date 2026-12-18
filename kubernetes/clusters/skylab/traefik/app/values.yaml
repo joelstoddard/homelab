@@ -1,17 +1,36 @@
 # Non-default values only (docs/design/skylab-traefik.md). Tailscale Serve on
-# the node forwards tailnet 443 to websecure's NodePort on loopback
-# (talos_traefik_nodeport); Cilium binds NodePorts to 127.0.0.0/8 only.
+# the node forwards tailnet 443 and 8443 to the NodePorts on loopback
+# (talos_traefik_nodeport, talos_traefik_authz_nodeport); Cilium binds
+# NodePorts to 127.0.0.0/8 only.
 service:
   spec:
     type: NodePort
+    # Pinned in the static band so in-cluster OIDC clients can alias the
+    # issuer's name to it (docs/design/skylab-traefik.md).
+    clusterIP: 10.96.0.200
 ports:
-  # No plain-HTTP listener reaches the node: Serve forwards 443 alone.
+  # No plain-HTTP listener reaches the node.
   web:
     expose:
       default: false
   websecure:
     asDefault: true
     nodePort: 30444
+  # Home Traefik's forward-auth checks, on tailnet 8443, which only
+  # tag:auth-client may reach. It keeps their X-Forwarded-* headers, which
+  # websecure strips from everyone (docs/design/authelia.md, "The home path").
+  authz:
+    port: 8444
+    expose:
+      default: true
+    exposedPort: 8443
+    nodePort: 30445
+    protocol: TCP
+    http:
+      tls:
+        enabled: true
+    forwardedHeaders:
+      insecure: true
 providers:
   # IngressRoutes only, each in its app's namespace beside its certificate.
   kubernetesIngress:

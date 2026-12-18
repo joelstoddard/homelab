@@ -2,10 +2,9 @@
 # a new hostname needs one route and nothing else, and Bind9's wildcard record
 # already resolves it (docs/design/ingress-tls.md).
 #
-# Behind basic auth, unlike SearXNG: this page is a complete map of the
-# homelab's internal services on one screen, which is the same confidentiality
-# argument that puts the Traefik dashboard behind a credential. One prompt per
-# browser session is not the per-query friction that made SearXNG an exception.
+# Behind Authelia forward-auth, unlike SearXNG: this page maps every internal
+# service on one screen. One login per session is not the per-query friction
+# that made SearXNG an exception (docs/design/glance.md).
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -19,7 +18,7 @@ spec:
       middlewares:
         - name: default-headers
           namespace: traefik
-        - name: glance-auth
+        - name: forward-auth
           namespace: traefik
       services:
         - name: glance

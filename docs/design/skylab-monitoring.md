@@ -82,7 +82,9 @@ It collects:
    pod has its own network namespace. The series carry `instance="skylab"`
    and no `node` label, as a NUC's do: the home Kubernetes dashboards select
    their nodes by `node`, and `Hosts/skylab.json` selects by `instance`.
-4. Every pod's logs, coturn's included.
+4. Authelia's telemetry endpoint, port 9959, as `job="authelia"`
+   (`docs/design/authelia.md`).
+5. Every pod's logs, coturn's included.
 
 It does not scrape the kubelet or cAdvisor. The Talos ingress firewall keeps
 10250 closed to the pod CIDR (`skylab-security.md`), and a pod that is not on
@@ -107,8 +109,8 @@ The `alloy` namespace carries a default-deny egress policy that allows only:
 
 1. kube-dns on 53/udp and 53/tcp.
 2. The `kube-apiserver` entity on 6443/tcp, for pod discovery.
-3. The metachat pods on 8080/tcp and the Forgejo pods on 3000/tcp, whose
-   ingress policies admit Alloy.
+3. The metachat pods on 8080/tcp, the Forgejo pods on 3000/tcp and the
+   Authelia pods on 9959/tcp, whose ingress policies admit Alloy.
 4. `INGEST_TAILNET_IP` on 443/tcp.
 
 A missing `INGEST_TAILNET_IP` substitutes empty, which makes the policy and

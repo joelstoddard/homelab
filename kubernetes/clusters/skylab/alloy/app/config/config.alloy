@@ -63,6 +63,18 @@ prometheus.scrape "forgejo" {
 	bearer_token    = sys.env("FORGEJO_METRICS_TOKEN")
 }
 
+// -------------------------------------------------------------- authelia --
+
+prometheus.scrape "authelia" {
+	targets = [{
+		__address__ = "authelia.authelia.svc.cluster.local:9959",
+		instance    = "skylab",
+	}]
+	forward_to      = [prometheus.remote_write.home.receiver]
+	job_name        = "authelia"
+	scrape_interval = "60s"
+}
+
 // ---------------------------------------------------------- node metrics --
 
 // node-exporter's collectors in-process, reading the host through the mounts

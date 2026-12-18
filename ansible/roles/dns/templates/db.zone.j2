@@ -35,6 +35,7 @@ ns{{ loop.index }} IN A {{ dns_bind9_addresses[host] }}
 ; wildcard, so never add a host that kubernetes/clusters/homelab/lan-services/ fronts: the
 ; name would reach the host directly and serve its own certificate.
 
-; Forgejo runs on skylab and serves its own certificate there, at a tailnet
-; address only tailnet clients can reach (docs/design/skylab-forgejo.md).
-forgejo IN A {{ dns_forgejo_tailnet_ip }}
+; Skylab's Traefik serves these names with their own certificates, at a
+; tailnet address only tailnet clients can reach (docs/design/skylab-traefik.md).
+forgejo IN A {{ dns_skylab_tailnet_ip }}
+auth IN A {{ dns_skylab_tailnet_ip }}

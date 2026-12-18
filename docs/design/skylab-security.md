@@ -133,18 +133,22 @@ port.
 
 `alloy` carries one too, with no internet at all: kube-dns, the
 `kube-apiserver` entity on 6443/tcp, the metachat pods on 8080/tcp, the
-Forgejo pods on 3000/tcp, and the ingest device's tailnet address on 443/tcp
-(`docs/design/skylab-monitoring.md`).
+Forgejo pods on 3000/tcp, the Authelia pods on 9959/tcp, and the ingest
+device's tailnet address on 443/tcp (`docs/design/skylab-monitoring.md`).
+
+`authelia` allows kube-dns alone: its store, users file and notifier are
+local files (`docs/design/authelia.md`).
 
 Inside the cluster, `cloudflared` also allows the joelst and metachat pods
 on 8080/tcp, its tunnel origins, and `forgejo` allows its own pods (the
-reconciler calls the Forgejo API) and the `kube-apiserver` entity on
-6443/tcp (the monthly restart `CronJob`).
+reconciler calls the Forgejo API) and Traefik's pods on 8443/tcp (the OIDC
+back-channel to Authelia).
 
 Ingress stays as `skylab-migration.md` has it: a NetworkPolicy admits only
-cloudflared into joelst and metachat. The `forgejo` NetworkPolicy admits the
-host, which carries Serve's proxied connection, the reconciler's pods, and
-the `alloy` pod, which scrapes `/metrics`.
+cloudflared into joelst and metachat. The `forgejo` NetworkPolicy admits
+Traefik's pods, which carry every tailnet request, the host (the kubelet's
+probes), the reconciler's pods, and the `alloy` pod, which scrapes
+`/metrics`.
 
 ### coturn's relay boundary
 
@@ -162,8 +166,8 @@ and points here for the list.
    `["127.0.0.0/8"]`.
 2. The metadata-deny `CiliumClusterwideNetworkPolicy` exists, and a
    kustomization that Flux applies lists it.
-3. Each of `joelst`, `metachat`, `forgejo`, `cloudflared`, `alloy` and
-   `traefik` that exists carries a default-deny egress policy over its
+3. Each of `joelst`, `metachat`, `forgejo`, `cloudflared`, `alloy`,
+   `traefik` and `authelia` that exists carries a default-deny egress policy over its
    namespace.
 4. No manifest under `kubernetes/clusters/skylab/` declares `type: NodePort`
    or `type: LoadBalancer`. Chart-created Services, Traefik's included, are

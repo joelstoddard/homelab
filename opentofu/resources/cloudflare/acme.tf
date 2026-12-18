@@ -10,3 +10,14 @@ resource "cloudflare_dns_record" "forgejo_acme" {
   ttl     = 1
   comment = "opentofu"
 }
+
+# Authelia's, the same delegation (docs/design/authelia.md).
+resource "cloudflare_dns_record" "auth_acme" {
+  zone_id = var.lan_zone_id
+  name    = "_acme-challenge.auth.${var.lan_zone}"
+  type    = "CNAME"
+  content = "_acme-challenge.auth.${var.acme_zone}"
+  proxied = false
+  ttl     = 1
+  comment = "opentofu"
+}

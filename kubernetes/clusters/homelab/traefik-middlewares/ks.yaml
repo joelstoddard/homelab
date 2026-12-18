@@ -4,8 +4,8 @@
 # while kustomize-controller applies that layer — one pass, no pause for a
 # CRD the same pass installs — and `no matches for kind "..."` would hold
 # traefik red. Same split as cilium / cilium-lb and cert-manager /
-# cert-manager-issuers; `wait: true` on traefik is what makes it safe. No
-# postBuild: none of these resources carries a ${VAR}.
+# cert-manager-issuers; `wait: true` on traefik is what makes it safe.
+# Substituted for the forward-auth Middleware's Authelia address.
 #
 # The cost is real: between Traefik going Ready and this layer applying a
 # reconcile later, the chart's dashboard route and Longhorn's Ingress name
@@ -22,6 +22,11 @@ spec:
   prune: true
   dependsOn:
     - name: traefik
+    - name: cluster-secrets
   sourceRef:
     kind: GitRepository
     name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets

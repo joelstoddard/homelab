@@ -1,0 +1,13 @@
+# Skylab's Traefik serves this through Authelia's IngressRoute; the challenge
+# is delegated as Forgejo's is (docs/design/skylab-traefik.md).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: authelia
+spec:
+  secretName: authelia-tls
+  dnsNames:
+    - auth.${DOMAIN}
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt-production

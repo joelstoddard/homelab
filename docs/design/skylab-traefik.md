@@ -1,7 +1,7 @@
 # Traefik on skylab
 
-Skylab's one entry point for the services tailnet members reach. Forgejo is
-the first route; Authelia (issue #150) is the next.
+Skylab's one entry point for the services tailnet members reach. Its routes
+are Forgejo and Authelia (`docs/design/authelia.md`).
 
 ## Problem
 
@@ -38,12 +38,25 @@ tailnet client → <name>.${DOMAIN} (Bind9 → skylab's tailnet address)
    certificate"). Skylab issues no wildcard: the home cluster issues
    `*.${DOMAIN}`. Traefik watches the Secrets and serves a renewed
    certificate without a restart. Apps behind it serve plain HTTP.
-4. **Policy.** Traefik admits the host on 8443 (Serve's connection through
-   the NodePort) and 8080 (the kubelet's `/ping` probes). Its egress is
+4. **Policy.** Traefik admits the host on 8443 and 8444 (Serve's
+   connections through the NodePorts) and 8080 (the kubelet's `/ping` probes). Its egress is
    kube-dns, the API server for the CRD provider's watch, and each backend
    on its app port. Each backend admits Traefik's pods by namespace and
    label.
-5. **The tunnel stays direct.** cloudflared reaches `joelst` and
+5. **A pinned ClusterIP, 10.96.0.200**, in the static band of the Service
+   range. In-cluster OIDC clients reach the issuer `https://auth.${DOMAIN}`
+   through Traefik, by `hostAliases` naming that address, so they validate
+   Authelia's real certificate; no resolver on skylab answers the name.
+   `spec.clusterIP` is immutable: the upgrade that first pins it fails until
+   the Service is deleted once (`docs/design/authelia.md`, "Live traps").
+   Traefik admits each such client's pods on 8443, and the client's egress
+   policy allows Traefik's pods on 8443.
+6. **A second entry point, `authz`**, on NodePort 30445
+   (`talos_traefik_authz_nodeport`), which Serve forwards tailnet 8443 to. It
+   keeps `X-Forwarded-*` headers, which `websecure` strips, and routes only
+   Authelia's `/api/authz/` API: home Traefik's forward-auth checks
+   (`docs/design/authelia.md`, "The home path").
+7. **The tunnel stays direct.** cloudflared reaches `joelst` and
    `metachat` without Traefik. A tunnel hostname moves to Traefik when its
    service needs a Middleware.
 

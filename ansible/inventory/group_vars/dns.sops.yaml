@@ -4,7 +4,7 @@ dns_passthrough_names:
     - ENC[AES256_GCM,data:JDn0xYcjDXgNLN1qLf6ylw==,iv:HxsNkyAw9IXaE3F7gxjejZ4P2DlwEuTqS32dSG3rvH0=,tag:vwAQ0FeCdZPb+7csmGF2jA==,type:str]
     - ENC[AES256_GCM,data:JmAlRU11/QlZMbNrdRqRT9IN,iv:cbtzS3H1IDwH++qPKnyRBXrR8rF1mDZxepZ8Ed0oUzk=,tag:ebu6JZbHHh6UkGSyBWccoA==,type:str]
 dns_pihole_web_password: ENC[AES256_GCM,data:N8WlEqWgImLdJTmxVoPBBiN95prZhvrLNqKQ3hDwYGU=,iv:32+5bAAe7xA7cf3XvHCs0ldkeFPtaaSfZP8J8hJ09rE=,tag:Al1vVcjMGjJIHdf8A1988g==,type:str]
-dns_forgejo_tailnet_ip: ENC[AES256_GCM,data:OGwZOm5zuDGIRfsKAWo=,iv:Uvk0TqacuPiFM//7Eb9Hx/ry+kYTLMosdoOG2qRb3u4=,tag:MLnyEkyuykkDhpmWQ0VKVg==,type:str]
+dns_skylab_tailnet_ip: ENC[AES256_GCM,data:0M8NZ5WgSo1VKh61HDQ=,iv:30zFW+eKLCoYPT1WKHrI88QQ4yc8wVU2nQxg4qt2qn8=,tag:W2SdYTnK9IIBTcQdMWoQdg==,type:str]
 sops:
     age:
         - recipient: age1jskxmrru07dkelsjawtycgfw5cscysjp2ya4hlfg4878n5ly0egqgmsj8j
@@ -34,7 +34,7 @@ sops:
             U21rQ2FuamwvK1oxakdmcUJSaCs4VkUKOVk2fvJXBbM6BXSSWduvMwgcWSvxH+T1
             4BGEdxLvWlRnvQFGKmgu9ArIUstG6E2gzxd7wdHTtEDoWGxGSp7k5g==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-08T13:51:39Z"
-    mac: ENC[AES256_GCM,data:W4aQtFigGNkufmMRrBTgEW5pqtkjC2/Tdqw38J3ZnNIe4SKtNWlTnd3wjcBq/G1P+uaQ9hg7qC9HbPMOZlRlzptyTERKUf/IA4dfAUcXWKUB4Ak2JrppueeKC75VWeRKLecg8dLKzNHq9pQ41iimOuw5XJ0+X5Klf2IvIG4JZJ8=,iv:+9HkJQuovakjoIdS+T9GMsyS24vNRYNxo5JO/nZ9+6c=,tag:bKzzjMfqV67noUFKkkd6yg==,type:str]
+    lastmodified: "2026-12-15T12:20:40Z"
+    mac: ENC[AES256_GCM,data:O2Mr+f+/shlm0017hrNtBRdoJU774kbPXNSSzALgeYZNzV/CNDcEQ+P5CoiYj3UCwgQxNjQxXgDtj45v8RSvwl/UW6zk0yuhvZTbyXHLC93VRHs0gFw21ymWymGsUPWoLPfm3eOHJvtjSuosI4rv6o6CjrM/TwnF1wvHR0aN0iA=,iv:WFQcK/YLdDQw/c5Vnztl5xOk6noLYMfzliktsrL9gAg=,tag:r6SFPzD89QC/tUWd1n9aWQ==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.12.2
