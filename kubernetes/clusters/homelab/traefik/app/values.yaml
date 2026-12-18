@@ -73,9 +73,8 @@ ports:
         enabled: true
 providers:
   kubernetesCRD:
-    # The shared default-headers Middleware, and each service's own
-    # basic-auth Middleware, live in this namespace and serve every app
-    # namespace from here. Single-tenant cluster: deliberate.
+    # The shared default-headers and forward-auth Middlewares live in this
+    # namespace and serve every app namespace from here. Single-tenant cluster: deliberate.
     allowCrossNamespace: true
 # Renders TLSStore/default, so every route gets the wildcard with `tls: {}`
 # and no per-service certificate reference.
@@ -86,7 +85,7 @@ tlsStore:
 ingressRoute:
   dashboard:
     # Chart default is the unexposed `traefik` entrypoint and a PathPrefix
-    # rule; a Host rule on websecure plus basic auth is what makes it
+    # rule; a Host rule on websecure plus forward-auth is what makes it
     # reachable without being open.
     enabled: true
     entryPoints:
@@ -94,7 +93,7 @@ ingressRoute:
     matchRule: Host(`traefik.${DOMAIN}`)
     middlewares:
       - name: default-headers
-      - name: dashboard-auth
+      - name: forward-auth
 # JSON to stdout, tailed into Loki by the node Alloy. Headers stay at the chart's
 # drop; query strings are dropped too, since some clients carry API keys there.
 accessLog:
