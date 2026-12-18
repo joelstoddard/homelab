@@ -18,6 +18,12 @@ spec:
       labels:
         app.kubernetes.io/name: sure
     spec:
+      # Cluster DNS cannot resolve the LAN wildcard: auth reaches Authelia on
+      # skylab through the tailscale layer's auth-client.
+      hostAliases:
+        - ip: 10.96.0.200
+          hostnames:
+            - auth.${DOMAIN}
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -74,6 +80,24 @@ spec:
                   key: SECRET_KEY_BASE
             - name: REDIS_URL
               value: redis://valkey.sure.svc:6379/1
+            # Authelia's Sure guide (docs/design/authelia.md). link_only: an
+            # OIDC login attaches to the existing user with the same verified
+            # email and never creates one.
+            - name: OIDC_ISSUER
+              value: https://auth.${DOMAIN}
+            - name: OIDC_CLIENT_ID
+              value: sure
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: sure-oidc
+                  key: client-secret
+            - name: OIDC_REDIRECT_URI
+              value: https://sure.${DOMAIN}/auth/openid_connect/callback
+            - name: OIDC_BUTTON_LABEL
+              value: Sign in with Authelia
+            - name: AUTH_JIT_MODE
+              value: link_only
           ports:
             - name: http
               containerPort: 3000
