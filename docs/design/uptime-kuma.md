@@ -59,11 +59,14 @@ undefined response` error as a bad query. A service with no
 status API (Bitwarden, Hetzner, the Debian and Proxmox mirrors) has only its
 reachability monitor.
 
-**Prefers the Pis, non-root, no auth Middleware.** As Actual
+**Prefers the Pis, non-root, behind forward-auth.** As Actual
 (`docs/design/actual.md`): a preferred arm64 affinity, uid 1000 with `fsGroup`
 on a read-only root and an `emptyDir` at `/tmp`, which meets the `restricted`
-PodSecurity profile. Uptime Kuma has its own login, so the route carries
-`default-headers` only. Its UI runs over Socket.IO, and Traefik passes the
+PodSecurity profile. The route carries `default-headers` and the shared
+`forward-auth` Middleware, Authelia on skylab (`docs/design/authelia.md`).
+Uptime Kuma's own login is turned off by hand in its UI (Settings > Security,
+"Disable Auth"), UI state on the volume, so a rebuild that wipes the volume
+means turning it off again. Its UI runs over Socket.IO, and Traefik passes the
 WebSocket upgrade with no extra Middleware.
 
 **Probes on `/api/entry-page`.** It answers 200 both before and after the
