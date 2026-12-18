@@ -149,6 +149,11 @@ pages:
                 check-url: http://sabnzbd.media.svc:8080/robots.txt
                 icon: /assets/sabnzbd.svg
 
+              - title: MeTube
+                url: https://metube.${DOMAIN}
+                check-url: http://metube.metube.svc:8081/
+                icon: /assets/metube.svg
+
           - type: split-column
             widgets:
               - type: monitor
