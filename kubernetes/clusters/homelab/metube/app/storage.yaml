@@ -1,0 +1,44 @@
+# Videos, the temp files of each download and the queue state (JSON, not
+# SQLite): Voyager's own metube dataset and export (Mapall user metube),
+# following paperless-documents' volume and mount options.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: metube-downloads
+  labels:
+    app.kubernetes.io/name: metube
+spec:
+  capacity:
+    storage: 500Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.1
+    - hard
+    - timeo=600
+    - retrans=2
+    - noatime
+    - nodiratime
+  nfs:
+    server: ${VOYAGER_IP}
+    path: /mnt/Voyager/metube
+  claimRef:
+    name: metube-downloads
+    namespace: metube
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: metube-downloads
+  labels:
+    app.kubernetes.io/name: metube
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: metube-downloads
+  resources:
+    requests:
+      storage: 500Gi
