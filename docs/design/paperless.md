@@ -83,7 +83,9 @@ password with `sops -d`. `PAPERLESS_SECRET_KEY` is generated there too and must
 never change on a live install.
 
 **Its own login and API tokens**, so no auth Middleware
-(`docs/design/ingress-tls.md`).
+(`docs/design/ingress-tls.md`). It also signs in through Authelia (OIDC,
+`PAPERLESS_OIDC_SECRET` in `secret.sops.yaml`), once connected from the
+admin's profile (`docs/design/authelia.md`, "Home clients").
 
 **Network.** `valkey-ingress` admits Paperless on 6379, plus the kubelet's probe.
 
