@@ -7,3 +7,4 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingressroute.yaml
+  - secret-oidc.sops.yaml
