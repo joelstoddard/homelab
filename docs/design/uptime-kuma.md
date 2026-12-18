@@ -65,9 +65,9 @@ on a read-only root and an `emptyDir` at `/tmp`, which meets the `restricted`
 PodSecurity profile. The route carries `default-headers` and the shared
 `forward-auth` Middleware, Authelia on skylab (`docs/design/authelia.md`).
 Uptime Kuma's own login is turned off by hand in its UI (Settings > Security,
-"Disable Auth"), UI state on the volume, so a rebuild that wipes the volume
-means turning it off again. Its UI runs over Socket.IO, and Traefik passes the
-WebSocket upgrade with no extra Middleware.
+"Disable Auth"). That setting is UI state on the volume, so a rebuild that
+wipes the volume brings the login back. Its UI runs over Socket.IO, and
+Traefik passes the WebSocket upgrade with no extra Middleware.
 
 **Probes on `/api/entry-page`.** It answers 200 both before and after the
 first-run setup; `/` redirects to the setup page until then.
