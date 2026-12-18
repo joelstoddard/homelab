@@ -187,6 +187,9 @@ configMapGenerator:
   - name: dashboard-changedetection
     files: [Services/changedetection.json]
     options: {annotations: {grafana_folder: Services}}
+  - name: dashboard-metube
+    files: [Services/metube.json]
+    options: {annotations: {grafana_folder: Services}}
   - name: dashboard-spliit
     files: [Services/spliit.json]
     options: {annotations: {grafana_folder: Services}}
