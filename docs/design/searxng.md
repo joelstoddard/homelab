@@ -29,10 +29,10 @@ Three constraints:
 
 ## Design
 
-**No authentication, LAN and tailnet as the boundary.** The per-service
-basic-auth pattern that fronts the Traefik dashboard and Longhorn is wrong
-here: a search engine is used dozens of times a day from the URL bar, and a
-basic-auth prompt on every keyword query makes that unusable. It also breaks
+**No authentication, LAN and tailnet as the boundary.** The Authelia
+forward-auth that fronts the Traefik dashboard and Longhorn is wrong here: a
+search engine is used dozens of times a day from the URL bar, and an auth
+prompt in front of keyword queries makes that unusable. It also breaks
 the OpenSearch flow that registers the instance as a browser search engine.
 The trade is explicit — anyone already on the LAN or the tailnet can search.
 

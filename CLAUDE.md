@@ -403,11 +403,9 @@ enforces both (`docs/design/skylab-monitoring.md`). The shared `default-headers`
 Middleware (Authelia on skylab at `https://auth.${DOMAIN}:8443/api/authz/forward-auth`,
 skylab Traefik's `authz` entry point, which keeps the forwarded headers,
 reached through the `auth-client` device; it fails closed, and a device off the
-tailnet cannot log in, `docs/design/authelia.md`) and one `<service>-auth`
-basic-auth Middleware per other service that has no login of its own
-(`dashboard-auth`, `longhorn-auth`, `it-tools-auth`, `bentopdf-auth`,
-`changedetection-auth` — there is no shared `basic-auth`, and a
-shared credential is deliberately rejected) live in the `traefik` namespace
+tailnet cannot log in, `docs/design/authelia.md`; it fronts every service
+with no login of its own except Spliit and SearXNG, and the only basic-auth
+Middleware is `ingest-auth`) live in the `traefik` namespace
 but in their own layer, `traefik-middlewares/`
 (`dependsOn: traefik, cluster-secrets`, substituted for Authelia's
 address): the `Middleware` CRD ships inside the chart's `crds/`
@@ -500,7 +498,7 @@ probes: PodSecurity baseline forbids `NET_RAW`. See
 `searxng/` (`dependsOn: traefik, traefik-middlewares, cluster-secrets`,
 substituted) is the first user-facing app: one stateless SearXNG pod on
 `searx.${DOMAIN}` plus a Valkey for the bot-detection limiter, and the
-documented exception to the per-service basic-auth rule — a prompt on every
+documented exception to forward-auth — a prompt on every
 keyword query makes a search engine unusable and breaks the OpenSearch flow.
 Most settings are `SEARXNG_*` env vars on the Deployment; `settings.yml`
 exists only because `general.open_metrics` has no env override. That password
@@ -567,11 +565,12 @@ impossible, not merely unwise. See `docs/design/home-assistant.md`.
 `actual/` and `uptime-kuma/` (`dependsOn: traefik, traefik-middlewares, longhorn,
 cluster-secrets`, substituted, no `decryption`) are Actual, the finance
 manager, on `actual.${DOMAIN}`, and Uptime Kuma, a status page with no
-notifications, on `uptime.${DOMAIN}`. Each is one replica, `Recreate`, its
-own login, a preferred arm64 affinity and a Longhorn RWO volume (2Gi / 1Gi),
+notifications, on `uptime.${DOMAIN}`. Each is one replica, `Recreate`, a
+preferred arm64 affinity and a Longhorn RWO volume (2Gi / 1Gi),
 running as uid 1000 on a read-only root. Both keep SQLite on Longhorn,
 never on Voyager: SQLite corrupts on NFS. Uptime Kuma pins
-`UPTIME_KUMA_DB_TYPE=sqlite`, its monitors are UI state with no backup until
+`UPTIME_KUMA_DB_TYPE=sqlite` and sits behind `forward-auth` with its own
+login turned off in its UI, its monitors are UI state with no backup until
 #228, and they reach targets by `.svc` name or address because cluster DNS
 cannot resolve the LAN wildcard. See `docs/design/actual.md` and
 `docs/design/uptime-kuma.md`.
@@ -590,10 +589,10 @@ A `CiliumNetworkPolicy` limits egress to cluster DNS and `ntfy.sh:443`. See
 substituted, no `decryption`) is ShareVB's maintained IT-Tools fork on
 `it-tools.${DOMAIN}`, not the stale upstream: one static app pod plus four
 helpers (network utils, HTML-to-PDF, cors-anywhere, a WebSocket TCP/UDP
-bridge) under `/svc/<name>` on the same hostname, all behind the one
-`it-tools-auth` Middleware, so `tools-settings.json` holds URLs and never a
-credential (the app serves it publicly). That Middleware sets
-`removeHeader: true` because cors-anywhere forwards headers to the sites it
+bridge) under `/svc/<name>` on the same hostname, all behind `forward-auth`,
+so `tools-settings.json` holds URLs and never a credential (the app serves it
+publicly). Every helper route adds `strip-cookie`, deleting the domain-wide
+Authelia cookie, because cors-anywhere forwards headers to the sites it
 fetches. Traefik's `sanitizePath` turns `/https://host` into `/https:/host`
 and refuses to put `//` back, so the cors route rewrites it to `host:443`;
 those replacements are `$${1}` in git. `helpers-egress` allows only DNS and
@@ -601,11 +600,11 @@ the `world` entity (cluster pods, nodes and LB addresses are unreachable)
 and denies TrueNAS NFS plus the Kubernetes and Talos API ports everywhere,
 because the control-plane VIP is `world` to Cilium. Every `/svc/*` rule also
 matches `Sec-Fetch-Site: same-origin`, so no other site can drive a helper
-with the cached credential. No Docker image downloader: Talos has no Docker
+with the session. No Docker image downloader: Talos has no Docker
 socket. See `docs/design/it-tools.md`.
 `bentopdf/` (`dependsOn: traefik, traefik-middlewares, cluster-secrets`,
 substituted, no `decryption`) is BentoPDF's upstream `bentopdf-simple` image
-on `bentopdf.${DOMAIN}`, behind its own `bentopdf-auth`: one stateless
+on `bentopdf.${DOMAIN}`, behind `forward-auth`: one stateless
 nginx pod, uid 101 on a read-only root with three `emptyDir`s it cannot
 start without. Every tool runs in the browser, and the advanced ones
 (PyMuPDF, Ghostscript, CoherentPDF, OCR) load WASM from jsDelivr, a
@@ -613,7 +612,7 @@ deliberate trade-off: self-hosting it means our own image. See
 `docs/design/bentopdf.md`.
 `changedetection/` (`dependsOn: traefik, traefik-middlewares, longhorn,
 cluster-secrets`, substituted, no `decryption`) is changedetection.io on
-`changedetection.${DOMAIN}`, behind its own `changedetection-auth`, watching
+`changedetection.${DOMAIN}`, behind `forward-auth`, watching
 product prices and stock: the app (uid 1000, 1Gi Longhorn datastore,
 `Recreate`) and `sockpuppetbrowser`, a Chrome started `--no-sandbox` that only
 the app may reach. Both pods fetch any URL a watch names, so

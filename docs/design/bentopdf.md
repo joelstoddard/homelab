@@ -58,11 +58,9 @@ and served from a secure context. The image's nginx sends
 `Cross-Origin-Embedder-Policy: credentialless` on every response, and
 Traefik provides HTTPS with the wildcard certificate.
 
-**Its own credential.** BentoPDF has no login, so the one route carries
-`bentopdf-auth`, a basic-auth Middleware in `traefik-middlewares/` whose
-Secret, `bentopdf-auth-users`, sits in `traefik/app/` beside the other
-per-service credentials (`docs/design/ingress-tls.md`). The layer itself has
-no `decryption`.
+**Behind forward-auth.** BentoPDF has no login, so the one route carries the
+shared `forward-auth` Middleware, Authelia on skylab
+(`docs/design/authelia.md`). The layer itself has no `decryption`.
 
 **Arm64 preferred.** Like Actual and Uptime Kuma, the pod prefers the Pis,
 which keeps the NUCs' memory for the workloads that need it. 16Mi requested

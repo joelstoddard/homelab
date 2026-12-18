@@ -8,6 +8,17 @@ spec:
     regex:
       - ^/svc/[a-z]+
 ---
+# An empty value deletes the header. The Authelia session cookie is set on the
+# whole domain, so it must never reach a helper (docs/design/it-tools.md).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-cookie
+spec:
+  headers:
+    customRequestHeaders:
+      Cookie: ""
+---
 # cors-anywhere answers 400 to a request without Origin or X-Requested-With,
 # and a same-origin GET from the browser carries neither.
 apiVersion: traefik.io/v1alpha1

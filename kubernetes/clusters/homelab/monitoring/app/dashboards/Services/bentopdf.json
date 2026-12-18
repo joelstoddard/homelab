@@ -204,7 +204,7 @@
         "x": 0,
         "y": 4
       },
-      "description": "Sustained 4xx here is the bentopdf-auth middleware refusing, not BentoPDF.",
+      "description": "Sustained 4xx here is the forward-auth middleware refusing, not BentoPDF.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

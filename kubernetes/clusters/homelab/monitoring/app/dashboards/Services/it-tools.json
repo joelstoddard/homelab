@@ -316,7 +316,7 @@
         "x": 0,
         "y": 4
       },
-      "description": "Sustained 401 is the it-tools-auth middleware refusing. A 404 on /svc/* is a cross-site request: those rules need Sec-Fetch-Site same-origin, so it fell through to the app.",
+      "description": "A 401 on /svc/* is the forward-auth middleware refusing a request with no Authelia session. A 404 on /svc/* is a cross-site request: those rules need Sec-Fetch-Site same-origin, so it fell through to the app.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
