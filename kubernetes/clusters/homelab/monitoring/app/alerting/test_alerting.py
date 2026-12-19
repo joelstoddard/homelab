@@ -146,6 +146,10 @@ class Rules(unittest.TestCase):
         self.assertIn("probe_success", expr)
         self.assertNotIn("up", expr.replace("probe_success", ""))
 
+    def test_probe_rule_ignores_the_operator(self):
+        expr = rule("infra-probe-failing")["data"][0]["model"]["expr"]
+        self.assertIn('instance!="operator"', expr)
+
 
 class Wiring(unittest.TestCase):
     def setUp(self):

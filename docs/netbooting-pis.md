@@ -27,9 +27,10 @@ never changes between renders. A new operator, or a moved one, is a re-render
 rebooted to prove the path, before any other Pi reboots.
 
 `OPERATOR_IP` in `cluster-secrets` feeds a blackbox `http_2xx` probe of
-`/boot/uboot.scr` on the operator's Caddy; `infra-probe-failing` alerts after
-10 minutes of failure, which covers an operator that is off, out of battery or
-on another address.
+`/boot/uboot.scr` on the operator's Caddy, shown on the Blackbox dashboard.
+`infra-probe-failing` ignores it, because the operator is switched off by
+design. Check the probe before rebooting a Pi: it fails when the operator is
+off, out of battery or on another address.
 
 The PXE dnsmasq binds only the default-route interface (`interface=` +
 `bind-interfaces`), so it shares the host with another dnsmasq, such as

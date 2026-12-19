@@ -32,6 +32,7 @@ groups:
         annotations:
           summary: '{{ $labels.job }} target {{ $labels.instance }} has been down for 15m'
       # A failed blackbox probe still scrapes with up == 1, so the rule above never sees it.
+      # The operator is switched off by design; its probe stays on the dashboard only.
       - uid: infra-probe-failing
         title: Probe failing
         condition: C
@@ -42,7 +43,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'min by (instance, module) (probe_success)'
+              expr: 'min by (instance, module) (probe_success{instance!="operator"})'
           - refId: B
             datasourceUid: __expr__
             model: {refId: B, type: reduce, expression: A, reducer: last}
