@@ -100,7 +100,8 @@ kubernetes/
         │   ├── ks.yaml                   # Flux Kustomization, dependsOn traefik + cluster-secrets, postBuild — the Middleware CRD ships in the chart
         │   └── app/
         │       ├── kustomization.yaml    # namespace traefik (both CRs are namespaced, unlike the ClusterIssuers)
-        │       └── middlewares.yaml      # default-headers (HSTS), forward-auth (Authelia)
+        │       ├── middlewares.yaml      # default-headers (HSTS), forward-auth (Authelia)
+        │       └── serverstransport.yaml # lan-insecure: skips verifying the self-signed LAN backends (lan-services)
         ├── lan-services/
         │   ├── ks.yaml                   # Flux Kustomization "lan-services", dependsOn traefik + traefik-middlewares + cluster-secrets, postBuild
         │   └── app/
@@ -144,7 +145,7 @@ kubernetes/
         │       ├── helmrepositories.yaml # prometheus-community + grafana-community
         │       ├── prometheus/           # HelmRelease + values: remote-write receiver, empty scrape config
         │       ├── loki/                 # HelmRelease + values: Monolithic mode, filesystem on a Longhorn PVC
-        │       ├── grafana/              # HelmRelease + values: stateless, fixed prometheus/loki datasource UIDs
+        │       ├── grafana/              # HelmRelease + values: config from git, a 1Gi Longhorn volume for annotations, fixed prometheus/loki datasource UIDs
         │       ├── ingest/               # the off-cluster write paths: ingest-auth Middleware + Secret, two IngressRoutes
         │       ├── secret-grafana-admin.sops.yaml  # admin password
         │       └── dashboards/           # JSON dashboards as ConfigMaps, substitute disabled (see its README)
@@ -488,7 +489,8 @@ kubectl --context homelab -n longhorn-system port-forward svc/longhorn-frontend 
 
 `monitoring/` holds the backends: Prometheus (a remote-write receiver only —
 nothing in its own scrape config), Loki (Monolithic, filesystem on a
-Longhorn PVC) and a stateless Grafana whose datasources have fixed UIDs
+Longhorn PVC) and a Grafana whose config is all from git, whose 1Gi Longhorn
+volume holds annotations only, whose datasources have fixed UIDs
 (`prometheus`, `loki`) and whose dashboards come from git. Rationale:
 [`docs/design/observability.md`](../docs/design/observability.md).
 

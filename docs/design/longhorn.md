@@ -40,8 +40,9 @@ disabled). 1 GbE throughout.
   **write latency is bounded by Pi USB-storage + 1 GbE.** Measured below.
 - `nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod` so
   a stateful pod on a dead node fails over instead of staying Terminating.
-- UI stays ClusterIP (no auth): `kubectl -n longhorn-system port-forward
-  svc/longhorn-frontend 8080:80`.
+- UI at `longhorn.${DOMAIN}` behind Authelia forward-auth, group `admins`
+  only (`docs/design/authelia.md`). Without Traefik or Authelia:
+  `kubectl -n longhorn-system port-forward svc/longhorn-frontend 8080:80`.
 
 ### Talos prerequisites
 
