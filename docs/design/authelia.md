@@ -265,7 +265,7 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 | Actual | yes (#705) | no PKCE (`require_pkce: false`); the first OIDC user becomes the owner, permanently |
 | Sure | yes (#706) | the email must be verified and match a user |
 | Dawarich | yes (#707) | no Authelia guide: the client follows Dawarich 1.24's source; `OIDC_PKCE_ENABLED=true` |
-| Proxmox VE | #703 | the realm is set in the GUI, outside git; the NUCs reach the issuer through the LAN path |
+| Proxmox VE | yes (#703) | the redirect URI is the page's origin, so every NUC name is listed with and without `:8443`; the realm lives in `/etc/pve`, outside git |
 | Immich | #163 | mobile redirect URI `app.immich:///oauth-callback` |
 | Open WebUI | #166 | `ENABLE_OAUTH_SIGNUP`; roles from `groups` |
 | Guacamole | #171 | implicit flow only: a public client, no PKCE |
@@ -350,7 +350,8 @@ Each home client keeps its local login as break glass. The client secret is
 `actual-oidc`, `sure-oidc`, `dawarich-oidc`), except Paperless's, which is
 `PAPERLESS_OIDC_SECRET` in `paperless-secrets`, expanded by the kubelet into
 `PAPERLESS_SOCIALACCOUNT_PROVIDERS` as `$(PAPERLESS_OIDC_SECRET)`; Flux's
-substitution leaves `$(...)` alone. Steps outside git:
+substitution leaves `$(...)` alone. Proxmox VE's is `proxmox_oidc_client_key`
+in `ansible/inventory/group_vars/proxmox.sops.yaml`. Steps outside git:
 
 1. **Grafana.** None. Group `admins` maps to Admin, anyone else to Viewer;
    the local admin keeps the login form.
@@ -360,7 +361,27 @@ substitution leaves `$(...)` alone. Steps outside git:
 3. **Actual.** In Settings, switch the server to OpenID once ("Start using
    OpenID"). The owner signs in first: the first OIDC user becomes the
    server owner, permanently.
-4. **Sure and Dawarich.** The Authelia user's email must equal the existing
+4. **Proxmox VE.** The realm is cluster-wide, in `/etc/pve/domains.cfg`, so
+   it is created once on any NUC, with the client key on stdin rather than
+   the command line:
+
+   ```
+   pveum realm add authelia --type openid --issuer-url https://auth.${DOMAIN} \
+     --client-id proxmox --client-key "$key" \
+     --username-claim preferred_username --scopes 'openid email profile groups' \
+     --autocreate 1 --groups-claim groups --groups-overwrite 1
+   pveum group add admins-authelia
+   pveum acl modify / --groups admins-authelia --roles Administrator
+   ```
+
+   PVE suffixes a claimed group with the realm, so Authelia's `admins` is
+   `admins-authelia`, and only groups that already exist are joined. An
+   Authelia user outside `admins` is created with no permissions.
+   `--username-claim` cannot change after creation; `preferred_username`
+   makes users `<authelia user>@authelia`. `root@pam` and the `pam` realm stay
+   as break glass, and `pam` stays the default realm. The NUCs reach the
+   issuer through the LAN path.
+5. **Sure and Dawarich.** The Authelia user's email must equal the existing
    account's email: Sure's `AUTH_JIT_MODE=link_only` and Dawarich's
    `OIDC_AUTO_REGISTER=false` attach an OIDC login to that account and never
    create one.
