@@ -174,3 +174,26 @@ identity_providers:
         access_token_signed_response_alg: none
         userinfo_signed_response_alg: none
         token_endpoint_auth_method: client_secret_basic
+      # Proxmox VE sends the page's origin as the redirect URI: each NUC on websecure and on uploads.
+      - client_id: proxmox
+        client_name: Proxmox VE
+        client_secret: {{ secret "/secrets/oidc-proxmox-digest" | msquote }}
+        public: false
+        authorization_policy: two_factor
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - https://rumba.${DOMAIN}
+          - https://rumba.${DOMAIN}:8443
+          - https://tango.${DOMAIN}
+          - https://tango.${DOMAIN}:8443
+          - https://salsa.${DOMAIN}
+          - https://salsa.${DOMAIN}:8443
+          - https://samba.${DOMAIN}
+          - https://samba.${DOMAIN}:8443
+        scopes: [openid, email, profile, groups]
+        response_types: [code]
+        grant_types: [authorization_code]
+        access_token_signed_response_alg: none
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic
