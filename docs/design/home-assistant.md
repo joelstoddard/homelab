@@ -56,10 +56,10 @@ for anyone reaching a node other than the one currently running the pod.
 `Cluster` is the only setting that matches a single, movable replica.
 
 **No auth middleware in front of it.** Home Assistant has its own accounts,
-sessions and optional two-factor; a basic-auth prompt ahead of that breaks
-the companion app, webhooks and push notifications outright. This is the
-third documented exception to the per-service basic-auth pattern, after
-SearXNG and Jellyfin, for the same shape of reason: a login screen that
+sessions and optional two-factor; an auth Middleware ahead of that, the
+Authelia redirect or a basic-auth prompt, breaks the companion app, webhooks
+and push notifications outright. This is the third documented exception to
+an auth Middleware in front of a service, after SearXNG and Jellyfin, for the same shape of reason: a login screen that
 isn't the app's own login screen breaks the thing it's meant to protect.
 
 **The runtime keeps its default capability set; `drop: [ALL]` is wrong
