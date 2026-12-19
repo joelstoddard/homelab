@@ -120,6 +120,23 @@
   "templating": {
     "list": [
       {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "custom",
+        "description": "Home series carry no cluster label, skylab's carry cluster=\"skylab\". All aggregates both.",
+        "query": "homelab : ^$, skylab : skylab",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
         "name": "namespace",
         "label": "Namespace",
         "type": "query",
@@ -128,10 +145,10 @@
           "uid": "prometheus"
         },
         "query": {
-          "query": "label_values(kube_pod_owner, namespace)",
+          "query": "label_values(kube_pod_owner{cluster=~\"${cluster:raw}\"}, namespace)",
           "refId": "namespace"
         },
-        "definition": "label_values(kube_pod_owner, namespace)",
+        "definition": "label_values(kube_pod_owner{cluster=~\"${cluster:raw}\"}, namespace)",
         "refresh": 1,
         "sort": 1,
         "includeAll": false,
@@ -147,10 +164,10 @@
           "uid": "prometheus"
         },
         "query": {
-          "query": "query_result(group by (workload) (label_replace(kube_replicaset_owner{namespace=\"$namespace\", owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\") or label_replace(kube_pod_owner{namespace=\"$namespace\", owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
+          "query": "query_result(group by (workload) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\") or label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
           "refId": "workload"
         },
-        "definition": "query_result(group by (workload) (label_replace(kube_replicaset_owner{namespace=\"$namespace\", owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\") or label_replace(kube_pod_owner{namespace=\"$namespace\", owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
+        "definition": "query_result(group by (workload) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\") or label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
         "regex": "/workload=\"([^\"]+)\"/",
         "refresh": 2,
         "sort": 1,
@@ -195,7 +212,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(max_over_time(kube_pod_container_status_restarts_total{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\"}[$__range]) - min_over_time(kube_pod_container_status_restarts_total{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\"}[$__range]))",
+          "expr": "sum(max_over_time(kube_pod_container_status_restarts_total{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\"}[$__range]) - min_over_time(kube_pod_container_status_restarts_total{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\"}[$__range]))",
           "instant": true
         }
       ],
@@ -255,7 +272,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max by (reason) (topk(1, kube_pod_container_status_last_terminated_reason{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\"} * on (namespace, pod, container) group_left () max by (namespace, pod, container) (kube_pod_container_status_last_terminated_timestamp{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\"} > 0))) * 1000",
+          "expr": "max by (cluster, reason) (topk(1, kube_pod_container_status_last_terminated_reason{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\"} * on (cluster, namespace, pod, container) group_left () max by (cluster, namespace, pod, container) (kube_pod_container_status_last_terminated_timestamp{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\"} > 0))) * 1000",
           "legendFormat": "{{reason}}",
           "instant": true
         }
@@ -324,7 +341,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(kube_pod_status_ready{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", condition=\"true\"})",
+          "expr": "sum(kube_pod_status_ready{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", condition=\"true\"})",
           "legendFormat": "Ready",
           "instant": true
         },
@@ -334,7 +351,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "max(kube_deployment_spec_replicas{namespace=\"$namespace\", deployment=\"$workload\"} or kube_statefulset_replicas{namespace=\"$namespace\", statefulset=\"$workload\"} or kube_daemonset_status_desired_number_scheduled{namespace=\"$namespace\", daemonset=\"$workload\"})",
+          "expr": "max(kube_deployment_spec_replicas{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", deployment=\"$workload\"} or kube_statefulset_replicas{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", statefulset=\"$workload\"} or kube_daemonset_status_desired_number_scheduled{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", daemonset=\"$workload\"})",
           "legendFormat": "Desired",
           "instant": true
         }
@@ -385,7 +402,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(rate(traefik_service_requests_total{service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\", code=~\"5..\"}[$__rate_interval])) or sum(rate(traefik_service_requests_total{service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\"}[$__rate_interval])) * 0",
+          "expr": "sum(rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\", code=~\"5..\"}[$__rate_interval])) or sum(rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\"}[$__rate_interval])) * 0",
           "instant": true
         }
       ],
@@ -460,7 +477,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max by (container) (container_memory_working_set_bytes{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", container!=\"\", container!=\"POD\"})",
+          "expr": "max by (cluster, container) (container_memory_working_set_bytes{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", container!=\"\", container!=\"POD\"})",
           "legendFormat": "{{container}} working set"
         },
         {
@@ -469,7 +486,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "max by (container) (kube_pod_container_resource_requests{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", resource=\"memory\"})",
+          "expr": "max by (cluster, container) (kube_pod_container_resource_requests{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", resource=\"memory\"})",
           "legendFormat": "{{container}} request"
         },
         {
@@ -478,7 +495,7 @@
             "uid": "prometheus"
           },
           "refId": "C",
-          "expr": "max by (container) (kube_pod_container_resource_limits{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", resource=\"memory\"})",
+          "expr": "max by (cluster, container) (kube_pod_container_resource_limits{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", resource=\"memory\"})",
           "legendFormat": "{{container}} limit"
         }
       ],
@@ -540,7 +557,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max by (container) (rate(container_cpu_usage_seconds_total{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", container!=\"\", container!=\"POD\"}[$__rate_interval]))",
+          "expr": "max by (cluster, container) (rate(container_cpu_usage_seconds_total{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", container!=\"\", container!=\"POD\"}[$__rate_interval]))",
           "legendFormat": "{{container}} usage"
         },
         {
@@ -549,7 +566,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "max by (container) (kube_pod_container_resource_limits{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", resource=\"cpu\"})",
+          "expr": "max by (cluster, container) (kube_pod_container_resource_limits{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", resource=\"cpu\"})",
           "legendFormat": "{{container}} limit"
         }
       ],
@@ -611,7 +628,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max by (container) (rate(container_cpu_cfs_throttled_periods_total{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", container!=\"\", container!=\"POD\"}[$__rate_interval]) / clamp_min(rate(container_cpu_cfs_periods_total{namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", container!=\"\", container!=\"POD\"}[$__rate_interval]), 1))",
+          "expr": "max by (cluster, container) (rate(container_cpu_cfs_throttled_periods_total{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", container!=\"\", container!=\"POD\"}[$__rate_interval]) / clamp_min(rate(container_cpu_cfs_periods_total{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", pod=~\"$workload-([b-df-hj-np-tv-xz24-9]{1,10}-)?[b-df-hj-np-tv-xz24-9]{5}|$workload-[0-9]+\", container!=\"\", container!=\"POD\"}[$__rate_interval]), 1))",
           "legendFormat": "{{container}}"
         }
       ],
@@ -664,7 +681,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum by (code) (rate(traefik_service_requests_total{service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\"}[$__rate_interval]))",
+          "expr": "sum by (cluster, code) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\"}[$__rate_interval]))",
           "legendFormat": "{{code}}"
         }
       ],
@@ -705,7 +722,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "(sum(rate(traefik_service_requests_total{service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\", code=~\"5..\"}[$__rate_interval])) or sum(rate(traefik_service_requests_total{service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\"}[$__rate_interval])) * 0) / sum(rate(traefik_service_requests_total{service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\"}[$__rate_interval]))",
+          "expr": "(sum(rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\", code=~\"5..\"}[$__rate_interval])) or sum(rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\"}[$__rate_interval])) * 0) / sum(rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\"}[$__rate_interval]))",
           "legendFormat": "5xx share"
         }
       ],
@@ -745,7 +762,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_service_request_duration_seconds_bucket{service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (cluster, le) (rate(traefik_service_request_duration_seconds_bucket{cluster=~\"${cluster:raw}\", service=~\"$namespace-$workload-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\"}[$__rate_interval])))",
           "legendFormat": "p95"
         }
       ],
@@ -886,7 +903,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "group by (app) (label_replace(kube_replicaset_owner{namespace=\"$namespace\", owner_name=\"$workload\", owner_name=~\"(sonarr|radarr|prowlarr|lidarr|bazarr|sabnzbd|jellyfin|home-assistant|searxng|glance|media-egress|tailscale|lancache|actual|uptime-kuma|seerr|flaresolverr|qbittorrent)(-exporter)?\"}, \"app\", \"$1\", \"owner_name\", \"(.+?)(-exporter)?\"))",
+          "expr": "group by (cluster, app) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", owner_name=\"$workload\", owner_name=~\"(sonarr|radarr|prowlarr|lidarr|bazarr|sabnzbd|jellyfin|home-assistant|searxng|glance|media-egress|tailscale|lancache|actual|uptime-kuma|seerr|flaresolverr|qbittorrent)(-exporter)?\"}, \"app\", \"$1\", \"owner_name\", \"(.+?)(-exporter)?\"))",
           "legendFormat": "{{app}}",
           "instant": true
         }

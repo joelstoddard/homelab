@@ -176,7 +176,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(go_info{namespace=\"$namespace\",pod=~\".*-controller-.*\"})",
+          "expr": "sum(go_info{cluster=~\"${cluster:raw}\", namespace=\"$namespace\",pod=~\".*-controller-.*\"})",
           "interval": "",
           "legendFormat": "pods",
           "refId": "A"
@@ -242,7 +242,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "max(workqueue_longest_running_processor_seconds{namespace=\"$namespace\",pod=~\".*-controller-.*\"})",
+          "expr": "max(workqueue_longest_running_processor_seconds{cluster=~\"${cluster:raw}\", namespace=\"$namespace\",pod=~\".*-controller-.*\"})",
           "hide": false,
           "interval": "",
           "legendFormat": "seconds",
@@ -307,7 +307,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(go_memstats_alloc_bytes{namespace=\"$namespace\",pod=~\".*-controller-.*\"})",
+          "expr": "sum(go_memstats_alloc_bytes{cluster=~\"${cluster:raw}\", namespace=\"$namespace\",pod=~\".*-controller-.*\"})",
           "interval": "",
           "legendFormat": "",
           "refId": "A"
@@ -372,7 +372,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(rest_client_requests_total{namespace=\"$namespace\",pod=~\".*-controller-.*\"}[$__rate_interval]))",
+          "expr": "sum(rate(rest_client_requests_total{cluster=~\"${cluster:raw}\", namespace=\"$namespace\",pod=~\".*-controller-.*\"}[$__rate_interval]))",
           "interval": "",
           "legendFormat": "requests",
           "refId": "A"
@@ -467,7 +467,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(rest_client_requests_total{namespace=\"$namespace\"}[$__rate_interval]))",
+          "expr": "sum(rate(rest_client_requests_total{cluster=~\"${cluster:raw}\", namespace=\"$namespace\"}[$__rate_interval]))",
           "hide": false,
           "interval": "",
           "legendFormat": "total",
@@ -477,7 +477,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(rest_client_requests_total{namespace=\"$namespace\",code!~\"2..\"}[$__rate_interval]))",
+          "expr": "sum(rate(rest_client_requests_total{cluster=~\"${cluster:raw}\", namespace=\"$namespace\",code!~\"2..\"}[$__rate_interval]))",
           "hide": false,
           "interval": "",
           "legendFormat": "errors",
@@ -596,7 +596,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "rate(process_cpu_seconds_total{namespace=\"$namespace\",pod=~\".*-controller-.*\"}[$__rate_interval])",
+          "expr": "rate(process_cpu_seconds_total{cluster=~\"${cluster:raw}\", namespace=\"$namespace\",pod=~\".*-controller-.*\"}[$__rate_interval])",
           "interval": "",
           "legendFormat": "{{pod}}",
           "refId": "A"
@@ -691,7 +691,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(container_memory_working_set_bytes{namespace=\"$namespace\",container!=\"POD\",container!=\"\",pod=~\".*-controller-.*\"}) by (pod)",
+          "expr": "sum(container_memory_working_set_bytes{cluster=~\"${cluster:raw}\", namespace=\"$namespace\",container!=\"POD\",container!=\"\",pod=~\".*-controller-.*\"}) by (cluster, pod)",
           "hide": false,
           "interval": "",
           "legendFormat": "{{pod}}",
@@ -810,7 +810,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "workqueue_longest_running_processor_seconds{name=\"kustomization\"}",
+          "expr": "workqueue_longest_running_processor_seconds{cluster=~\"${cluster:raw}\", name=\"kustomization\"}",
           "hide": false,
           "interval": "",
           "legendFormat": "kustomizations",
@@ -906,7 +906,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"kustomization\",result!=\"error\"}[$__rate_interval])) by (controller) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"kustomization\",result!=\"error\"}[$__rate_interval])) by (cluster, controller) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "successful reconciliations ",
@@ -916,7 +916,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"kustomization\",result=\"error\"}[$__rate_interval])) by (controller) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"kustomization\",result=\"error\"}[$__rate_interval])) by (cluster, controller) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "failed reconciliations ",
@@ -1036,7 +1036,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"gitrepository\",result!=\"error\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"gitrepository\",result!=\"error\"}[$__rate_interval])) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "successful git pulls",
@@ -1046,7 +1046,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"gitrepository\",result=\"error\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"gitrepository\",result=\"error\"}[$__rate_interval])) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "failed git pulls",
@@ -1142,7 +1142,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"ocirepository\",result!=\"error\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"ocirepository\",result!=\"error\"}[$__rate_interval])) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "successful oci pulls",
@@ -1152,7 +1152,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"ocirepository\",result=\"error\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"ocirepository\",result=\"error\"}[$__rate_interval])) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "failed oci pulls",
@@ -1248,7 +1248,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"helmrepository\",result!=\"error\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"helmrepository\",result!=\"error\"}[$__rate_interval])) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "successful helm pulls",
@@ -1258,7 +1258,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"helmrepository\",result=\"error\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"helmrepository\",result=\"error\"}[$__rate_interval])) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "failed helm pulls",
@@ -1354,7 +1354,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"bucket\",result!=\"error\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"bucket\",result!=\"error\"}[$__rate_interval])) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "successful bucket pulls",
@@ -1364,7 +1364,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"bucket\",result=\"error\"}[$__rate_interval])) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"bucket\",result=\"error\"}[$__rate_interval])) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "failed bucket pulls",
@@ -1483,7 +1483,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, sum(rate(controller_runtime_reconcile_time_seconds_bucket{controller=\"helmrelease\"}[5m])) by (le))",
+          "expr": "histogram_quantile(0.50, sum(rate(controller_runtime_reconcile_time_seconds_bucket{cluster=~\"${cluster:raw}\", controller=\"helmrelease\"}[5m])) by (cluster, le))",
           "hide": true,
           "interval": "",
           "legendFormat": "P50",
@@ -1493,7 +1493,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.90, sum(rate(controller_runtime_reconcile_time_seconds_bucket{controller=\"helmrelease\"}[5m])) by (le))",
+          "expr": "histogram_quantile(0.90, sum(rate(controller_runtime_reconcile_time_seconds_bucket{cluster=~\"${cluster:raw}\", controller=\"helmrelease\"}[5m])) by (cluster, le))",
           "hide": true,
           "interval": "",
           "legendFormat": "P90",
@@ -1503,7 +1503,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum(rate(controller_runtime_reconcile_time_seconds_bucket{controller=\"helmrelease\"}[5m])) by (le))",
+          "expr": "histogram_quantile(0.99, sum(rate(controller_runtime_reconcile_time_seconds_bucket{cluster=~\"${cluster:raw}\", controller=\"helmrelease\"}[5m])) by (cluster, le))",
           "hide": false,
           "interval": "",
           "legendFormat": "P99",
@@ -1599,7 +1599,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"helmrelease\",result!=\"error\"}[$__rate_interval])) by (controller) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"helmrelease\",result!=\"error\"}[$__rate_interval])) by (cluster, controller) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "successful reconciliations ",
@@ -1609,7 +1609,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"helmrelease\",result=\"error\"}[$__rate_interval])) by (controller) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"helmrelease\",result=\"error\"}[$__rate_interval])) by (cluster, controller) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "failed reconciliations ",
@@ -1705,7 +1705,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"helmchart\",result!=\"error\"}[$__rate_interval])) by (controller) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"helmchart\",result!=\"error\"}[$__rate_interval])) by (cluster, controller) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "successful chart pulls",
@@ -1715,7 +1715,7 @@
           "datasource": {
             "uid": "prometheus"
           },
-          "expr": "sum(rate(controller_runtime_reconcile_total{controller=\"helmchart\",result=\"error\"}[$__rate_interval])) by (controller) * 60",
+          "expr": "sum(rate(controller_runtime_reconcile_total{cluster=~\"${cluster:raw}\", controller=\"helmchart\",result=\"error\"}[$__rate_interval])) by (cluster, controller) * 60",
           "format": "time_series",
           "interval": "",
           "legendFormat": "failed chart pulls",
@@ -1734,6 +1734,23 @@
   ],
   "templating": {
     "list": [
+      {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "custom",
+        "description": "Home series carry no cluster label, skylab's carry cluster=\"skylab\". All aggregates both.",
+        "query": "homelab : ^$, skylab : skylab",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0
+      },
       {
         "current": {
           "selected": false,
@@ -1761,14 +1778,14 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "workqueue_work_duration_seconds_count",
+        "definition": "workqueue_work_duration_seconds_count{cluster=~\"${cluster:raw}\"}",
         "hide": 0,
         "includeAll": false,
         "multi": false,
         "name": "namespace",
         "options": [],
         "query": {
-          "query": "workqueue_work_duration_seconds_count",
+          "query": "workqueue_work_duration_seconds_count{cluster=~\"${cluster:raw}\"}",
           "refId": "Prometheus-namespace-Variable-Query"
         },
         "refresh": 2,
