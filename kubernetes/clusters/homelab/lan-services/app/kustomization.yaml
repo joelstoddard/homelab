@@ -13,3 +13,4 @@ resources:
   - voyager.yaml
   - pihole-pair.yaml
   - hubble.yaml
+  - auth.yaml
