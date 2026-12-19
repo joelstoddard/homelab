@@ -78,10 +78,12 @@ It collects:
    `gitea_*` counts and the Go process series. Forgejo serves TLS itself, so
    the scrape sets `server_name` to `forgejo.${DOMAIN}`.
 3. Node metrics, from the unix exporter in-process over `/proc` and `/sys`
-   hostPath mounts. `node_network_*` describe the pod's interface, since the
-   pod has its own network namespace. The series carry `instance="skylab"`
-   and no `node` label, as a NUC's do: the home Kubernetes dashboards select
-   their nodes by `node`, and `Hosts/skylab.json` selects by `instance`.
+   hostPath mounts. `/proc/net` is the pod's own network namespace, so the
+   `node_network_*`, `node_netstat_*`, `node_sockstat_*` and
+   `node_nf_conntrack_*` series describe the pod and are dropped. The series carry `instance="skylab"`
+   and `node="skylab"`: `Hosts/skylab.json` selects by `instance`, and the
+   Kubernetes dashboards select nodes by `node` and count skylab among them
+   under their `cluster` variable's All.
 4. Authelia's telemetry endpoint, port 9959, as `job="authelia"`
    (`docs/design/authelia.md`).
 5. kube-state-metrics from its own layer, as `job="kube-state-metrics"`
