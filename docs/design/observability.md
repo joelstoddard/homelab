@@ -514,8 +514,11 @@ Rule groups, one file each:
 
 - `monitoring`: scrape targets down for 15 m, metric ingestion stopped,
   Prometheus deleting by size, Alloy remote-write failures, Alloy dropping
-  log entries. `infra-ingestion-stopped` alerts on NoData, because a full
-  disk stops every writer at once and leaves nothing to compare.
+  log entries, and skylab's metrics or logs stopped. `infra-ingestion-stopped`
+  alerts on NoData, because a full disk stops every writer at once and leaves
+  nothing to compare. The two skylab rules alert on NoData for the same
+  reason: a broken push leaves no `cluster="skylab"` series at all, so
+  `up == 0` never happens (`docs/design/skylab-monitoring.md`).
 - `kubernetes`: pod restarts, container OOM kills, etcd memory, and Flux
   objects not Ready. Flux failures are read from kube-state-metrics' custom
   resource state (`gotk_resource_info{ready="False"}` for 30 m): Flux counts a

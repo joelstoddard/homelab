@@ -181,7 +181,9 @@ The path holds on the live node when all of these do:
 2. A compromised skylab pod reaches two write-only sinks, and only with the
    `skylab` password. It writes samples or lines and reads nothing.
 3. If the push breaks, Alloy buffers in its write-ahead log and then drops.
-   Absence of `up{cluster="skylab"}`, not a 0, is the signal.
+   Absence of `up{cluster="skylab"}`, not a 0, is the signal, and
+   `infra-skylab-metrics-stopped` and `infra-skylab-logs-stopped` alert on it
+   after 15 minutes.
 
 ## Failure mode if you change this
 

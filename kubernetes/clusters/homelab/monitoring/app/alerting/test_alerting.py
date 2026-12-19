@@ -13,6 +13,8 @@ EXPECTED_UIDS = {
     "infra-target-down",
     "infra-probe-failing",
     "infra-ingestion-stopped",
+    "infra-skylab-metrics-stopped",
+    "infra-skylab-logs-stopped",
     "infra-prom-size-retention",
     "infra-alloy-remote-write",
     "infra-loki-write-dropped",
@@ -113,6 +115,13 @@ class Rules(unittest.TestCase):
         self.assertEqual(r["noDataState"], "Alerting")
         self.assertEqual(r["execErrState"], "Alerting")
 
+
+    def test_skylab_push_rules_alert_on_nodata(self):
+        # A stopped push leaves no skylab series at all; up == 0 never happens, so only no data fires.
+        for uid in ("infra-skylab-metrics-stopped", "infra-skylab-logs-stopped"):
+            r = rule(uid)
+            self.assertEqual(r["noDataState"], "Alerting", uid)
+            self.assertIn('cluster="skylab"', r["data"][0]["model"]["expr"], uid)
 
     def test_recyclarr_no_sync_rule_alerts_on_nodata(self):
         # A server that never syncs writes no completion line, so the query returns nothing.
