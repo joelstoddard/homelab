@@ -302,8 +302,11 @@ auto-registration (the local admin is break glass), with the hourly
 `ALLOWED_DOMAINS` must keep
 `api.github.com`, and a mirror's GitHub token is rotated in the UI because
 the API has no field for it, `docs/design/skylab-forgejo.md`), plus `alloy` (one
-pod-network Alloy pushing metachat's, Forgejo's and Authelia's metrics, node metrics and pod logs home as
-`cluster="skylab"`, through the tailnet device `ingest` named by
+pod-network Alloy pushing metachat's, Forgejo's and Authelia's metrics, the
+annotated pods of `traefik`, `cert-manager`, `cloudflared` and `flux-system`
+(only those namespaces, which its egress policy opens), a joelst probe,
+`kube-state-metrics` (its own layer, no Secret or ConfigMap collectors),
+node metrics and pod logs home as `cluster="skylab"`, through the tailnet device `ingest` named by
 `hostAliases`; no kubelet scrape, which the Talos firewall blocks;
 `docs/design/skylab-monitoring.md`); `lint` runs its security guards and
 `make -C kubernetes probe CLUSTER=skylab` its live probes

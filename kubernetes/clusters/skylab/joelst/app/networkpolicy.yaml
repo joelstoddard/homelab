@@ -18,7 +18,8 @@ spec:
             - port: "53"
               protocol: TCP
 ---
-# Only cloudflared reaches the site (docs/design/skylab-ingress.md).
+# Only cloudflared reaches the site (docs/design/skylab-ingress.md), and
+# Alloy's probe.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -30,6 +31,14 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: cloudflared
             app.kubernetes.io/name: cloudflared
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: alloy
+            app.kubernetes.io/name: alloy
       toPorts:
         - ports:
             - port: "8080"

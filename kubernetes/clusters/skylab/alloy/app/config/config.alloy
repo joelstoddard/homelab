@@ -1,4 +1,4 @@
-// Skylab's one Alloy: metachat, node metrics and every pod's logs, pushed to
+// Skylab's one Alloy: its apps, node metrics and every pod's logs, pushed to
 // the home cluster with cluster="skylab". docs/design/skylab-monitoring.md.
 
 // ---------------------------------------------------------------- sinks --
@@ -73,6 +73,148 @@ prometheus.scrape "authelia" {
 	forward_to      = [prometheus.remote_write.home.receiver]
 	job_name        = "authelia"
 	scrape_interval = "60s"
+}
+
+// ---------------------------------------------------- kube-state-metrics --
+
+// Its series keep the object's namespace, pod and node rather than renaming
+// them exported_*, as at home.
+prometheus.scrape "kube_state_metrics" {
+	targets = [{
+		__address__ = "kube-state-metrics.kube-state-metrics.svc.cluster.local:8080",
+	}]
+	forward_to      = [prometheus.remote_write.home.receiver]
+	job_name        = "kube-state-metrics"
+	scrape_interval = "60s"
+	honor_labels    = true
+}
+
+// ---------------------------------------------------------------- joelst --
+
+// nginx exports nothing, so a probe stands in for up. Request counts come
+// from its access log in Loki.
+prometheus.exporter.blackbox "joelst" {
+	config = "{ modules: { http_2xx: { prober: http, timeout: 5s } } }"
+
+	target {
+		name    = "joelst"
+		address = "http://joelst.joelst.svc.cluster.local:8080/"
+		module  = "http_2xx"
+	}
+}
+
+discovery.relabel "joelst" {
+	targets = prometheus.exporter.blackbox.joelst.targets
+
+	rule {
+		target_label = "instance"
+		replacement  = "joelst"
+	}
+}
+
+prometheus.scrape "joelst" {
+	targets         = discovery.relabel.joelst.output
+	forward_to      = [prometheus.remote_write.home.receiver]
+	job_name        = "blackbox"
+	scrape_interval = "60s"
+}
+
+// ------------------------------------------------------ annotated pods --
+
+// The home convention: prometheus.io/scrape="true" and prometheus.io/port,
+// job from the pod's app label. Only the namespaces the egress policy lets
+// Alloy reach are kept, so a new annotation elsewhere cannot raise a target
+// that is down by policy.
+discovery.relabel "annotated_pods" {
+	targets = discovery.kubernetes.pods_local.targets
+
+	rule {
+		source_labels = ["__meta_kubernetes_namespace"]
+		regex         = "traefik|cert-manager|cloudflared|flux-system"
+		action        = "keep"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_phase"]
+		regex         = "Running"
+		action        = "keep"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_scrape"]
+		regex         = "true"
+		action        = "keep"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_annotationpresent_prometheus_io_port"]
+		regex         = "true"
+		action        = "keep"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_container_init"]
+		regex         = "true"
+		action        = "drop"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_path"]
+		regex         = "(.+)"
+		target_label  = "__metrics_path__"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_ip", "__meta_kubernetes_pod_annotation_prometheus_io_port"]
+		regex         = "(.+);(\\d+)"
+		replacement   = "$1:$2"
+		target_label  = "__address__"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_namespace"]
+		target_label  = "namespace"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_name"]
+		target_label  = "pod"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_name"]
+		target_label  = "instance"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_node_name"]
+		target_label  = "node"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name", "__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_label_k8s_app"]
+		regex         = "([^;]+);.*|;([^;]+);.*|;;(.+)"
+		replacement   = "$1$2$3"
+		target_label  = "job"
+	}
+}
+
+prometheus.scrape "annotated_pods" {
+	targets         = discovery.relabel.annotated_pods.output
+	forward_to      = [prometheus.relabel.annotated_pods.receiver]
+	job_name        = "annotated-pods"
+	scrape_interval = "60s"
+}
+
+// The home drop list for these jobs: buckets no dashboard reads.
+prometheus.relabel "annotated_pods" {
+	forward_to = [prometheus.remote_write.home.receiver]
+
+	rule {
+		source_labels = ["__name__"]
+		regex         = "go_.*_bucket|(gotk_reconcile_duration_seconds|traefik_router_request_duration_seconds)_bucket"
+		action        = "drop"
+	}
 }
 
 // ---------------------------------------------------------- node metrics --
