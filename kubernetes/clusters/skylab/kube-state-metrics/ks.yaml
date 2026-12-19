@@ -1,0 +1,17 @@
+# kube-state-metrics for skylab, scraped by skylab's Alloy and pushed home
+# (docs/design/skylab-monitoring.md): no pod before the metadata deny.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kube-state-metrics
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./kubernetes/clusters/skylab/kube-state-metrics/app
+  prune: true
+  wait: true
+  dependsOn:
+    - name: cilium-policies
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
