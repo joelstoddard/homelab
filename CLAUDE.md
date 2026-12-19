@@ -485,9 +485,9 @@ new or re-addressed node needs `make -C kubernetes generate-secrets` after NetBo
 Proxmox hosts push
 in through `prometheus.${DOMAIN}/api/v1/write` and
 `loki.${DOMAIN}/loki/api/v1/push` — `monitoring/app/ingest/`, one `hosts`
-credential behind the `ingest-auth` Middleware, a deliberate exception to the
-per-service basic-auth rule because both sinks are write-only; skylab holds
-its own `skylab` line. Addresses are
+credential behind the `ingest-auth` basic-auth Middleware, because a pushing
+Alloy cannot follow Authelia's login and both sinks are write-only; skylab
+holds its own `skylab` line. Addresses are
 only ever `${…}` from `cluster-secrets`, listed in
 `host-monitoring/app/targets/targets.json`; the gateway's River sits in
 `app/config/` with substitution disabled and its targets mount at
