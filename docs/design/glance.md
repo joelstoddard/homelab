@@ -277,9 +277,8 @@ per-service auth rule, and it does not extend here — a prompt on every keyword
 query makes a search engine unusable, while one login per session on a start
 page is mild.
 
-The consequence is Authelia's: a device that is not on the tailnet cannot
-log in, so the page opens on tailnet devices only, though `home.${DOMAIN}`
-stays on Traefik's LAN address. If skylab or the tailnet path is down, the
+The consequence is Authelia's: a device on neither the LAN nor the tailnet
+cannot log in, so the page opens there only. If skylab or the tailnet path is down, the
 page returns an error rather than opening.
 
 ## LAN DNS needs no change

@@ -804,8 +804,8 @@ Consequences:
 - **No `timezones:` on the clock.** Glance resolves named zones at startup and
   the image ships no tzdata, so one entry crash-loops the pod.
 - **Behind Authelia forward-auth**, with no basic-auth Middleware or Secret
-  of its own (`docs/design/authelia.md`). A device off the tailnet cannot log
-  in, so the page opens on tailnet devices only. SearXNG is the exception to
+  of its own (`docs/design/authelia.md`). A device on neither the LAN nor the
+  tailnet cannot log in, so the page opens there only. SearXNG is the exception to
   putting auth in front.
 - **Nothing to add for DNS or TLS.** Bind9's wildcard resolves the name and
   `TLSStore/default` serves the certificate — and `home.` must NOT be added to

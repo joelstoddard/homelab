@@ -1,6 +1,7 @@
 # Fronts seven off-cluster LAN hosts — the four Proxmox nodes, TrueNAS,
 # Pi-hole, the router — with Traefik so each gets the wildcard certificate
 # instead of its own self-signed one (the router: instead of no TLS at all).
+# auth.yaml passes the auth name through to Authelia on skylab, untouched.
 # Traefik cannot route to a bare IP: an IngressRoute's services entry names a
 # Service, so every backend here is a headless Service (clusterIP: None, no
 # selector — there is no pod to select) paired with a hand-maintained
