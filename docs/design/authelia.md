@@ -3,8 +3,8 @@
 One identity provider for the homelab (#150): forward-auth for the services
 that have no login of their own, and OpenID Connect for the apps that speak
 it. It runs on skylab, `kubernetes/clusters/skylab/authelia/`, behind
-skylab's Traefik, at the issuer `https://auth.${DOMAIN}`, and tailnet members
-alone reach it.
+skylab's Traefik, at the issuer `https://auth.${DOMAIN}`, and only tailnet
+members and LAN clients reach it.
 
 Hostnames are placeholders: `${DOMAIN}` is the LAN domain, in each cluster's
 `cluster-secrets`.
@@ -30,9 +30,10 @@ scope, and an outage of the provider that fails closed.
    native OIDC for the apps that support it. Apps whose OIDC needs a
    third-party plugin or a preview build keep their own login (the table
    below).
-3. **Tailnet only.** No public hostname, no Hetzner firewall rule, no tunnel
-   route: Forgejo's access pattern (`docs/design/skylab-forgejo.md`,
-   "Access").
+3. **Tailnet and LAN only.** No public hostname, no Hetzner firewall rule, no
+   tunnel route. Skylab itself is reached as Forgejo is
+   (`docs/design/skylab-forgejo.md`, "Access"); LAN clients come in through
+   home Traefik ("The LAN path").
 4. **The issuer is `https://auth.${DOMAIN}`**, the name it keeps if it ever
    goes public, so no client, redirect URI or cookie changes then.
 5. **Skylab's Traefik is the entry point** (`docs/design/skylab-traefik.md`).
@@ -53,9 +54,13 @@ scope, and an outage of the provider that fails closed.
 ## Request paths
 
 ```
-Tailnet browser
-  → auth.${DOMAIN}: Bind9 record → skylab's tailnet address
-  → Tailscale Serve on the node, TCP 443 → Traefik NodePort on 127.0.0.1
+LAN or tailnet browser, NUC
+  → auth.${DOMAIN}: Bind9 wildcard → home Traefik's LB address
+    (a tailnet device through the homelab subnet router)
+  → home Traefik websecure, IngressRouteTCP auth, TLS passthrough
+  → Service auth-client, 10.96.0.200:443
+  → tailnet device auth-client (kernel mode, TS_TAILNET_TARGET_IP = skylab)
+  → Tailscale Serve on skylab, TCP 443 → Traefik NodePort on 127.0.0.1
   → skylab Traefik (certificate for auth.${DOMAIN}) → authelia:9091
 
 Home Traefik forward-auth, home OIDC back-channel
@@ -81,13 +86,41 @@ therefore the same on either cluster.
 
 ### The browser path
 
-1. One Bind9 static record, `auth`, at `dns_skylab_tailnet_ip`, shadows the
-   LAN wildcard beside the `forgejo` record (`ansible/roles/dns/README.md`).
-   LAN and tailnet clients both resolve it; only tailnet clients reach it.
+1. Skylab's half: Tailscale Serve passes tailnet 443 to skylab Traefik.
 2. A cert-manager `Certificate` for `auth.${DOMAIN}` in the layer, DNS-01
    through the permanent `_acme-challenge.auth` CNAME into the challenge
    zone, in `opentofu/resources/cloudflare/acme.tf`.
 3. An `IngressRoute` for `auth.${DOMAIN}` on skylab's `websecure`.
+
+### The LAN path
+
+Browsers and the NUCs (Proxmox's OIDC realm, #703) reach skylab through
+home Traefik, because a LAN client off the tailnet has no route to skylab's
+tailnet address.
+
+1. **No Bind9 record.** `auth` falls to the LAN wildcard, home Traefik's LB
+   address, unlike `forgejo`, which keeps its tailnet record. Tailnet devices
+   resolve through the same chain and arrive through the `homelab` subnet
+   router.
+2. **One `IngressRouteTCP`**, `kubernetes/clusters/homelab/lan-services/app/auth.yaml`,
+   on `websecure`: `HostSNI(auth.${DOMAIN})` with TLS passthrough to the
+   `auth-client` Service on 443. Home Traefik never terminates TLS for
+   the name, so the client checks skylab's certificate, and the wildcard is
+   never served for it. Every other name on `websecure` still matches the
+   HTTP routers.
+3. **Port 443 only.** The `authz` port, 8443, is not on the route, so the
+   forwarded-header trust below stays limited to home Traefik.
+
+Two costs come with it:
+
+1. **Browser logins depend on the home cluster.** Home Traefik, the
+   `auth-client` pod and the subnet router are on every browser's path,
+   including a tailnet device away from home signing in to skylab's Forgejo.
+   Skylab's in-cluster clients use `hostAliases` and are unaffected.
+2. **The LAN reaches skylab Traefik's 443.** The route matches on SNI, and a
+   client may send a different `Host` after the handshake, so a LAN device
+   can reach Forgejo's route the same way. Forgejo's login gates it, as it
+   does for the 443 grant below.
 
 ### The home path
 
@@ -232,7 +265,7 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 | Actual | yes (#705) | no PKCE (`require_pkce: false`); the first OIDC user becomes the owner, permanently |
 | Sure | yes (#706) | the email must be verified and match a user |
 | Dawarich | yes (#707) | no Authelia guide: the client follows Dawarich 1.24's source; `OIDC_PKCE_ENABLED=true` |
-| Proxmox VE | #703 | the NUCs are not on the tailnet and cannot reach the issuer; waits for Authelia to go public |
+| Proxmox VE | #703 | the realm is set in the GUI, outside git; the NUCs reach the issuer through the LAN path |
 | Immich | #163 | mobile redirect URI `app.immich:///oauth-callback` |
 | Open WebUI | #166 | `ENABLE_OAUTH_SIGNUP`; roles from `groups` |
 | Guacamole | #171 | implicit flow only: a public client, no PKCE |
@@ -338,17 +371,15 @@ Each app's local login stays on. Turning it off
 `PAPERLESS_DISABLE_REGULAR_LOGIN` for Paperless) is a separate change, once
 OIDC login is proven on each.
 
-## Accepted consequence: tailnet-only login
+## Accepted consequence: no login from outside
 
-A device that is not on the tailnet cannot reach `auth.${DOMAIN}`, so it
-cannot log in. Every forward-auth service, Glance included, is therefore
-usable from tailnet devices only, though its hostname stays on home Traefik's
-LAN address. A LAN device off the tailnet gets Authelia's redirect and a
-connection that never completes.
+A device that is neither on the LAN nor on the tailnet cannot reach
+`auth.${DOMAIN}`, so it cannot log in. Every forward-auth service, Glance
+included, is usable from the LAN and from tailnet devices only.
 
 ## Failure modes
 
-1. **Fails closed.** If Authelia, skylab or the `auth-client` path is down,
+1. **Fails closed.** If Authelia, skylab, home Traefik or the `auth-client` path is down,
    home Traefik's forward-auth check errors and the protected service returns
    an error, never the app. OIDC logins fail; sessions already inside an app
    last as that app keeps them.
@@ -375,8 +406,8 @@ One pull request, and no client changes:
 
 1. A tunnel hostname for `auth` in `opentofu/resources/cloudflare/`, routed
    to skylab's Traefik rather than straight to a Service.
-2. The Bind9 `auth` record replaced by a passthrough name
-   (`dns_passthrough_names`).
+2. `auth` added to the passthrough names (`dns_passthrough_names`), and the
+   `lan-services` `auth` route deleted, so every client takes the tunnel.
 3. Skylab's `websecure` trusts cloudflared's forwarded headers, so
    Authelia's regulation sees the client's address rather than cloudflared's.
    The `authz` entry point is unchanged.

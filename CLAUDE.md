@@ -166,8 +166,8 @@ Current implementation:
   and the two LB addresses come from NetBox (`group_vars/dns.yaml`; the tags
   `pihole-vip`, `traefik-lb`, `lancache-lb`); the domain, the web password and
   the passthrough names are in `group_vars/dns.sops.yaml`, with skylab's
-  tailnet address (`dns_skylab_tailnet_ip`), the target of the two static
-  records, `forgejo` and `auth`, which shadow the wildcard. See `roles/dns/README.md`.
+  tailnet address (`dns_skylab_tailnet_ip`), the target of the one static
+  record, `forgejo`, which shadows the wildcard. See `roles/dns/README.md`.
 - `netbox` — one task file, `tagged-ips.yaml`: sets a fact to the address of
   the one NetBox IP carrying a tag, for the floating addresses no host owns,
   and fails unless exactly one record carries it. NetBox is the only source
@@ -286,7 +286,7 @@ certificate; its Service's ClusterIP is pinned to 10.96.0.200, which in-cluster
 OIDC clients name for `auth.${DOMAIN}` through `hostAliases`, and the pin
 landing on an existing Service needs that Service deleted once,
 `docs/design/skylab-traefik.md`), `authelia` (the identity provider at
-`https://auth.${DOMAIN}`, tailnet only: one replica, `Recreate`, plain
+`https://auth.${DOMAIN}`, tailnet and LAN only: one replica, `Recreate`, plain
 manifests, SQLite on a static `local` PV over `application-data/authelia`,
 which must exist before the first pod, in-memory sessions so a restart logs
 everyone out, secrets as files under `/secrets` from a Secret with
@@ -402,7 +402,7 @@ device `ingest`, a second, userspace Deployment in the `tailscale` layer
 enforces both (`docs/design/skylab-monitoring.md`). The shared `default-headers` middleware, the shared `forward-auth`
 Middleware (Authelia on skylab at `https://auth.${DOMAIN}:8443/api/authz/forward-auth`,
 skylab Traefik's `authz` entry point, which keeps the forwarded headers,
-reached through the `auth-client` device; it fails closed, and a device off the
+reached through the `auth-client` device; it fails closed, and a device off both the LAN and the
 tailnet cannot log in, `docs/design/authelia.md`; it fronts every service
 with no login of its own except Spliit and SearXNG, and the only basic-auth
 Middleware is `ingest-auth`) live in the `traefik` namespace
@@ -425,7 +425,10 @@ address: a re-addressed host needs its NetBox address changed and
 `make -C kubernetes generate-secrets`, not just a DHCP change. `pihole-pair.yaml` adds the Pi-hole pair's instances, `pihole-01` and
 `pihole-02` (`${PIHOLE_01_IP}`, `${PIHOLE_02_IP}`), the same way, as
 in-cluster names for nebula-sync, plus `pihole-vip` (`${PIHOLE_VIP}`), which
-carries the `pihole.${DOMAIN}` admin UI route.
+carries the `pihole.${DOMAIN}` admin UI route. `auth.yaml` is the one TCP
+route: `HostSNI(auth.${DOMAIN})` with TLS passthrough to the `auth-client`
+Service, so LAN clients off the tailnet, the NUCs included, reach Authelia
+with skylab's certificate (`docs/design/authelia.md`, "The LAN path").
 The wildcard `Certificate` is on `letsencrypt-production`. LAN DNS is not in
 this tree: Bind9 serves the zone's apex and `*` wildcard at
 `dns_traefik_lb_ip`, plus an NS delegation per publicly-hosted name in
@@ -514,7 +517,7 @@ substituted, and the only app layer with **no `decryption`** — it carries no
 `*.sops.yaml`) is the browser start page on `home.${DOMAIN}`: one stateless
 pod configured by `app/config/glance.yml` plus `app/stats/stats.yml`, behind
 Authelia through the shared `forward-auth` Middleware, with no basic-auth
-Middleware or Secret of its own, so it opens on tailnet devices only. The theme is the
+Middleware or Secret of its own, so it opens on the LAN and tailnet devices only. The theme is the
 dotfiles' ash-plus palette in monochrome. Tiles are static YAML in git,
 grouped by what each service does, chosen
 over Kubernetes service discovery, which wants a ClusterRole over several
