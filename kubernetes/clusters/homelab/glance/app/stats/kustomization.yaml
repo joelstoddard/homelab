@@ -1,4 +1,4 @@
-# stats.yml is Go templates, whose $ envsubst must not touch. The hash suffix
+# stats.yml and skylab.yml are Go templates, whose $ envsubst must not touch. The hash suffix
 # stays, so an edit rolls the pod (see ../kustomization.yaml).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -9,3 +9,4 @@ configMapGenerator:
   - name: glance-stats
     files:
       - stats.yml
+      - skylab.yml

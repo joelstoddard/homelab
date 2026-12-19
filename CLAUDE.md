@@ -529,7 +529,10 @@ Every tile carries two URLs: a public `url` the browser follows, and an
 in-cluster `.svc` `check-url` the pod probes — the cluster cannot resolve the
 LAN wildcard, the same constraint that kept a blackbox probe off
 `searx.${DOMAIN}`. The off-cluster probes reuse the `lan-services` headless
-Services. `${DOMAIN}`, `${NETBOX_URL}` and `${WEATHER_LOCATION}` (personal,
+Services. Skylab's public sites are probed at their real URLs; its tailnet
+services, which the pod cannot reach, show `up{cluster="skylab"}` from
+`app/stats/skylab.yml`. `${DOMAIN}`, `${NETBOX_URL}`, `${WEATHER_LOCATION}`,
+`${METACHAT_URL}` and `${JOELST_URL}` (personal or unnamed in this repo,
 so encrypted in `cluster-secrets`) are the only `${}` permitted anywhere in
 `glance.yml`, comments included: Glance does its own `${VAR}` expansion with
 the same sigil, Flux runs first, and an unknown variable is silently blanked.
