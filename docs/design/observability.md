@@ -519,6 +519,9 @@ Rule groups, one file each:
   nothing to compare. The two skylab rules alert on NoData for the same
   reason: a broken push leaves no `cluster="skylab"` series at all, so
   `up == 0` never happens (`docs/design/skylab-monitoring.md`).
+  The restart, Flux and certificate rules group by `cluster` as well, so a
+  skylab object never merges with a home one of the same name, and their
+  summaries name skylab first.
 - `kubernetes`: pod restarts, container OOM kills, etcd memory, and Flux
   objects not Ready. Flux failures are read from kube-state-metrics' custom
   resource state (`gotk_resource_info{ready="False"}` for 30 m): Flux counts a

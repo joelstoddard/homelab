@@ -106,7 +106,7 @@ class Rules(unittest.TestCase):
         # kube-state-metrics keeps the restarting pod's own namespace/pod labels (honor_labels);
         # grouping on exported_* matches no series, so the rule could never fire.
         expr = rule("infra-container-restarts")["data"][0]["model"]["expr"]
-        self.assertIn("sum by (namespace, pod)", expr)
+        self.assertIn("sum by (cluster, namespace, pod)", expr)
         self.assertNotIn("exported_", expr)
 
     def test_ingestion_rule_alerts_on_nodata(self):
