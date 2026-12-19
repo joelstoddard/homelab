@@ -49,11 +49,17 @@ configMapGenerator:
   - name: dashboard-traefik-ingress
     files: [Network/traefik.json]
     options: {annotations: {grafana_folder: Network}}
+  - name: dashboard-cloudflared
+    files: [Network/cloudflared.json]
+    options: {annotations: {grafana_folder: Network}}
   - name: dashboard-cert-manager
     files: [Security/vendored/cert-manager.json]
     options: {annotations: {grafana_folder: Security/vendored}}
   - name: dashboard-cert-manager-certificates
     files: [Security/cert-manager.json]
+    options: {annotations: {grafana_folder: Security}}
+  - name: dashboard-authelia
+    files: [Security/authelia.json]
     options: {annotations: {grafana_folder: Security}}
   - name: dashboard-security-overview
     files: [Security/overview.json]
@@ -252,4 +258,7 @@ configMapGenerator:
     options: {annotations: {grafana_folder: Services}}
   - name: dashboard-forgejo
     files: [Services/forgejo.json]
+    options: {annotations: {grafana_folder: Services}}
+  - name: dashboard-joelst
+    files: [Services/joelst.json]
     options: {annotations: {grafana_folder: Services}}
