@@ -1,5 +1,6 @@
 proxmox_api_token: ENC[AES256_GCM,data:Ei6f3QLT7gbQi41p3BodAc3bIWtvKWo+ad+10GbOuNfF5v3NJVCe2SXVuqgV/hOCujNILzeIpw==,iv:zYVhBsUpe56ftx2jsCLFlqrVk/BD2nmt8gjXHMcuhDY=,tag:0OjdsQcEa/h9Sf07/qWksg==,type:str]
 pve_exporter_token: ENC[AES256_GCM,data:/v6rXwOCARhll2qOtdj1PjqrMKUNjdumnALG8BVt3SC40btJGzjfUz5i0zPhpuxLKMSnTA==,iv:7siqD0fKq3UX+tJeWPZ4zR6DceQNNebpyE/S5LPTDCs=,tag:InxdRYTvyxfTRy6pMKaWJw==,type:str]
+proxmox_oidc_client_key: ENC[AES256_GCM,data:nMj8myZBQdprkWPya/IqYlEJhpuiPJ8icI6TczQCZ7NWOZ088urRUtNUtO5aAmClbxFOCGuwTNAKSJev3/VL2uXb1p6BjQEg,iv:B5gu9fX/jQ/HTZwjXQP4MQT0xPd8w/5QSDsCpuVReeo=,tag:1xSpXjDrt5TTt6v0lSLTNg==,type:str]
 sops:
     age:
         - recipient: age1jskxmrru07dkelsjawtycgfw5cscysjp2ya4hlfg4878n5ly0egqgmsj8j
@@ -29,7 +30,7 @@ sops:
             cXRjcFBQdUI1YjBUeCsxVDRIT1p3R28K+jbcEhf5xKSR0XjowmGZGbeQ02YufFA1
             JqqnLavz1SCRgYS3Xm2ppboFDMPkjfwI8TQLfgafjesXEN3hb6msdQ==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-11-28T20:41:17Z"
-    mac: ENC[AES256_GCM,data:XyJ3J0NrWM2HkfXLe/+ApRJ2H/1gxb0nuuMvNgkhSfqtBZrOza96vDymovqtiDfLAJW+SXS2QHFqFa4+5lSZxgy0RwqZt4gKCTETJfDrBN9+S8bcvtBZFwDkmR0pyVuF8VMn9N5KbKnLNEkVYuvJM32iqsCkuiw0emr6WH7lk9M=,iv:P7x7hDNC3ZgUmqzMADtHOYNel8mU5U6D6Ljg9sxohVs=,tag:1GSidDztB6QAh9jfi6bpAA==,type:str]
+    lastmodified: "2026-12-19T23:51:26Z"
+    mac: ENC[AES256_GCM,data:xIb/T2UN6T1wZwofaOYPJLRasMLE9mviNVjI0Oir4AHQySdgiAYH3Z9ufRqmOuFMIq8im+J1BjBxgrJvWgDt193+tq0o2UlUKqzNpJxyx4iv7/zswjQr1ObW6SyU7y7Fazouwrm+y29Heev4tzqmfL+FEAQIHuWMoJH9KVJWz8o=,iv:BEgNLBqH9nOQwlQUHN7pZnNaSP15NOcoOJMwUkRqduA=,tag:1cMFwa7BWHh4WoVSBVNT5A==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.12.2
