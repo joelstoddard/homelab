@@ -35,7 +35,8 @@ ns{{ loop.index }} IN A {{ dns_bind9_addresses[host] }}
 ; wildcard, so never add a host that kubernetes/clusters/homelab/lan-services/ fronts: the
 ; name would reach the host directly and serve its own certificate.
 
-; Skylab's Traefik serves these names with their own certificates, at a
-; tailnet address only tailnet clients can reach (docs/design/skylab-traefik.md).
+; Skylab's Traefik serves this name with its own certificate, at a tailnet
+; address only tailnet clients can reach (docs/design/skylab-traefik.md).
+; auth has no record: the wildcard sends it to home Traefik, which passes it
+; through to skylab for LAN clients too (docs/design/authelia.md).
 forgejo IN A {{ dns_skylab_tailnet_ip }}
-auth IN A {{ dns_skylab_tailnet_ip }}
