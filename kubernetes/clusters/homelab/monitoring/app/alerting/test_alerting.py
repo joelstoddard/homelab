@@ -13,6 +13,8 @@ EXPECTED_UIDS = {
     "infra-target-down",
     "infra-probe-failing",
     "infra-ingestion-stopped",
+    "infra-skylab-metrics-stopped",
+    "infra-skylab-logs-stopped",
     "infra-prom-size-retention",
     "infra-alloy-remote-write",
     "infra-loki-write-dropped",
@@ -104,7 +106,7 @@ class Rules(unittest.TestCase):
         # kube-state-metrics keeps the restarting pod's own namespace/pod labels (honor_labels);
         # grouping on exported_* matches no series, so the rule could never fire.
         expr = rule("infra-container-restarts")["data"][0]["model"]["expr"]
-        self.assertIn("sum by (namespace, pod)", expr)
+        self.assertIn("sum by (cluster, namespace, pod)", expr)
         self.assertNotIn("exported_", expr)
 
     def test_ingestion_rule_alerts_on_nodata(self):
@@ -113,6 +115,13 @@ class Rules(unittest.TestCase):
         self.assertEqual(r["noDataState"], "Alerting")
         self.assertEqual(r["execErrState"], "Alerting")
 
+
+    def test_skylab_push_rules_alert_on_nodata(self):
+        # A stopped push leaves no skylab series at all; up == 0 never happens, so only no data fires.
+        for uid in ("infra-skylab-metrics-stopped", "infra-skylab-logs-stopped"):
+            r = rule(uid)
+            self.assertEqual(r["noDataState"], "Alerting", uid)
+            self.assertIn('cluster="skylab"', r["data"][0]["model"]["expr"], uid)
 
     def test_recyclarr_no_sync_rule_alerts_on_nodata(self):
         # A server that never syncs writes no completion line, so the query returns nothing.

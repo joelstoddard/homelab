@@ -1,0 +1,41 @@
+# Status from skylab's up series, in monitor.html's markup (docs/design/glance.md,
+# "Skylab"). Unsubstituted: DOMAIN is Glance's own, from the pod env.
+- type: custom-api
+  title: Skylab (tailnet)
+  title-url: https://grafana.${DOMAIN}/d/homelab-kubernetes-overview?var-cluster=skylab
+  cache: 1m
+  options:
+    prometheus: http://prometheus-server.monitoring.svc
+    domain: ${DOMAIN}
+  template: |
+    {{ $q := concat (.Options.StringOr "prometheus" "") "/api/v1/query" }}
+    {{ $d := .Options.StringOr "domain" "" }}
+    {{ $forgejo := (newRequest $q | withParameter "query" `max(up{cluster="skylab", job="forgejo"})` | getResponse).JSON.String "data.result.0.value.1" }}
+    {{ $authelia := (newRequest $q | withParameter "query" `max(up{cluster="skylab", job="authelia"})` | getResponse).JSON.String "data.result.0.value.1" }}
+    {{ $traefik := (newRequest $q | withParameter "query" `max(up{cluster="skylab", job="traefik"})` | getResponse).JSON.String "data.result.0.value.1" }}
+    <ul class="dynamic-columns list-gap-20 list-with-separator">
+      <li class="monitor-site flex items-center gap-15">
+        <img class="monitor-site-icon" src="/assets/forgejo.svg" alt="" loading="lazy">
+        <div class="grow min-width-0">
+          <a class="size-h3 color-highlight text-truncate block" href="https://forgejo.{{ $d }}" target="_blank" rel="noreferrer">Forgejo</a>
+          <ul class="list-horizontal-text">{{ if eq $forgejo "1" }}<li>Up</li>{{ else if eq $forgejo "0" }}<li class="color-negative">Down</li>{{ else }}<li class="color-negative">No data</li>{{ end }}<li>up series</li></ul>
+        </div>
+        <div class="monitor-site-status-icon">{{ if eq $forgejo "1" }}<svg fill="var(--color-positive)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" /></svg>{{ else }}<svg fill="var(--color-negative)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" /></svg>{{ end }}</div>
+      </li>
+      <li class="monitor-site flex items-center gap-15">
+        <img class="monitor-site-icon" src="/assets/authelia.svg" alt="" loading="lazy">
+        <div class="grow min-width-0">
+          <a class="size-h3 color-highlight text-truncate block" href="https://auth.{{ $d }}" target="_blank" rel="noreferrer">Authelia</a>
+          <ul class="list-horizontal-text">{{ if eq $authelia "1" }}<li>Up</li>{{ else if eq $authelia "0" }}<li class="color-negative">Down</li>{{ else }}<li class="color-negative">No data</li>{{ end }}<li>up series</li></ul>
+        </div>
+        <div class="monitor-site-status-icon">{{ if eq $authelia "1" }}<svg fill="var(--color-positive)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" /></svg>{{ else }}<svg fill="var(--color-negative)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" /></svg>{{ end }}</div>
+      </li>
+      <li class="monitor-site flex items-center gap-15">
+        <img class="monitor-site-icon" src="/assets/traefik.svg" alt="" loading="lazy">
+        <div class="grow min-width-0">
+          <a class="size-h3 color-highlight text-truncate block" href="https://grafana.{{ $d }}/d/homelab-traefik?var-cluster=skylab" target="_blank" rel="noreferrer">Traefik</a>
+          <ul class="list-horizontal-text">{{ if eq $traefik "1" }}<li>Up</li>{{ else if eq $traefik "0" }}<li class="color-negative">Down</li>{{ else }}<li class="color-negative">No data</li>{{ end }}<li>up series</li></ul>
+        </div>
+        <div class="monitor-site-status-icon">{{ if eq $traefik "1" }}<svg fill="var(--color-positive)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" /></svg>{{ else }}<svg fill="var(--color-negative)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" /></svg>{{ end }}</div>
+      </li>
+    </ul>

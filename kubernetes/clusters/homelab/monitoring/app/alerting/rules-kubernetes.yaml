@@ -15,7 +15,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[1h]))'
+              expr: 'sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total[1h]))'
           - refId: B
             datasourceUid: __expr__
             model: {refId: B, type: reduce, expression: A, reducer: last}
@@ -30,7 +30,7 @@ groups:
         execErrState: Error
         for: 0m
         annotations:
-          summary: '{{ $labels.namespace }}/{{ $labels.pod }} restarted {{ humanize $values.B.Value }} times in 1h'
+          summary: '{{ with $labels.cluster }}{{ . }}: {{ end }}{{ $labels.namespace }}/{{ $labels.pod }} restarted {{ humanize $values.B.Value }} times in 1h'
       # container!="" drops the pod and root cgroups, which repeat the container's count without its name.
       - uid: infra-pod-oom-killed
         title: Container OOM-killed
@@ -96,7 +96,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'max by (customresource_kind, exported_namespace, name) (gotk_resource_info{ready="False", suspended!="true"})'
+              expr: 'max by (cluster, customresource_kind, exported_namespace, name) (gotk_resource_info{ready="False", suspended!="true"})'
           - refId: B
             datasourceUid: __expr__
             model: {refId: B, type: reduce, expression: A, reducer: last}
@@ -111,4 +111,4 @@ groups:
         execErrState: Error
         for: 30m
         annotations:
-          summary: 'Flux {{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has not been Ready for 30m: flux get all -A'
+          summary: '{{ with $labels.cluster }}{{ . }}: {{ end }}Flux {{ $labels.customresource_kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has not been Ready for 30m: flux get all -A'

@@ -25,6 +25,23 @@
   "templating": {
     "list": [
       {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "custom",
+        "description": "Home series carry no cluster label, skylab's carry cluster=\"skylab\". All aggregates both.",
+        "query": "homelab : ^$, skylab : skylab",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
         "name": "service",
         "label": "Service",
         "type": "query",
@@ -33,10 +50,10 @@
           "uid": "prometheus"
         },
         "query": {
-          "query": "label_values(traefik_service_requests_total, service)",
+          "query": "label_values(traefik_service_requests_total{cluster=~\"${cluster:raw}\"}, service)",
           "refId": "service"
         },
-        "definition": "label_values(traefik_service_requests_total, service)",
+        "definition": "label_values(traefik_service_requests_total{cluster=~\"${cluster:raw}\"}, service)",
         "regex": "/(.+)@.*/",
         "refresh": 2,
         "sort": 1,
@@ -80,7 +97,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(traefik_entrypoint_requests_total[$__rate_interval]))",
+          "expr": "sum(rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\"}[$__rate_interval]))",
           "instant": true
         }
       ],
@@ -135,7 +152,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(traefik_entrypoint_requests_total{code=~\"4..\"}[$__rate_interval])) / sum(rate(traefik_entrypoint_requests_total[$__rate_interval])) or vector(0)",
+          "expr": "sum(rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\", code=~\"4..\"}[$__rate_interval])) / sum(rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\"}[$__rate_interval])) or vector(0)",
           "instant": true
         }
       ],
@@ -198,7 +215,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(traefik_entrypoint_requests_total{code=~\"5..\"}[$__rate_interval])) / sum(rate(traefik_entrypoint_requests_total[$__rate_interval])) or vector(0)",
+          "expr": "sum(rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\", code=~\"5..\"}[$__rate_interval])) / sum(rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\"}[$__rate_interval])) or vector(0)",
           "instant": true
         }
       ],
@@ -261,7 +278,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(traefik_entrypoint_request_duration_seconds_bucket{protocol=\"http\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (cluster, le) (rate(traefik_entrypoint_request_duration_seconds_bucket{cluster=~\"${cluster:raw}\", protocol=\"http\"}[$__rate_interval])))",
           "instant": true
         }
       ],
@@ -325,7 +342,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_entrypoint_request_duration_seconds_bucket{protocol=\"http\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (cluster, le) (rate(traefik_entrypoint_request_duration_seconds_bucket{cluster=~\"${cluster:raw}\", protocol=\"http\"}[$__rate_interval])))",
           "instant": true
         }
       ],
@@ -389,7 +406,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(traefik_open_connections{entrypoint!~\"metrics|traefik\"})",
+          "expr": "sum(traefik_open_connections{cluster=~\"${cluster:raw}\", entrypoint!~\"metrics|traefik\"})",
           "instant": true
         }
       ],
@@ -443,7 +460,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(kube_deployment_status_replicas_unavailable{namespace=\"traefik\", deployment=\"traefik\"})",
+          "expr": "sum(kube_deployment_status_replicas_unavailable{cluster=~\"${cluster:raw}\", namespace=\"traefik\", deployment=\"traefik\"})",
           "instant": true
         }
       ],
@@ -501,7 +518,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "min(traefik_tls_certs_not_after) - time()",
+          "expr": "min(traefik_tls_certs_not_after{cluster=~\"${cluster:raw}\"}) - time()",
           "instant": true
         }
       ],
@@ -576,7 +593,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (entrypoint) (rate(traefik_entrypoint_requests_total[$__rate_interval]))",
+          "expr": "sum by (cluster, entrypoint) (rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\"}[$__rate_interval]))",
           "legendFormat": "{{entrypoint}}"
         }
       ],
@@ -625,12 +642,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (entrypoint) (rate(traefik_entrypoint_requests_total{code=~\"4..\"}[$__rate_interval])) / (sum by (entrypoint) (rate(traefik_entrypoint_requests_total[$__rate_interval])) > 0)",
+          "expr": "sum by (cluster, entrypoint) (rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\", code=~\"4..\"}[$__rate_interval])) / (sum by (cluster, entrypoint) (rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\"}[$__rate_interval])) > 0)",
           "legendFormat": "{{entrypoint}} 4xx"
         },
         {
           "refId": "B",
-          "expr": "sum by (entrypoint) (rate(traefik_entrypoint_requests_total{code=~\"5..\"}[$__rate_interval])) / (sum by (entrypoint) (rate(traefik_entrypoint_requests_total[$__rate_interval])) > 0)",
+          "expr": "sum by (cluster, entrypoint) (rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\", code=~\"5..\"}[$__rate_interval])) / (sum by (cluster, entrypoint) (rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\"}[$__rate_interval])) > 0)",
           "legendFormat": "{{entrypoint}} 5xx"
         }
       ],
@@ -681,12 +698,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (entrypoint, le) (rate(traefik_entrypoint_request_duration_seconds_bucket{protocol=\"http\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (cluster, entrypoint, le) (rate(traefik_entrypoint_request_duration_seconds_bucket{cluster=~\"${cluster:raw}\", protocol=\"http\"}[$__rate_interval])))",
           "legendFormat": "{{entrypoint}} p50"
         },
         {
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (entrypoint, le) (rate(traefik_entrypoint_request_duration_seconds_bucket{protocol=\"http\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (cluster, entrypoint, le) (rate(traefik_entrypoint_request_duration_seconds_bucket{cluster=~\"${cluster:raw}\", protocol=\"http\"}[$__rate_interval])))",
           "legendFormat": "{{entrypoint}} p95"
         }
       ],
@@ -736,7 +753,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (entrypoint) (traefik_open_connections{entrypoint!~\"metrics|traefik\"})",
+          "expr": "sum by (cluster, entrypoint) (traefik_open_connections{cluster=~\"${cluster:raw}\", entrypoint!~\"metrics|traefik\"})",
           "legendFormat": "{{entrypoint}}"
         }
       ],
@@ -785,7 +802,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (class) (label_replace(rate(traefik_entrypoint_requests_total[$__rate_interval]), \"class\", \"$1\", \"code\", \"([0-9]).*\"))",
+          "expr": "sum by (cluster, class) (label_replace(rate(traefik_entrypoint_requests_total{cluster=~\"${cluster:raw}\"}[$__rate_interval]), \"class\", \"$1\", \"code\", \"([0-9]).*\"))",
           "legendFormat": "{{class}}xx"
         }
       ],
@@ -834,12 +851,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (entrypoint) (rate(traefik_entrypoint_requests_bytes_total[$__rate_interval]))",
+          "expr": "sum by (cluster, entrypoint) (rate(traefik_entrypoint_requests_bytes_total{cluster=~\"${cluster:raw}\"}[$__rate_interval]))",
           "legendFormat": "{{entrypoint}} in"
         },
         {
           "refId": "B",
-          "expr": "sum by (entrypoint) (rate(traefik_entrypoint_responses_bytes_total[$__rate_interval]))",
+          "expr": "sum by (cluster, entrypoint) (rate(traefik_entrypoint_responses_bytes_total{cluster=~\"${cluster:raw}\"}[$__rate_interval]))",
           "legendFormat": "{{entrypoint}} out"
         }
       ],
@@ -901,35 +918,35 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\"}[$__range])), \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__range])), \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "B",
-          "expr": "label_replace(sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\", code=~\"4..\"}[$__range])) / (sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\"}[$__range])) > 0) or 0 * sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\"}[$__range])), \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\", code=~\"4..\"}[$__range])) / (sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__range])) > 0) or 0 * sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__range])), \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "C",
-          "expr": "label_replace(sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\", code=~\"5..\"}[$__range])) / (sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\"}[$__range])) > 0) or 0 * sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\"}[$__range])), \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\", code=~\"5..\"}[$__range])) / (sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__range])) > 0) or 0 * sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__range])), \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "D",
-          "expr": "label_replace(histogram_quantile(0.5, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket{service=~\"$service@.*\", protocol=\"http\"}[$__range]))) >= 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(histogram_quantile(0.5, sum by (cluster, service, le) (rate(traefik_service_request_duration_seconds_bucket{cluster=~\"${cluster:raw}\", service=~\"$service@.*\", protocol=\"http\"}[$__range]))) >= 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "E",
-          "expr": "label_replace(histogram_quantile(0.95, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket{service=~\"$service@.*\", protocol=\"http\"}[$__range]))) >= 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(histogram_quantile(0.95, sum by (cluster, service, le) (rate(traefik_service_request_duration_seconds_bucket{cluster=~\"${cluster:raw}\", service=~\"$service@.*\", protocol=\"http\"}[$__range]))) >= 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "format": "table",
           "instant": true,
           "range": false
@@ -1187,7 +1204,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\"}[$__rate_interval])) > 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__rate_interval])) > 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "legendFormat": "{{service}}"
         }
       ],
@@ -1237,7 +1254,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (code) (rate(traefik_service_requests_total{service=~\"$service@.*\"}[$__rate_interval])) > 0",
+          "expr": "sum by (cluster, code) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__rate_interval])) > 0",
           "legendFormat": "{{code}}"
         }
       ],
@@ -1287,7 +1304,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\", code=~\"4..\"}[$__rate_interval])) / sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\"}[$__rate_interval])) > 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\", code=~\"4..\"}[$__rate_interval])) / sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__rate_interval])) > 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "legendFormat": "{{service}}"
         }
       ],
@@ -1338,7 +1355,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\", code=~\"5..\"}[$__rate_interval])) / sum by (service) (rate(traefik_service_requests_total{service=~\"$service@.*\"}[$__rate_interval])) > 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\", code=~\"5..\"}[$__rate_interval])) / sum by (cluster, service) (rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__rate_interval])) > 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "legendFormat": "{{service}}"
         }
       ],
@@ -1389,7 +1406,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(histogram_quantile(0.5, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket{service=~\"$service@.*\", protocol=\"http\"}[$__rate_interval]))) >= 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(histogram_quantile(0.5, sum by (cluster, service, le) (rate(traefik_service_request_duration_seconds_bucket{cluster=~\"${cluster:raw}\", service=~\"$service@.*\", protocol=\"http\"}[$__rate_interval]))) >= 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "legendFormat": "{{service}}"
         }
       ],
@@ -1439,7 +1456,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(histogram_quantile(0.95, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket{service=~\"$service@.*\", protocol=\"http\"}[$__rate_interval]))) >= 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(histogram_quantile(0.95, sum by (cluster, service, le) (rate(traefik_service_request_duration_seconds_bucket{cluster=~\"${cluster:raw}\", service=~\"$service@.*\", protocol=\"http\"}[$__rate_interval]))) >= 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "legendFormat": "{{service}}"
         }
       ],
@@ -1489,12 +1506,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(sum by (service) (rate(traefik_service_requests_bytes_total{service=~\"$service@.*\"}[$__rate_interval])) > 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(sum by (cluster, service) (rate(traefik_service_requests_bytes_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__rate_interval])) > 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "legendFormat": "{{service}} in"
         },
         {
           "refId": "B",
-          "expr": "label_replace(sum by (service) (rate(traefik_service_responses_bytes_total{service=~\"$service@.*\"}[$__rate_interval])) > 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
+          "expr": "label_replace(sum by (cluster, service) (rate(traefik_service_responses_bytes_total{cluster=~\"${cluster:raw}\", service=~\"$service@.*\"}[$__rate_interval])) > 0, \"service\", \"$1\", \"service\", \"(.+)@.*\")",
           "legendFormat": "{{service}} out"
         }
       ],
@@ -1557,7 +1574,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "min by (cn, sans) (traefik_tls_certs_not_after) - time()",
+          "expr": "min by (cluster, cn, sans) (traefik_tls_certs_not_after{cluster=~\"${cluster:raw}\"}) - time()",
           "format": "table",
           "instant": true,
           "range": false
@@ -1656,7 +1673,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (tls_version) (rate(traefik_entrypoint_requests_tls_total[$__rate_interval]))",
+          "expr": "sum by (cluster, tls_version) (rate(traefik_entrypoint_requests_tls_total{cluster=~\"${cluster:raw}\"}[$__rate_interval]))",
           "legendFormat": "TLS {{tls_version}}"
         }
       ],

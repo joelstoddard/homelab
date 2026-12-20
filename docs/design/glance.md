@@ -72,7 +72,7 @@ an unknown variable becomes the empty string rather than passing through — the
 same hazard `docs/design/ingress-tls.md` documents for `${DOMIAN}`.
 
 The rule is that **Flux owns every substitution in this layer and Glance's own
-is never used.** `${DOMAIN}`, `${NETBOX_URL}` and `${WEATHER_LOCATION}` are the only variables
+is never used.** `${DOMAIN}`, `${NETBOX_URL}`, `${WEATHER_LOCATION}`, `${METACHAT_URL}` and `${JOELST_URL}` are the only variables
 in `app/config/glance.yml` and must remain the only uses of that sigil anywhere
 in the file, *comments included*: a `configMapGenerator` input is embedded verbatim, so its comments
 reach envsubst, unlike ordinary manifests where kustomize strips them first.
@@ -116,6 +116,26 @@ those addresses in exactly one place and out of this layer.
 
 **A red tile is a wrong `check-url` until proven otherwise.** Confirm from
 inside the cluster before investigating the service itself.
+
+## Skylab
+
+Skylab, the public cluster, has two groups side by side.
+
+1. **Skylab (public)** is a monitor of metachat and joelst at their real
+   public URLs, with no `check-url`: the pod reaches the internet, so the
+   probe takes a visitor's path through Cloudflare and the tunnel. Both URLs
+   are `cluster-secrets` keys (`METACHAT_URL`, `JOELST_URL`), encrypted
+   because this repo names neither site; their source is the Cloudflare
+   OpenTofu root's `secrets.env`. metachat answers 200 on any path, so its dot
+   proves the site serves, not that the app works. Measured from a pod in
+   this namespace: 200 for both.
+2. **Skylab (tailnet)** is `app/stats/skylab.yml`, a `custom-api` widget in
+   the monitor's own markup for Forgejo, Authelia and skylab's Traefik. This
+   pod cannot reach the tailnet, so each status is `up{cluster="skylab"}`
+   for its job, and "No data" means the push from skylab stopped. Traefik on
+   skylab has no dashboard of its own, so its link opens the Grafana Traefik
+   dashboard with `cluster=skylab`. Glance's template functions have no list
+   or dict, so the three rows are written out.
 
 ## Bookmarks carry no status
 
@@ -176,8 +196,8 @@ back up. `make -C kubernetes lint` fails on a CDN prefix in `glance.yml` and
 on an `/assets/` icon that is not in the generator.
 
 The files are `svg/<name>.svg` from `homarr-labs/dashboard-icons` at commit
-`23fc02e7`, which is what `di:` served, and `router-network.svg` from
-`@mdi/svg` 7.4.47. An `mdi` icon is monochrome, so its tile keeps the
+`23fc02e7`, which is what `di:` served, and `router-network.svg`, `chat.svg`
+(metachat) and `web.svg` (joelst) from `@mdi/svg` 7.4.47. An `mdi` icon is monochrome, so its tile keeps the
 `auto-invert` prefix that `mdi:` set implicitly. The files are served from the
 start page's own origin, so a new icon is checked for `<script>`, `on*`
 attributes, `<foreignObject>` and external `href` or `url()` before it is

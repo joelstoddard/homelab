@@ -1,0 +1,25 @@
+# Chart version pinned here only.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-state-metrics
+spec:
+  interval: 1h0m0s
+  releaseName: kube-state-metrics
+  timeout: 10m0s
+  chart:
+    spec:
+      chart: kube-state-metrics
+      version: "9.2.0"
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  valuesFrom:
+    - kind: ConfigMap
+      name: kube-state-metrics-values

@@ -1,6 +1,6 @@
 # Flux substitution runs before Glance's and both use the same sigil, so DOMAIN,
-# NETBOX_URL and WEATHER_LOCATION must stay the only variables in this file,
-# comments included. See docs/design/glance.md.
+# NETBOX_URL, WEATHER_LOCATION, METACHAT_URL and JOELST_URL must stay the only
+# variables in this file, comments included. See docs/design/glance.md.
 #
 # url is followed by the browser; check-url is fetched by this pod, which
 # cannot resolve the wildcard. Status codes below are measured, not assumed —
@@ -224,6 +224,23 @@ pages:
                 url: https://changedetection.${DOMAIN}
                 check-url: http://changedetection.changedetection.svc:5000/
                 icon: /assets/changedetection.svg
+
+          # Public sites probed through Cloudflare; tailnet services in
+          # skylab.yml. See docs/design/glance.md, "Skylab".
+          - type: split-column
+            widgets:
+              - type: monitor
+                title: Skylab (public)
+                cache: 1m
+                sites:
+                  - title: metachat
+                    url: ${METACHAT_URL}
+                    icon: auto-invert /assets/chat.svg
+                  - title: joelst
+                    url: ${JOELST_URL}
+                    icon: auto-invert /assets/web.svg
+
+              - $$include: skylab.yml
 
           - type: split-column
             widgets:

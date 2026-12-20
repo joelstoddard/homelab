@@ -1,6 +1,6 @@
 # Default-deny egress with no internet at all: kube-dns, the API server for
-# pod discovery, metachat's and Forgejo's metrics ports and the home ingest
-# device.
+# pod discovery, each scraped pod's metrics port and the home ingest device.
+# The annotated-pods namespaces in config.alloy must match this list.
 # docs/design/skylab-monitoring.md, "Egress".
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -48,6 +48,52 @@ spec:
       toPorts:
         - ports:
             - port: "9959"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-state-metrics
+            app.kubernetes.io/name: kube-state-metrics
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: joelst
+            app.kubernetes.io/name: joelst
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "9100"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cert-manager
+      toPorts:
+        - ports:
+            - port: "9402"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cloudflared
+            app.kubernetes.io/name: cloudflared
+      toPorts:
+        - ports:
+            - port: "2000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: flux-system
+      toPorts:
+        - ports:
+            - port: "8080"
               protocol: TCP
     - toCIDR:
         - ${INGEST_TAILNET_IP}/32

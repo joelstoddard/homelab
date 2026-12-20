@@ -9,12 +9,15 @@ configMapGenerator:
   - name: glance-icons
     files:
       - actual-budget.svg
+      - authelia.svg
       - bazarr.svg
       - bentopdf.svg
       - bitwarden.svg
       - changedetection.svg
-      - dawarich.svg
+      - chat.svg
       - cloudflare.svg
+      - dawarich.svg
+      - forgejo.svg
       - grafana.svg
       - hetzner.svg
       - home-assistant.svg
@@ -41,3 +44,4 @@ configMapGenerator:
       - traefik.svg
       - truenas.svg
       - uptime-kuma.svg
+      - web.svg

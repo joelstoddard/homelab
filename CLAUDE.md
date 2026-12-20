@@ -302,8 +302,11 @@ auto-registration (the local admin is break glass), with the hourly
 `ALLOWED_DOMAINS` must keep
 `api.github.com`, and a mirror's GitHub token is rotated in the UI because
 the API has no field for it, `docs/design/skylab-forgejo.md`), plus `alloy` (one
-pod-network Alloy pushing metachat's, Forgejo's and Authelia's metrics, node metrics and pod logs home as
-`cluster="skylab"`, through the tailnet device `ingest` named by
+pod-network Alloy pushing metachat's, Forgejo's and Authelia's metrics, the
+annotated pods of `traefik`, `cert-manager`, `cloudflared` and `flux-system`
+(only those namespaces, which its egress policy opens), a joelst probe,
+`kube-state-metrics` (its own layer, no Secret or ConfigMap collectors),
+node metrics and pod logs home as `cluster="skylab"`, through the tailnet device `ingest` named by
 `hostAliases`; no kubelet scrape, which the Talos firewall blocks;
 `docs/design/skylab-monitoring.md`); `lint` runs its security guards and
 `make -C kubernetes probe CLUSTER=skylab` its live probes
@@ -527,7 +530,10 @@ Every tile carries two URLs: a public `url` the browser follows, and an
 in-cluster `.svc` `check-url` the pod probes — the cluster cannot resolve the
 LAN wildcard, the same constraint that kept a blackbox probe off
 `searx.${DOMAIN}`. The off-cluster probes reuse the `lan-services` headless
-Services. `${DOMAIN}`, `${NETBOX_URL}` and `${WEATHER_LOCATION}` (personal,
+Services. Skylab's public sites are probed at their real URLs; its tailnet
+services, which the pod cannot reach, show `up{cluster="skylab"}` from
+`app/stats/skylab.yml`. `${DOMAIN}`, `${NETBOX_URL}`, `${WEATHER_LOCATION}`,
+`${METACHAT_URL}` and `${JOELST_URL}` (personal or unnamed in this repo,
 so encrypted in `cluster-secrets`) are the only `${}` permitted anywhere in
 `glance.yml`, comments included: Glance does its own `${VAR}` expansion with
 the same sigil, Flux runs first, and an unknown variable is silently blanked.
