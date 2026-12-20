@@ -197,3 +197,21 @@ identity_providers:
         access_token_signed_response_alg: none
         userinfo_signed_response_alg: none
         token_endpoint_auth_method: client_secret_basic
+      # Authelia's Immich guide; the mobile app returns to app.immich:///oauth-callback.
+      - client_id: immich
+        client_name: Immich
+        client_secret: {{ secret "/secrets/oidc-immich-digest" | msquote }}
+        public: false
+        authorization_policy: two_factor
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - https://immich.${DOMAIN}/auth/login
+          - https://immich.${DOMAIN}/user-settings
+          - app.immich:///oauth-callback
+        scopes: [openid, email, profile]
+        response_types: [code]
+        grant_types: [authorization_code]
+        access_token_signed_response_alg: none
+        userinfo_signed_response_alg: none
+        token_endpoint_auth_method: client_secret_basic

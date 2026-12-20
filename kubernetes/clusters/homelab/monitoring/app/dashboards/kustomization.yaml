@@ -202,6 +202,9 @@ configMapGenerator:
   - name: dashboard-sure
     files: [Services/sure.json]
     options: {annotations: {grafana_folder: Services}}
+  - name: dashboard-immich
+    files: [Services/immich.json]
+    options: {annotations: {grafana_folder: Services}}
   - name: dashboard-dawarich
     files: [Services/dawarich.json]
     options: {annotations: {grafana_folder: Services}}

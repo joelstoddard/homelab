@@ -24,7 +24,7 @@ decryption is in scope, out of SOPS's reach.
 client → Pi-hole VIP → lancache-dns → Bind9: * IN A 192.168.1.x  (every name under the domain)
        → 192.168.1.x: Traefik's Service, pinned by lbipam.cilium.io/ips, ARP'd by Cilium L2
        → :80 web, 301 → https → :443 websecure, TLS from TLSStore/default → wildcard-tls
-         (:8443 uploads, the same TLS, for the Proxmox routes only — "Request timeouts")
+         (:8443 uploads, the same TLS, for the Proxmox and Immich routes only — "Request timeouts")
        → router: an IngressRoute Host rule, or a plain Ingress
        → middlewares: traefik-default-headers@kubernetescrd, traefik-forward-auth@kubernetescrd
 ```
@@ -286,9 +286,11 @@ Large uploads go through a second TLS entrypoint, `uploads`, defined in
 It listens on container port 9443 and is published as port 8443 on the same
 LoadBalancer Service and pinned address as `websecure`. It serves the same
 `TLSStore/default` wildcard. Only the four Proxmox node routes in
-`lan-services/` list it, beside `websecure`. To upload an ISO or template,
-open the node's UI at `https://<node>.example.com:8443` instead of the
-default port. The hour covers the slowest realistic path, a 6 GB ISO over a
+`lan-services/` and Immich's route list it, beside `websecure`. To upload an
+ISO or template, open the node's UI at `https://<node>.example.com:8443`
+instead of the default port; Immich's mobile app uses
+`https://immich.example.com:8443` for long video uploads
+(`docs/design/immich.md`). The hour covers the slowest realistic path, a 6 GB ISO over a
 remote tailnet link at about 20 Mbit/s (around 40 minutes).
 
 Every route names its entrypoints explicitly. `web` and `websecure` carry

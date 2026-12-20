@@ -72,7 +72,7 @@
       groupName: 'cilium',
     },
     {
-      description: 'versions.env and every Alloy HelmRelease, skylab's included, must match (make -C kubernetes lint)',
+      description: "versions.env and every Alloy HelmRelease, skylab's included, must match (make -C kubernetes lint)",
       matchDatasources: ['helm'],
       matchPackageNames: ['alloy'],
       groupName: 'alloy chart',
@@ -102,7 +102,7 @@
     {
       description: 'A PostgreSQL major cannot start on the previous major\'s data directory: upgrade by hand with a dump and restore (docs/design/renovate.md)',
       matchDatasources: ['docker'],
-      matchPackageNames: ['docker.io/library/postgres', 'docker.io/imresamu/postgis'],
+      matchPackageNames: ['docker.io/library/postgres', 'docker.io/imresamu/postgis', 'ghcr.io/immich-app/postgres'],
       matchUpdateTypes: ['major'],
       enabled: false,
     },
