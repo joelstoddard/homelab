@@ -12,6 +12,7 @@
   {"targets": ["http://${ROUTER_IP}/"],   "labels": {"group": "probe", "module": "http_2xx", "instance": "hubble"}},
   {"targets": ["https://${VOYAGER_IP}/"], "labels": {"group": "probe", "module": "http_2xx", "instance": "voyager"}},
   {"targets": ["http://${OPERATOR_IP}/boot/uboot.scr"], "labels": {"group": "probe", "module": "http_2xx", "instance": "operator"}},
+  {"targets": ["https://${TRAEFIK_LB_IP}/api/health"], "labels": {"group": "probe", "module": "http_auth", "instance": "auth"}},
   {"targets": ["${ROUTER_IP}"],      "labels": {"group": "probe", "module": "dns_lookup", "instance": "hubble"}},
   {"targets": ["${PIHOLE_VIP}"],     "labels": {"group": "probe", "module": "dns_lookup", "instance": "pihole-vip"}},
   {"targets": ["${PIHOLE_01_IP}"],   "labels": {"group": "probe", "module": "dns_lookup", "instance": "pihole-01"}},

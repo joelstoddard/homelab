@@ -165,6 +165,13 @@ the constraints of the stack apply throughout: a public repo (no address or doma
   lancache-dns is down on both links, Pi-hole's `strict-order` falls through
   to Bind9 and `dns_lancache` reads 0 while every other probe stays green.
   The answer regexes end in `\z`, not `$`: the file is Flux-substituted.
+- **Authelia's LAN path is probed end to end.** `http_auth` requests
+  `https://${TRAEFIK_LB_IP}/api/health` with `Host` and SNI
+  `auth.${DOMAIN}`, verifying home Traefik's wildcard certificate, and fails
+  unless the body is Authelia's `"status":"OK"`. It crosses home Traefik's
+  route, `auth-client`, the tailnet and skylab (`docs/design/authelia.md`,
+  "The LAN path"), so a Traefik 404 or a broken hop fails it; the probe
+  does not tell which hop.
 - **The BIND links are not probed directly.** Their ACLs admit only the next
   link up. A probe from the cluster arrives masqueraded to a node address,
   and the Tailscale subnet router masquerades every tailnet client to a node

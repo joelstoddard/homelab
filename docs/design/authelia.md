@@ -408,7 +408,9 @@ included, is usable from the LAN and from tailnet devices only.
 1. **Fails closed.** If Authelia, skylab, home Traefik or the `auth-client` path is down,
    home Traefik's forward-auth check errors and the protected service returns
    an error, never the app. OIDC logins fail; sessions already inside an app
-   last as that app keeps them.
+   last as that app keeps them. The blackbox probe `http_auth` (instance
+   `auth`) watches the LAN path, and `infra-probe-failing` fires after
+   10 minutes (`docs/design/host-monitoring.md`).
 2. **A restart logs everyone out**, including the rollout after a user edit.
 3. **Volume loss** loses 2FA registrations and OIDC subject IDs (see
    "Decisions").
