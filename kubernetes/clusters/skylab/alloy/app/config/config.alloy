@@ -110,6 +110,13 @@ discovery.relabel "joelst" {
 		target_label = "instance"
 		replacement  = "joelst"
 	}
+
+	// The exporter's targets arrive with job="integrations/blackbox/joelst",
+	// which would win over the scrape's job_name.
+	rule {
+		target_label = "job"
+		replacement  = "blackbox"
+	}
 }
 
 prometheus.scrape "joelst" {
