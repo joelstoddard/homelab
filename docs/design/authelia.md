@@ -271,7 +271,7 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 | Sure | yes (#706) | the email must be verified and match a user |
 | Dawarich | yes (#707) | no Authelia guide: the client follows Dawarich 1.24's source; `OIDC_PKCE_ENABLED=true` |
 | Proxmox VE | yes (#703) | the redirect URI is the page's origin, so every NUC name is listed with and without `:8443`; the realm lives in `/etc/pve`, outside git |
-| Immich | #163 | mobile redirect URI `app.immich:///oauth-callback` |
+| Immich | yes (#163) | mobile redirect URI `app.immich:///oauth-callback`; settings are `IMMICH_CONFIG_OAUTH_*` env vars, locked in the UI |
 | Open WebUI | #166 | `ENABLE_OAUTH_SIGNUP`; roles from `groups` |
 | Guacamole | #171 | implicit flow only: a public client, no PKCE |
 | NetBox | #148 | client ID and secret must hold no characters needing URL escaping |
@@ -352,7 +352,7 @@ Grafana is the home example:
 
 Each home client keeps its local login as break glass. The client secret is
 `client-secret` in the layer's `secret-oidc.sops.yaml` (`grafana-oidc`,
-`actual-oidc`, `sure-oidc`, `dawarich-oidc`), except Paperless's, which is
+`actual-oidc`, `sure-oidc`, `dawarich-oidc`, `immich-oidc`), except Paperless's, which is
 `PAPERLESS_OIDC_SECRET` in `paperless-secrets`, expanded by the kubelet into
 `PAPERLESS_SOCIALACCOUNT_PROVIDERS` as `$(PAPERLESS_OIDC_SECRET)`; Flux's
 substitution leaves `$(...)` alone. Proxmox VE's is `proxmox_oidc_client_key`
@@ -390,6 +390,9 @@ in `ansible/inventory/group_vars/proxmox.sops.yaml`. Steps outside git:
    account's email: Sure's `AUTH_JIT_MODE=link_only` and Dawarich's
    `OIDC_AUTO_REGISTER=false` attach an OIDC login to that account and never
    create one.
+6. **Immich.** Create the admin locally first, with the Authelia user's
+   email: auto-registration is off, so an OIDC login links to the user with
+   that email and never creates one.
 
 Each app's local login stays on. Turning it off
 (`AUTH_LOCAL_LOGIN_ENABLED=false` for Sure,

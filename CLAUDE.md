@@ -361,7 +361,7 @@ full list is `flux-system`, `cilium`, `cilium-lb`, `descheduler`, `cluster-secre
 `cert-manager-issuers`, `traefik`, `traefik-middlewares`, `lan-services`,
 `tailscale`, `longhorn`, `longhorn-jobs`, `monitoring`, `alloy`,
 `host-monitoring`, `searxng`, `media`, `media-downloads`, `media-egress`, `glance`,
-`home-assistant`, `actual`, `uptime-kuma`, `ntfy`, `it-tools`, `bentopdf`, `changedetection`, `spliit`, `sure`, `dawarich`, `paperless`, `metube`, `orb-agent`, `lancache`, `nebula-sync`).
+`home-assistant`, `actual`, `uptime-kuma`, `ntfy`, `it-tools`, `bentopdf`, `changedetection`, `spliit`, `sure`, `dawarich`, `paperless`, `metube`, `immich`, `orb-agent`, `lancache`, `nebula-sync`).
 `cluster-secrets/` is one SOPS Secret in `flux-system` holding `DOMAIN`,
 `TRAEFIK_LB_IP` and `ACME_EMAIL`. Its 19 address keys are a copy of NetBox,
 because Flux cannot query it: `cluster-secrets/netbox.json` names the NetBox
@@ -395,8 +395,9 @@ plain `Ingress` with the `router.entrypoints` / `router.tls` annotations)
 and nothing else: no `Certificate`, no `tls.secretName`, no DNS record.
 `websecure` keeps Traefik's 60 s `readTimeout`, which cuts any request body
 still arriving at 60 s; a second TLS entrypoint, `uploads` (Service port 8443,
-`readTimeout: 1h`), carries only the four Proxmox routes, so an ISO upload
-goes to `https://<node>.${DOMAIN}:8443`. A third, `ingest`, is on the
+`readTimeout: 1h`), carries only the four Proxmox routes and Immich's, so an
+ISO upload goes to `https://<node>.${DOMAIN}:8443` and the Immich mobile app
+to `https://immich.${DOMAIN}:8443`. A third, `ingest`, is on the
 ClusterIP Service `traefik-internal` only and carries only the two write
 routes of `monitoring/app/ingest/`: skylab reaches it through the tailnet
 device `ingest`, a second, userspace Deployment in the `tailscale` layer
@@ -692,6 +693,19 @@ except a root init container that chowns `/run` with `CHOWN` alone, because
 s6-overlay refuses a `/run` it does not own — so the namespace stays
 `baseline`. A Valkey broker; the first superuser `admin` comes from
 `secret.sops.yaml`. See `docs/design/paperless.md`.
+`immich/` (`dependsOn: traefik, traefik-middlewares, longhorn,
+cluster-secrets`, substituted, `decryption`) is Immich, the central photo
+store, on `immich.${DOMAIN}` with its own login and Authelia (OIDC,
+auto-registration off), machine learning off and no ML Deployment. The library
+is Voyager's own `immich` dataset (Mapall `immich`, one NFS PersistentVolume at
+`/data`); its own PostgreSQL on Immich's VectorChord image is on Longhorn with
+the claim at the image's `VOLUME`, `/var/lib/postgresql` (not the compose
+file's `/data` subdirectory), plus a `noeviction` Valkey. The server needs
+`enableServiceLinks: false`: the Service `immich` injects `IMMICH_PORT`, which
+the server reads as its port. Settings are `IMMICH_CONFIG_<KEY>` env vars,
+locked in the UI. The route is also on `uploads`, so the mobile app uses
+`https://immich.${DOMAIN}:8443`. `alloy-cluster` scrapes both metrics ports
+(8081, 8082) explicitly. No backup until #228. See `docs/design/immich.md`.
 `orb-agent/` (`decryption`, no `dependsOn`, not substituted) is the LAN
 discovery agent for NetBox Assurance: one `netboxlabs/orb-agent` replica,
 `Recreate`, Fleet-managed, on `hostNetwork` in a PodSecurity `privileged`
