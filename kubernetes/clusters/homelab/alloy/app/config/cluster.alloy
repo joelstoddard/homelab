@@ -680,6 +680,28 @@ prometheus.scrape "dawarich" {
 	}
 }
 
+// ------------------------------------------------------ cluster-wide: Immich --
+
+// Immich serves two metrics ports, the API worker's and the job worker's; a
+// pod annotation names only one (docs/design/immich.md).
+prometheus.scrape "immich" {
+	targets = [
+		{
+			"__address__" = "immich.immich.svc:8081",
+			"namespace"   = "immich",
+			"instance"    = "immich-api",
+		},
+		{
+			"__address__" = "immich.immich.svc:8082",
+			"namespace"   = "immich",
+			"instance"    = "immich-jobs",
+		},
+	]
+	forward_to      = [prometheus.remote_write.prometheus.receiver]
+	job_name        = "immich"
+	scrape_interval = "60s"
+}
+
 // -------------------------------------------- cluster-wide: Home Assistant --
 
 // Home Assistant's /api/prometheus needs a bearer token, which the

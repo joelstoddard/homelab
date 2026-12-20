@@ -75,6 +75,19 @@ class Layout(unittest.TestCase):
                     value = p.get("gridPos", {}).get(key)
                     self.assertIsInstance(value, int, f"{os.path.relpath(path, HERE)} panel {p.get('id')} gridPos.{key}={value!r}")
 
+    def test_no_range_on_an_expression(self):
+        # Prometheus allows [d] only on a selector: rate(label_replace(...)[5m]) is a parse
+        # error the panel shows in place of data. A subquery, [d:], is the legal form.
+        strings = re.compile(r'"(?:[^"\\]|\\.)*"')
+        range_after_paren = re.compile(r"\)\s*\[[^\]:]*\]")
+        for path in FILES:
+            with open(path) as f:
+                dashboard = json.load(f)
+            for p in panels(dashboard.get("panels", [])):
+                for t in p.get("targets", []):
+                    expr = strings.sub('""', t.get("expr", ""))
+                    self.assertIsNone(range_after_paren.search(expr), f"{os.path.relpath(path, HERE)} panel {p.get('id')}")
+
 
 def change_toggles(path):
     with open(path) as f:
