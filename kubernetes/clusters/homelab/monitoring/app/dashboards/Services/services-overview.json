@@ -15,7 +15,25 @@
   },
   "refresh": "",
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "custom",
+        "description": "Home series carry no cluster label, skylab's carry cluster=\"skylab\". All aggregates both.",
+        "query": "homelab : ^$, skylab : skylab",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0
+      }
+    ]
   },
   "annotations": {
     "list": [
@@ -121,7 +139,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "group by (namespace, workload) (max by (namespace, pod, workload) (label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (namespace, replicaset) group_left (workload) max by (namespace, replicaset, workload) (label_replace(kube_replicaset_owner{owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_deployment_spec_replicas, \"workload\", \"$1\", \"deployment\", \"(.*)\") or label_replace(kube_statefulset_replicas, \"workload\", \"$1\", \"statefulset\", \"(.*)\") or label_replace(kube_daemonset_status_desired_number_scheduled, \"workload\", \"$1\", \"daemonset\", \"(.*)\"))",
+          "expr": "group by (cluster, namespace, workload) (max by (cluster, namespace, pod, workload) (label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (cluster, namespace, replicaset) group_left (workload) max by (cluster, namespace, replicaset, workload) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_deployment_spec_replicas{cluster=~\"${cluster:raw}\"}, \"workload\", \"$1\", \"deployment\", \"(.*)\") or label_replace(kube_statefulset_replicas{cluster=~\"${cluster:raw}\"}, \"workload\", \"$1\", \"statefulset\", \"(.*)\") or label_replace(kube_daemonset_status_desired_number_scheduled{cluster=~\"${cluster:raw}\"}, \"workload\", \"$1\", \"daemonset\", \"(.*)\"))",
           "format": "table",
           "instant": true,
           "range": false
@@ -132,7 +150,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "sum by (namespace, workload) ((max_over_time(kube_pod_container_status_restarts_total[$__range]) - min_over_time(kube_pod_container_status_restarts_total[$__range])) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(max_over_time(kube_pod_owner{owner_kind=\"ReplicaSet\"}[$__range]), \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (namespace, replicaset) group_left (workload) max by (namespace, replicaset, workload) (label_replace(max_over_time(kube_replicaset_owner{owner_kind=\"Deployment\"}[$__range]), \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(max_over_time(kube_pod_owner{owner_kind=~\"StatefulSet|DaemonSet\"}[$__range]), \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
+          "expr": "sum by (cluster, namespace, workload) ((max_over_time(kube_pod_container_status_restarts_total{cluster=~\"${cluster:raw}\"}[$__range]) - min_over_time(kube_pod_container_status_restarts_total{cluster=~\"${cluster:raw}\"}[$__range])) * on (cluster, namespace, pod) group_left (workload) max by (cluster, namespace, pod, workload) (label_replace(max_over_time(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=\"ReplicaSet\"}[$__range]), \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (cluster, namespace, replicaset) group_left (workload) max by (cluster, namespace, replicaset, workload) (label_replace(max_over_time(kube_replicaset_owner{cluster=~\"${cluster:raw}\", owner_kind=\"Deployment\"}[$__range]), \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(max_over_time(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=~\"StatefulSet|DaemonSet\"}[$__range]), \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
           "format": "table",
           "instant": true,
           "range": false
@@ -143,7 +161,7 @@
             "uid": "prometheus"
           },
           "refId": "C",
-          "expr": "max by (namespace, workload, reason) (topk by (namespace, workload) (1, kube_pod_container_status_last_terminated_reason * on (namespace, pod, container) group_left () max by (namespace, pod, container) (kube_pod_container_status_last_terminated_timestamp > 0) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (namespace, replicaset) group_left (workload) max by (namespace, replicaset, workload) (label_replace(kube_replicaset_owner{owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))) * 1000",
+          "expr": "max by (cluster, namespace, workload, reason) (topk by (cluster, namespace, workload) (1, kube_pod_container_status_last_terminated_reason{cluster=~\"${cluster:raw}\"} * on (cluster, namespace, pod, container) group_left () max by (cluster, namespace, pod, container) (kube_pod_container_status_last_terminated_timestamp{cluster=~\"${cluster:raw}\"} > 0) * on (cluster, namespace, pod) group_left (workload) max by (cluster, namespace, pod, workload) (label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (cluster, namespace, replicaset) group_left (workload) max by (cluster, namespace, replicaset, workload) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))) * 1000",
           "format": "table",
           "instant": true,
           "range": false
@@ -154,7 +172,7 @@
             "uid": "prometheus"
           },
           "refId": "D",
-          "expr": "max by (namespace, workload) ((max by (namespace, pod, container) (container_memory_working_set_bytes{container!=\"\", container!=\"POD\"}) / on (namespace, pod, container) max by (namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\"})) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (namespace, replicaset) group_left (workload) max by (namespace, replicaset, workload) (label_replace(kube_replicaset_owner{owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
+          "expr": "max by (cluster, namespace, workload) ((max by (cluster, namespace, pod, container) (container_memory_working_set_bytes{cluster=~\"${cluster:raw}\", container!=\"\", container!=\"POD\"}) / on (cluster, namespace, pod, container) max by (cluster, namespace, pod, container) (kube_pod_container_resource_limits{cluster=~\"${cluster:raw}\", resource=\"memory\"})) * on (cluster, namespace, pod) group_left (workload) max by (cluster, namespace, pod, workload) (label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (cluster, namespace, replicaset) group_left (workload) max by (cluster, namespace, replicaset, workload) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
           "format": "table",
           "instant": true,
           "range": false
@@ -165,7 +183,7 @@
             "uid": "prometheus"
           },
           "refId": "E",
-          "expr": "sum by (namespace, workload) (sum by (namespace, pod) (container_memory_working_set_bytes{container!=\"\", container!=\"POD\"}) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (namespace, replicaset) group_left (workload) max by (namespace, replicaset, workload) (label_replace(kube_replicaset_owner{owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
+          "expr": "sum by (cluster, namespace, workload) (sum by (cluster, namespace, pod) (container_memory_working_set_bytes{cluster=~\"${cluster:raw}\", container!=\"\", container!=\"POD\"}) * on (cluster, namespace, pod) group_left (workload) max by (cluster, namespace, pod, workload) (label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (cluster, namespace, replicaset) group_left (workload) max by (cluster, namespace, replicaset, workload) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -177,7 +195,7 @@
             "uid": "prometheus"
           },
           "refId": "F",
-          "expr": "max by (namespace, workload) ((sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{container!=\"\", container!=\"POD\"}[$__rate_interval])) / on (namespace, pod, container) max by (namespace, pod, container) (kube_pod_container_resource_limits{resource=\"cpu\"})) * on (namespace, pod) group_left (workload) max by (namespace, pod, workload) (label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (namespace, replicaset) group_left (workload) max by (namespace, replicaset, workload) (label_replace(kube_replicaset_owner{owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
+          "expr": "max by (cluster, namespace, workload) ((sum by (cluster, namespace, pod, container) (rate(container_cpu_usage_seconds_total{cluster=~\"${cluster:raw}\", container!=\"\", container!=\"POD\"}[$__rate_interval])) / on (cluster, namespace, pod, container) max by (cluster, namespace, pod, container) (kube_pod_container_resource_limits{cluster=~\"${cluster:raw}\", resource=\"cpu\"})) * on (cluster, namespace, pod) group_left (workload) max by (cluster, namespace, pod, workload) (label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (cluster, namespace, replicaset) group_left (workload) max by (cluster, namespace, replicaset, workload) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")))",
           "format": "table",
           "instant": true,
           "range": false
@@ -188,7 +206,7 @@
             "uid": "prometheus"
           },
           "refId": "G",
-          "expr": "sum by (namespace, workload) (label_join(group by (namespace, workload) (max by (namespace, pod, workload) (label_replace(kube_pod_owner{owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (namespace, replicaset) group_left (workload) max by (namespace, replicaset, workload) (label_replace(kube_replicaset_owner{owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\"))), \"svc\", \"-\", \"namespace\", \"workload\") * on (svc) group_left () (sum by (svc) (label_replace(rate(traefik_service_requests_total{code=~\"5..\"}[$__rate_interval]), \"svc\", \"$1\", \"service\", \"(.+)-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\")) or sum by (svc) (label_replace(rate(traefik_service_requests_total[$__rate_interval]), \"svc\", \"$1\", \"service\", \"(.+)-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\")) * 0))",
+          "expr": "sum by (cluster, namespace, workload) (label_join(group by (cluster, namespace, workload) (max by (cluster, namespace, pod, workload) (label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=\"ReplicaSet\"}, \"replicaset\", \"$1\", \"owner_name\", \"(.*)\") * on (cluster, namespace, replicaset) group_left (workload) max by (cluster, namespace, replicaset, workload) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", owner_kind=\"Deployment\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\")) or label_replace(kube_pod_owner{cluster=~\"${cluster:raw}\", owner_kind=~\"StatefulSet|DaemonSet\"}, \"workload\", \"$1\", \"owner_name\", \"(.*)\"))), \"svc\", \"-\", \"namespace\", \"workload\") * on (cluster, svc) group_left () (sum by (cluster, svc) (label_replace(rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\", code=~\"5..\"}[$__rate_interval]), \"svc\", \"$1\", \"service\", \"(.+)-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\")) or sum by (cluster, svc) (label_replace(rate(traefik_service_requests_total{cluster=~\"${cluster:raw}\"}[$__rate_interval]), \"svc\", \"$1\", \"service\", \"(.+)-([0-9a-f]{20}|[0-9]+)@kubernetes(crd)?\")) * 0))",
           "format": "table",
           "instant": true,
           "range": false

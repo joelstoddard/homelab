@@ -25,6 +25,23 @@
   "templating": {
     "list": [
       {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "custom",
+        "description": "Home series carry no cluster label, skylab's carry cluster=\"skylab\". All aggregates both.",
+        "query": "homelab : ^$, skylab : skylab",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
         "name": "certificate",
         "label": "Certificate",
         "type": "query",
@@ -33,10 +50,10 @@
           "uid": "prometheus"
         },
         "query": {
-          "query": "label_values(certmanager_certificate_expiration_timestamp_seconds, name)",
+          "query": "label_values(certmanager_certificate_expiration_timestamp_seconds{cluster=~\"${cluster:raw}\"}, name)",
           "refId": "certificate"
         },
-        "definition": "label_values(certmanager_certificate_expiration_timestamp_seconds, name)",
+        "definition": "label_values(certmanager_certificate_expiration_timestamp_seconds{cluster=~\"${cluster:raw}\"}, name)",
         "refresh": 2,
         "sort": 1,
         "multi": true,
@@ -79,7 +96,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(certmanager_certificate_expiration_timestamp_seconds{name=~\"$certificate\"})",
+          "expr": "count(certmanager_certificate_expiration_timestamp_seconds{cluster=~\"${cluster:raw}\", name=~\"$certificate\"})",
           "instant": true
         }
       ],
@@ -133,7 +150,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(certmanager_certificate_ready_status{condition=\"True\", name=~\"$certificate\"} == 0) or vector(0)",
+          "expr": "count(certmanager_certificate_ready_status{cluster=~\"${cluster:raw}\", condition=\"True\", name=~\"$certificate\"} == 0) or vector(0)",
           "instant": true
         }
       ],
@@ -191,7 +208,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "min((certmanager_certificate_expiration_timestamp_seconds{name=~\"$certificate\"} - time()) / 86400)",
+          "expr": "min((certmanager_certificate_expiration_timestamp_seconds{cluster=~\"${cluster:raw}\", name=~\"$certificate\"} - time()) / 86400)",
           "instant": true
         }
       ],
@@ -254,7 +271,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "min((certmanager_certificate_renewal_timestamp_seconds{name=~\"$certificate\"} - time()) / 86400)",
+          "expr": "min((certmanager_certificate_renewal_timestamp_seconds{cluster=~\"${cluster:raw}\", name=~\"$certificate\"} - time()) / 86400)",
           "instant": true
         }
       ],
@@ -313,7 +330,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(certmanager_clusterissuer_ready_status{condition=\"True\"} == 0) or vector(0)",
+          "expr": "count(certmanager_clusterissuer_ready_status{cluster=~\"${cluster:raw}\", condition=\"True\"} == 0) or vector(0)",
           "instant": true
         }
       ],
@@ -371,7 +388,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(certmanager_http_acme_client_request_count[$__range])) or vector(0)",
+          "expr": "sum(increase(certmanager_http_acme_client_request_count{cluster=~\"${cluster:raw}\"}[$__range])) or vector(0)",
           "instant": true
         }
       ],
@@ -426,7 +443,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(certmanager_http_acme_client_request_count{status!~\"2..\"}[$__range])) or vector(0)",
+          "expr": "sum(increase(certmanager_http_acme_client_request_count{cluster=~\"${cluster:raw}\", status!~\"2..\"}[$__range])) or vector(0)",
           "instant": true
         }
       ],
@@ -485,7 +502,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(certmanager_controller_sync_error_count[$__range])) or vector(0)",
+          "expr": "sum(increase(certmanager_controller_sync_error_count{cluster=~\"${cluster:raw}\"}[$__range])) or vector(0)",
           "instant": true
         }
       ],
@@ -557,21 +574,21 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (name, exported_namespace, issuer_name) ((certmanager_certificate_expiration_timestamp_seconds{name=~\"$certificate\"} - time()) / 86400)",
+          "expr": "max by (cluster, name, exported_namespace, issuer_name) ((certmanager_certificate_expiration_timestamp_seconds{cluster=~\"${cluster:raw}\", name=~\"$certificate\"} - time()) / 86400)",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "B",
-          "expr": "max by (name, exported_namespace, issuer_name) ((certmanager_certificate_renewal_timestamp_seconds{name=~\"$certificate\"} - time()) / 86400)",
+          "expr": "max by (cluster, name, exported_namespace, issuer_name) ((certmanager_certificate_renewal_timestamp_seconds{cluster=~\"${cluster:raw}\", name=~\"$certificate\"} - time()) / 86400)",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "C",
-          "expr": "max by (name, exported_namespace, issuer_name) (certmanager_certificate_ready_status{condition=\"True\", name=~\"$certificate\"})",
+          "expr": "max by (cluster, name, exported_namespace, issuer_name) (certmanager_certificate_ready_status{cluster=~\"${cluster:raw}\", condition=\"True\", name=~\"$certificate\"})",
           "format": "table",
           "instant": true,
           "range": false
@@ -791,7 +808,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(certmanager_certificate_expiration_timestamp_seconds{name=~\"$certificate\"} - time()) / 86400",
+          "expr": "(certmanager_certificate_expiration_timestamp_seconds{cluster=~\"${cluster:raw}\", name=~\"$certificate\"} - time()) / 86400",
           "legendFormat": "{{name}}"
         }
       ],
@@ -860,7 +877,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(certmanager_certificate_renewal_timestamp_seconds{name=~\"$certificate\"} - time()) / 86400",
+          "expr": "(certmanager_certificate_renewal_timestamp_seconds{cluster=~\"${cluster:raw}\", name=~\"$certificate\"} - time()) / 86400",
           "legendFormat": "{{name}}"
         }
       ],
@@ -925,7 +942,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "changes(certmanager_certificate_not_after_timestamp_seconds{name=~\"$certificate\"}[$__rate_interval]) > 0",
+          "expr": "changes(certmanager_certificate_not_after_timestamp_seconds{cluster=~\"${cluster:raw}\", name=~\"$certificate\"}[$__rate_interval]) > 0",
           "legendFormat": "{{name}}"
         }
       ],
@@ -975,7 +992,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "certmanager_certificate_ready_status{condition=\"True\", name=~\"$certificate\"}",
+          "expr": "certmanager_certificate_ready_status{cluster=~\"${cluster:raw}\", condition=\"True\", name=~\"$certificate\"}",
           "legendFormat": "{{name}}"
         }
       ],
@@ -1038,7 +1055,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (status) (increase(certmanager_http_acme_client_request_count[$__rate_interval]))",
+          "expr": "sum by (cluster, status) (increase(certmanager_http_acme_client_request_count{cluster=~\"${cluster:raw}\"}[$__rate_interval]))",
           "legendFormat": "{{status}}"
         }
       ],
@@ -1092,7 +1109,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (action) (increase(certmanager_http_acme_client_request_count[$__rate_interval]))",
+          "expr": "sum by (cluster, action) (increase(certmanager_http_acme_client_request_count{cluster=~\"${cluster:raw}\"}[$__rate_interval]))",
           "legendFormat": "{{action}}"
         }
       ],
@@ -1146,7 +1163,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (host) (increase(certmanager_http_acme_client_request_count[$__range])) or vector(0)",
+          "expr": "sum by (cluster, host) (increase(certmanager_http_acme_client_request_count{cluster=~\"${cluster:raw}\"}[$__range])) or vector(0)",
           "legendFormat": "{{host}}",
           "instant": true
         }
@@ -1204,7 +1221,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (action) (increase(certmanager_http_acme_client_request_duration_seconds_sum[$__range])) / sum by (action) (increase(certmanager_http_acme_client_request_duration_seconds_count[$__range]))",
+          "expr": "sum by (cluster, action) (increase(certmanager_http_acme_client_request_duration_seconds_sum{cluster=~\"${cluster:raw}\"}[$__range])) / sum by (cluster, action) (increase(certmanager_http_acme_client_request_duration_seconds_count{cluster=~\"${cluster:raw}\"}[$__range]))",
           "legendFormat": "{{action}}",
           "instant": true
         }
@@ -1275,7 +1292,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (controller) (rate(certmanager_controller_sync_call_count[$__rate_interval])) > 0",
+          "expr": "sum by (cluster, controller) (rate(certmanager_controller_sync_call_count{cluster=~\"${cluster:raw}\"}[$__rate_interval])) > 0",
           "legendFormat": "{{controller}}"
         }
       ],
@@ -1325,7 +1342,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (controller) (increase(certmanager_controller_sync_error_count[$__rate_interval])) > 0",
+          "expr": "sum by (cluster, controller) (increase(certmanager_controller_sync_error_count{cluster=~\"${cluster:raw}\"}[$__rate_interval])) > 0",
           "legendFormat": "{{controller}}"
         }
       ],
@@ -1379,7 +1396,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "certmanager_clusterissuer_ready_status{condition=\"True\"}",
+          "expr": "certmanager_clusterissuer_ready_status{cluster=~\"${cluster:raw}\", condition=\"True\"}",
           "instant": true,
           "legendFormat": "{{name}}"
         }
@@ -1455,7 +1472,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "min(up{job=\"cert-manager\"}) or vector(0)",
+          "expr": "min(up{cluster=~\"${cluster:raw}\", job=\"cert-manager\"}) or vector(0)",
           "instant": true
         }
       ],

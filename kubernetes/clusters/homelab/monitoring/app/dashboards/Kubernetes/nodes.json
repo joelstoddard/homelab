@@ -39,6 +39,23 @@
   "templating": {
     "list": [
       {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "custom",
+        "description": "Home series carry no cluster label, skylab's carry cluster=\"skylab\". All aggregates both.",
+        "query": "homelab : ^$, skylab : skylab",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
         "name": "node",
         "label": "Node",
         "type": "query",
@@ -47,10 +64,10 @@
           "uid": "prometheus"
         },
         "query": {
-          "query": "label_values(kube_node_info, node)",
+          "query": "label_values(kube_node_info{cluster=~\"${cluster:raw}\"}, node)",
           "refId": "node"
         },
-        "definition": "label_values(kube_node_info, node)",
+        "definition": "label_values(kube_node_info{cluster=~\"${cluster:raw}\"}, node)",
         "refresh": 2,
         "sort": 1,
         "multi": true,
@@ -75,10 +92,10 @@
           "uid": "prometheus"
         },
         "query": {
-          "query": "query_result(label_replace(count(kube_node_info{node=~\"$node\"}) == 1, \"group\", \"pod\", \"\", \"\") or on () label_replace(vector(0), \"group\", \"node\", \"\", \"\"))",
+          "query": "query_result(label_replace(count(kube_node_info{cluster=~\"${cluster:raw}\", node=~\"$node\"}) == 1, \"group\", \"pod\", \"\", \"\") or on () label_replace(vector(0), \"group\", \"node\", \"\", \"\"))",
           "refId": "group"
         },
-        "definition": "query_result(label_replace(count(kube_node_info{node=~\"$node\"}) == 1, \"group\", \"pod\", \"\", \"\") or on () label_replace(vector(0), \"group\", \"node\", \"\", \"\"))",
+        "definition": "query_result(label_replace(count(kube_node_info{cluster=~\"${cluster:raw}\", node=~\"$node\"}) == 1, \"group\", \"pod\", \"\", \"\") or on () label_replace(vector(0), \"group\", \"node\", \"\", \"\"))",
         "regex": "/group=\"(\\w+)\"/",
         "refresh": 2
       }
@@ -109,7 +126,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(kube_node_info{node=~\"$node\"})",
+          "expr": "count(kube_node_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "instant": true
         }
       ],
@@ -162,7 +179,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(kube_node_status_condition{node=~\"$node\", condition=\"Ready\", status=\"true\"} == 0) or vector(0)",
+          "expr": "count(kube_node_status_condition{cluster=~\"${cluster:raw}\", node=~\"$node\", condition=\"Ready\", status=\"true\"} == 0) or vector(0)",
           "instant": true
         }
       ],
@@ -219,7 +236,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(sum by (node) (kube_node_status_condition{node=~\"$node\", condition=~\".+Pressure\", status=\"true\"}) > 0) or vector(0)",
+          "expr": "count(sum by (cluster, node) (kube_node_status_condition{cluster=~\"${cluster:raw}\", node=~\"$node\", condition=~\".+Pressure\", status=\"true\"}) > 0) or vector(0)",
           "instant": true
         }
       ],
@@ -276,7 +293,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(kube_node_spec_unschedulable{node=~\"$node\"})",
+          "expr": "sum(kube_node_spec_unschedulable{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "instant": true
         }
       ],
@@ -333,7 +350,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(kube_pod_info{node=~\"$node\"} * on (namespace, pod) group_left () (kube_pod_status_phase{phase=\"Running\"} == 1)) or vector(0)",
+          "expr": "count(kube_pod_info{cluster=~\"${cluster:raw}\", node=~\"$node\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{cluster=~\"${cluster:raw}\", phase=\"Running\"} == 1)) or vector(0)",
           "instant": true
         }
       ],
@@ -386,7 +403,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(sum by (node) (rate(node_cpu_seconds_total{job=\"node-exporter\", node=~\"$node\", mode!~\"idle|iowait|steal\"}[$__rate_interval]))) / sum(max by (node) (kube_node_status_allocatable{node=~\"$node\", resource=\"cpu\"}))",
+          "expr": "sum(sum by (cluster, node) (rate(node_cpu_seconds_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", mode!~\"idle|iowait|steal\"}[$__rate_interval]))) / sum(max by (cluster, node) (kube_node_status_allocatable{cluster=~\"${cluster:raw}\", node=~\"$node\", resource=\"cpu\"}))",
           "instant": true
         }
       ],
@@ -448,7 +465,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(sum by (node) (node_memory_MemTotal_bytes{job=\"node-exporter\", node=~\"$node\"} - node_memory_MemAvailable_bytes{job=\"node-exporter\", node=~\"$node\"})) / sum(max by (node) (kube_node_status_allocatable{node=~\"$node\", resource=\"memory\"}))",
+          "expr": "sum(sum by (cluster, node) (node_memory_MemTotal_bytes{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"} - node_memory_MemAvailable_bytes{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"})) / sum(max by (cluster, node) (kube_node_status_allocatable{cluster=~\"${cluster:raw}\", node=~\"$node\", resource=\"memory\"}))",
           "instant": true
         }
       ],
@@ -510,7 +527,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "round(sum(increase(node_vmstat_oom_kill{job=\"node-exporter\", node=~\"$node\"}[24h]))) or vector(0)",
+          "expr": "round(sum(increase(node_vmstat_oom_kill{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"}[24h]))) or vector(0)",
           "instant": true
         }
       ],
@@ -574,7 +591,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (node, host) (label_replace(label_replace(pve_guest_info{name=~\"k8s-.*\", name=~\"$node\"}, \"host\", \"$1\", \"node\", \"(.+)\"), \"node\", \"$1\", \"name\", \"(.+)\")) or max by (node, host) (label_replace(kube_node_info{node=~\"$node\"}, \"host\", \"$1\", \"node\", \"(.+)\")) unless on (node) max by (node, host) (label_replace(label_replace(pve_guest_info{name=~\"k8s-.*\", name=~\"$node\"}, \"host\", \"$1\", \"node\", \"(.+)\"), \"node\", \"$1\", \"name\", \"(.+)\"))",
+          "expr": "max by (cluster, node, host) (label_replace(label_replace(pve_guest_info{cluster=~\"${cluster:raw}\", name=~\"k8s-.*\", name=~\"$node\"}, \"host\", \"$1\", \"node\", \"(.+)\"), \"node\", \"$1\", \"name\", \"(.+)\")) or max by (cluster, node, host) (label_replace(kube_node_info{cluster=~\"${cluster:raw}\", node=~\"$node\"}, \"host\", \"$1\", \"node\", \"(.+)\")) unless on (cluster, node) max by (cluster, node, host) (label_replace(label_replace(pve_guest_info{cluster=~\"${cluster:raw}\", name=~\"k8s-.*\", name=~\"$node\"}, \"host\", \"$1\", \"node\", \"(.+)\"), \"node\", \"$1\", \"name\", \"(.+)\"))",
           "format": "table",
           "instant": true,
           "range": false,
@@ -585,7 +602,7 @@
         },
         {
           "refId": "B",
-          "expr": "max by (node) (kube_node_role{node=~\"$node\", role=\"control-plane\"}) or on (node) 0 * max by (node) (kube_node_info{node=~\"$node\"})",
+          "expr": "max by (cluster, node) (kube_node_role{cluster=~\"${cluster:raw}\", node=~\"$node\", role=\"control-plane\"}) or on (cluster, node) 0 * max by (cluster, node) (kube_node_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -596,7 +613,7 @@
         },
         {
           "refId": "C",
-          "expr": "max by (node) (kube_node_status_condition{node=~\"$node\", condition=\"Ready\", status=\"true\"})",
+          "expr": "max by (cluster, node) (kube_node_status_condition{cluster=~\"${cluster:raw}\", node=~\"$node\", condition=\"Ready\", status=\"true\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -607,7 +624,7 @@
         },
         {
           "refId": "D",
-          "expr": "max by (node) (kube_node_spec_unschedulable{node=~\"$node\"})",
+          "expr": "max by (cluster, node) (kube_node_spec_unschedulable{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -618,7 +635,7 @@
         },
         {
           "refId": "E",
-          "expr": "sum by (node) (kube_node_status_condition{node=~\"$node\", condition=~\".+Pressure\", status=\"true\"})",
+          "expr": "sum by (cluster, node) (kube_node_status_condition{cluster=~\"${cluster:raw}\", node=~\"$node\", condition=~\".+Pressure\", status=\"true\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -629,7 +646,7 @@
         },
         {
           "refId": "F",
-          "expr": "sum by (node) (rate(node_cpu_seconds_total{job=\"node-exporter\", node=~\"$node\", mode!~\"idle|iowait|steal\"}[$__rate_interval])) / max by (node) (kube_node_status_allocatable{node=~\"$node\", resource=\"cpu\"})",
+          "expr": "sum by (cluster, node) (rate(node_cpu_seconds_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", mode!~\"idle|iowait|steal\"}[$__rate_interval])) / max by (cluster, node) (kube_node_status_allocatable{cluster=~\"${cluster:raw}\", node=~\"$node\", resource=\"cpu\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -640,7 +657,7 @@
         },
         {
           "refId": "G",
-          "expr": "sum by (node) (kube_pod_container_resource_requests{node=~\"$node\", resource=\"cpu\"} * on (namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Running|Pending\"} == 1)) / max by (node) (kube_node_status_allocatable{node=~\"$node\", resource=\"cpu\"}) or 0 * max by (node) (kube_node_info{node=~\"$node\"})",
+          "expr": "sum by (cluster, node) (kube_pod_container_resource_requests{cluster=~\"${cluster:raw}\", node=~\"$node\", resource=\"cpu\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{cluster=~\"${cluster:raw}\", phase=~\"Running|Pending\"} == 1)) / max by (cluster, node) (kube_node_status_allocatable{cluster=~\"${cluster:raw}\", node=~\"$node\", resource=\"cpu\"}) or 0 * max by (cluster, node) (kube_node_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -651,7 +668,7 @@
         },
         {
           "refId": "H",
-          "expr": "sum by (node) (node_memory_MemTotal_bytes{job=\"node-exporter\", node=~\"$node\"} - node_memory_MemAvailable_bytes{job=\"node-exporter\", node=~\"$node\"}) / max by (node) (kube_node_status_allocatable{node=~\"$node\", resource=\"memory\"})",
+          "expr": "sum by (cluster, node) (node_memory_MemTotal_bytes{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"} - node_memory_MemAvailable_bytes{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"}) / max by (cluster, node) (kube_node_status_allocatable{cluster=~\"${cluster:raw}\", node=~\"$node\", resource=\"memory\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -662,7 +679,7 @@
         },
         {
           "refId": "I",
-          "expr": "sum by (node) (kube_pod_container_resource_requests{node=~\"$node\", resource=\"memory\"} * on (namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Running|Pending\"} == 1)) / max by (node) (kube_node_status_allocatable{node=~\"$node\", resource=\"memory\"}) or 0 * max by (node) (kube_node_info{node=~\"$node\"})",
+          "expr": "sum by (cluster, node) (kube_pod_container_resource_requests{cluster=~\"${cluster:raw}\", node=~\"$node\", resource=\"memory\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{cluster=~\"${cluster:raw}\", phase=~\"Running|Pending\"} == 1)) / max by (cluster, node) (kube_node_status_allocatable{cluster=~\"${cluster:raw}\", node=~\"$node\", resource=\"memory\"}) or 0 * max by (cluster, node) (kube_node_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -673,7 +690,7 @@
         },
         {
           "refId": "J",
-          "expr": "count by (node) (kube_pod_info{node=~\"$node\"} * on (namespace, pod) group_left () (kube_pod_status_phase{phase=\"Running\"} == 1)) or 0 * max by (node) (kube_node_info{node=~\"$node\"})",
+          "expr": "count by (cluster, node) (kube_pod_info{cluster=~\"${cluster:raw}\", node=~\"$node\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{cluster=~\"${cluster:raw}\", phase=\"Running\"} == 1)) or 0 * max by (cluster, node) (kube_node_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -684,7 +701,7 @@
         },
         {
           "refId": "K",
-          "expr": "round(sum by (node) (increase(node_vmstat_oom_kill{job=\"node-exporter\", node=~\"$node\"}[24h]))) or 0 * max by (node) (kube_node_info{node=~\"$node\"})",
+          "expr": "round(sum by (cluster, node) (increase(node_vmstat_oom_kill{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"}[24h]))) or 0 * max by (cluster, node) (kube_node_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -695,7 +712,7 @@
         },
         {
           "refId": "L",
-          "expr": "max by (node) (node_time_seconds{job=\"node-exporter\", node=~\"$node\"} - node_boot_time_seconds{job=\"node-exporter\", node=~\"$node\"})",
+          "expr": "max by (cluster, node) (node_time_seconds{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"} - node_boot_time_seconds{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -1349,7 +1366,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (node) (rate(node_cpu_seconds_total{job=\"node-exporter\", node=~\"$node\", mode!~\"idle|iowait|steal\"}[$__rate_interval])) / max by (node) (kube_node_status_allocatable{node=~\"$node\", resource=\"cpu\"})",
+          "expr": "sum by (cluster, node) (rate(node_cpu_seconds_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", mode!~\"idle|iowait|steal\"}[$__rate_interval])) / max by (cluster, node) (kube_node_status_allocatable{cluster=~\"${cluster:raw}\", node=~\"$node\", resource=\"cpu\"})",
           "legendFormat": "{{node}}"
         }
       ],
@@ -1406,7 +1423,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (node) (node_memory_MemTotal_bytes{job=\"node-exporter\", node=~\"$node\"} - node_memory_MemAvailable_bytes{job=\"node-exporter\", node=~\"$node\"}) / max by (node) (kube_node_status_allocatable{node=~\"$node\", resource=\"memory\"})",
+          "expr": "sum by (cluster, node) (node_memory_MemTotal_bytes{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"} - node_memory_MemAvailable_bytes{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"}) / max by (cluster, node) (kube_node_status_allocatable{cluster=~\"${cluster:raw}\", node=~\"$node\", resource=\"memory\"})",
           "legendFormat": "{{node}}"
         }
       ],
@@ -1463,7 +1480,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (node, $group) (rate(container_cpu_usage_seconds_total{node=~\"$node\", container!=\"\", container!=\"POD\"}[$__rate_interval]))",
+          "expr": "sum by (cluster, node, $group) (rate(container_cpu_usage_seconds_total{cluster=~\"${cluster:raw}\", node=~\"$node\", container!=\"\", container!=\"POD\"}[$__rate_interval]))",
           "legendFormat": "{{$group}}"
         }
       ],
@@ -1520,7 +1537,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (node, $group) (container_memory_working_set_bytes{node=~\"$node\", container!=\"\", container!=\"POD\"})",
+          "expr": "sum by (cluster, node, $group) (container_memory_working_set_bytes{cluster=~\"${cluster:raw}\", node=~\"$node\", container!=\"\", container!=\"POD\"})",
           "legendFormat": "{{$group}}"
         }
       ],
@@ -1577,7 +1594,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (node) (node_load5{job=\"node-exporter\", node=~\"$node\"}) / count by (node) (node_cpu_seconds_total{job=\"node-exporter\", node=~\"$node\", mode=\"idle\"})",
+          "expr": "max by (cluster, node) (node_load5{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"}) / count by (cluster, node) (node_cpu_seconds_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", mode=\"idle\"})",
           "legendFormat": "{{node}}"
         }
       ],
@@ -1634,7 +1651,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (node) (increase(node_vmstat_oom_kill{job=\"node-exporter\", node=~\"$node\"}[$__rate_interval])) > 0",
+          "expr": "sum by (cluster, node) (increase(node_vmstat_oom_kill{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"}[$__rate_interval])) > 0",
           "legendFormat": "{{node}}"
         }
       ],
@@ -1706,7 +1723,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (node) (rate(node_pressure_cpu_waiting_seconds_total{job=\"node-exporter\", node=~\"$node\"}[$__rate_interval]))",
+          "expr": "sum by (cluster, node) (rate(node_pressure_cpu_waiting_seconds_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"}[$__rate_interval]))",
           "legendFormat": "{{node}}"
         }
       ],
@@ -1763,7 +1780,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (node) (rate(node_pressure_memory_waiting_seconds_total{job=\"node-exporter\", node=~\"$node\"}[$__rate_interval]))",
+          "expr": "sum by (cluster, node) (rate(node_pressure_memory_waiting_seconds_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"}[$__rate_interval]))",
           "legendFormat": "{{node}}"
         }
       ],
@@ -1820,7 +1837,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (node) (rate(node_pressure_io_waiting_seconds_total{job=\"node-exporter\", node=~\"$node\"}[$__rate_interval]))",
+          "expr": "sum by (cluster, node) (rate(node_pressure_io_waiting_seconds_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"}[$__rate_interval]))",
           "legendFormat": "{{node}}"
         }
       ],
@@ -1877,7 +1894,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (node, condition) (kube_node_status_condition{node=~\"$node\", condition=~\".+Pressure|NetworkUnavailable\", status=\"true\"}) == 1",
+          "expr": "max by (cluster, node, condition) (kube_node_status_condition{cluster=~\"${cluster:raw}\", node=~\"$node\", condition=~\".+Pressure|NetworkUnavailable\", status=\"true\"}) == 1",
           "legendFormat": "{{node}} {{condition}}"
         }
       ],
@@ -1935,7 +1952,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (node) (kube_node_status_condition{node=~\"$node\", condition=\"Ready\", status=\"true\"}) == 0",
+          "expr": "max by (cluster, node) (kube_node_status_condition{cluster=~\"${cluster:raw}\", node=~\"$node\", condition=\"Ready\", status=\"true\"}) == 0",
           "legendFormat": "{{node}}"
         }
       ],
@@ -2013,28 +2030,28 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (node, namespace, pod) (kube_pod_info{node=~\"$node\"})",
+          "expr": "max by (cluster, node, namespace, pod) (kube_pod_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "B",
-          "expr": "(sum by (node, namespace, pod) (rate(container_cpu_usage_seconds_total{node=~\"$node\", container!=\"\", container!=\"POD\"}[$__rate_interval])) and on (node, namespace, pod) max by (node, namespace, pod) (kube_pod_info{node=~\"$node\"})) or 0 * max by (node, namespace, pod) (kube_pod_info{node=~\"$node\"})",
+          "expr": "(sum by (cluster, node, namespace, pod) (rate(container_cpu_usage_seconds_total{cluster=~\"${cluster:raw}\", node=~\"$node\", container!=\"\", container!=\"POD\"}[$__rate_interval])) and on (cluster, node, namespace, pod) max by (cluster, node, namespace, pod) (kube_pod_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})) or 0 * max by (cluster, node, namespace, pod) (kube_pod_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "C",
-          "expr": "(sum by (node, namespace, pod) (container_memory_working_set_bytes{node=~\"$node\", container!=\"\", container!=\"POD\"}) and on (node, namespace, pod) max by (node, namespace, pod) (kube_pod_info{node=~\"$node\"})) or 0 * max by (node, namespace, pod) (kube_pod_info{node=~\"$node\"})",
+          "expr": "(sum by (cluster, node, namespace, pod) (container_memory_working_set_bytes{cluster=~\"${cluster:raw}\", node=~\"$node\", container!=\"\", container!=\"POD\"}) and on (cluster, node, namespace, pod) max by (cluster, node, namespace, pod) (kube_pod_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})) or 0 * max by (cluster, node, namespace, pod) (kube_pod_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false
         },
         {
           "refId": "D",
-          "expr": "round(sum by (node, namespace, pod) (increase(kube_pod_container_status_restarts_total[24h]) * on (namespace, pod) group_left (node) kube_pod_info{node=~\"$node\"})) or 0 * max by (node, namespace, pod) (kube_pod_info{node=~\"$node\"})",
+          "expr": "round(sum by (cluster, node, namespace, pod) (increase(kube_pod_container_status_restarts_total{cluster=~\"${cluster:raw}\"}[24h]) * on (cluster, namespace, pod) group_left (node) kube_pod_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})) or 0 * max by (cluster, node, namespace, pod) (kube_pod_info{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "format": "table",
           "instant": true,
           "range": false
@@ -2236,12 +2253,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "8 * sum by (node) (rate(node_network_transmit_bytes_total{job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval]))",
+          "expr": "8 * sum by (cluster, node) (rate(node_network_transmit_bytes_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval]))",
           "legendFormat": "{{node}} sent"
         },
         {
           "refId": "B",
-          "expr": "8 * sum by (node) (rate(node_network_receive_bytes_total{job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval]))",
+          "expr": "8 * sum by (cluster, node) (rate(node_network_receive_bytes_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval]))",
           "legendFormat": "{{node}} received"
         }
       ],
@@ -2310,12 +2327,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (node) (rate(node_network_receive_errs_total{job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval]) + rate(node_network_transmit_errs_total{job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval])) > 0",
+          "expr": "sum by (cluster, node) (rate(node_network_receive_errs_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval]) + rate(node_network_transmit_errs_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval])) > 0",
           "legendFormat": "{{node}} errors"
         },
         {
           "refId": "B",
-          "expr": "sum by (node) (rate(node_network_receive_drop_total{job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval]) + rate(node_network_transmit_drop_total{job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval])) > 0",
+          "expr": "sum by (cluster, node) (rate(node_network_receive_drop_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval]) + rate(node_network_transmit_drop_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", device=~\"en.*|eth.*\"}[$__rate_interval])) > 0",
           "legendFormat": "{{node}} drops"
         }
       ],
@@ -2373,7 +2390,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (node) (node_netstat_Tcp_CurrEstab{job=\"node-exporter\", node=~\"$node\"})",
+          "expr": "max by (cluster, node) (node_netstat_Tcp_CurrEstab{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"})",
           "legendFormat": "{{node}}"
         }
       ],
@@ -2430,7 +2447,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (node) (node_nf_conntrack_entries{job=\"node-exporter\", node=~\"$node\"} / node_nf_conntrack_entries_limit{job=\"node-exporter\", node=~\"$node\"})",
+          "expr": "max by (cluster, node) (node_nf_conntrack_entries{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"} / node_nf_conntrack_entries_limit{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\"})",
           "legendFormat": "{{node}}"
         }
       ],
@@ -2500,7 +2517,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "1 - max by (node) (node_filesystem_avail_bytes{job=\"node-exporter\", node=~\"$node\", mountpoint=\"/var\"}) / max by (node) (node_filesystem_size_bytes{job=\"node-exporter\", node=~\"$node\", mountpoint=\"/var\"})",
+          "expr": "1 - max by (cluster, node) (node_filesystem_avail_bytes{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", mountpoint=\"/var\"}) / max by (cluster, node) (node_filesystem_size_bytes{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", mountpoint=\"/var\"})",
           "legendFormat": "{{node}}"
         }
       ],
@@ -2557,12 +2574,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (node) (rate(node_disk_written_bytes_total{job=\"node-exporter\", node=~\"$node\", device=\"sda\"}[$__rate_interval]))",
+          "expr": "sum by (cluster, node) (rate(node_disk_written_bytes_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", device=\"sda\"}[$__rate_interval]))",
           "legendFormat": "{{node}} written"
         },
         {
           "refId": "B",
-          "expr": "sum by (node) (rate(node_disk_read_bytes_total{job=\"node-exporter\", node=~\"$node\", device=\"sda\"}[$__rate_interval]))",
+          "expr": "sum by (cluster, node) (rate(node_disk_read_bytes_total{cluster=~\"${cluster:raw}\", job=\"node-exporter\", node=~\"$node\", device=\"sda\"}[$__rate_interval]))",
           "legendFormat": "{{node}} read"
         }
       ],
@@ -2631,7 +2648,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (node, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{node=~\"$node\"}) / max by (node, namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{node=~\"$node\"})",
+          "expr": "max by (cluster, node, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{cluster=~\"${cluster:raw}\", node=~\"$node\"}) / max by (cluster, node, namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{cluster=~\"${cluster:raw}\", node=~\"$node\"})",
           "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}"
         }
       ],

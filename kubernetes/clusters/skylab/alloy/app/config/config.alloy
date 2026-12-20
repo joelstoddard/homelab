@@ -220,8 +220,7 @@ prometheus.relabel "annotated_pods" {
 // ---------------------------------------------------------- node metrics --
 
 // node-exporter's collectors in-process, reading the host through the mounts
-// values.yaml adds. The pod is not on hostNetwork, so node_network_* describe
-// the pod's interface, not the node's.
+// values.yaml adds. The pod is not on hostNetwork.
 prometheus.exporter.unix "node" {
 	procfs_path = "/host/proc"
 	sysfs_path  = "/host/sys"
@@ -233,13 +232,18 @@ prometheus.exporter.unix "node" {
 	}
 }
 
-// No node label: the home Kubernetes dashboards pick their own nodes by it,
-// and would count skylab among them.
+// node as well as instance: the Kubernetes dashboards pick nodes by node and
+// count skylab among them under their cluster variable's All.
 discovery.relabel "node" {
 	targets = prometheus.exporter.unix.node.targets
 
 	rule {
 		target_label = "instance"
+		replacement  = sys.env("NODE_NAME")
+	}
+
+	rule {
+		target_label = "node"
 		replacement  = sys.env("NODE_NAME")
 	}
 
@@ -253,9 +257,21 @@ discovery.relabel "node" {
 
 prometheus.scrape "node" {
 	targets         = discovery.relabel.node.output
-	forward_to      = [prometheus.remote_write.home.receiver]
+	forward_to      = [prometheus.relabel.node.receiver]
 	job_name        = "node-exporter"
 	scrape_interval = "60s"
+}
+
+// /proc/net is the reading process's namespace, so these describe Alloy's
+// pod, not the node. Dropped, so no node view shows them as skylab's.
+prometheus.relabel "node" {
+	forward_to = [prometheus.remote_write.home.receiver]
+
+	rule {
+		source_labels = ["__name__"]
+		regex         = "node_(network|netstat|sockstat|nf_conntrack)_.*"
+		action        = "drop"
+	}
 }
 
 // -------------------------------------------------------------- pod logs --

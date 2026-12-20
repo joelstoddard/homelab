@@ -290,3 +290,45 @@ class NetBox(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+CLUSTER_MATCHER = 'cluster=~"${cluster:raw}"'
+# A selector's opening brace, never a ${var} or a Grafana {{legend}}.
+SELECTOR = re.compile(r'(?<![${])\{(?![{}])')
+QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
+
+
+def prometheus_exprs(nodes, datasource=None):
+    for node in nodes:
+        if isinstance(node, dict):
+            ds = node.get("datasource", datasource)
+            uid = ds.get("uid") if isinstance(ds, dict) else ds
+            if isinstance(node.get("expr"), str) and uid != "loki":
+                yield node["expr"]
+            yield from prometheus_exprs(node.values(), ds)
+        elif isinstance(node, list):
+            yield from prometheus_exprs(node, datasource)
+
+
+class Clusters(unittest.TestCase):
+    """Home series carry no cluster label and skylab's carry cluster="skylab"; the
+    variable's All is .* so the default view aggregates both."""
+
+    def test_every_selector_carries_the_cluster_matcher(self):
+        checked = 0
+        for path in FILES:
+            with open(path) as f:
+                dashboard = json.load(f)
+            # Vendored dashboards keep upstream's own cluster variable.
+            ours = [v for v in dashboard.get("templating", {}).get("list", [])
+                    if v.get("name") == "cluster" and "skylab" in str(v.get("query"))]
+            if not ours:
+                continue
+            for expr in prometheus_exprs(dashboard.get("panels", [])):
+                checked += 1
+                rel = os.path.relpath(path, HERE)
+                self.assertIn(CLUSTER_MATCHER, expr, f"{rel}: {expr}")
+                bare = QUOTED.sub('""', expr)
+                for m in SELECTOR.finditer(bare):
+                    self.assertTrue(bare[m.end():].startswith("cluster=~"), f"{rel}: {expr}")
+        self.assertTrue(checked)
