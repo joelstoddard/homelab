@@ -1,0 +1,21 @@
+# No auth Middleware: Immich has its own login and Authelia OIDC, and the
+# mobile app's uploads would fail behind forward-auth. The mobile app uses
+# port 8443, the uploads entry point, because websecure cuts a request body
+# still arriving at 60 s (docs/design/immich.md).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: immich
+spec:
+  entryPoints:
+    - websecure
+    - uploads
+  routes:
+    - kind: Rule
+      match: Host(`immich.${DOMAIN}`)
+      middlewares:
+        - name: default-headers
+          namespace: traefik
+      services:
+        - name: immich
+          port: 2283
