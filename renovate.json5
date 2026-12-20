@@ -102,7 +102,7 @@
     {
       description: 'A PostgreSQL major cannot start on the previous major\'s data directory: upgrade by hand with a dump and restore (docs/design/renovate.md)',
       matchDatasources: ['docker'],
-      matchPackageNames: ['docker.io/library/postgres', 'docker.io/imresamu/postgis'],
+      matchPackageNames: ['docker.io/library/postgres', 'docker.io/imresamu/postgis', 'ghcr.io/immich-app/postgres'],
       matchUpdateTypes: ['major'],
       enabled: false,
     },

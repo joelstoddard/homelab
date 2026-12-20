@@ -69,7 +69,9 @@ when something breaks.
 
 - **PostgreSQL majors are manual.** A new PostgreSQL major refuses the
   previous major's data directory, so the per-app databases (Spliit, Sure,
-  and Dawarich's PostGIS) would crash on a merged major bump. Renovate opens
+  and Dawarich's PostGIS) would crash on a merged major bump. Immich's image
+  keeps each major's data in its own `PGDATA` (`/var/lib/postgresql/<major>/docker`),
+  so a bump there starts silently on an empty database instead. Renovate opens
   minor and digest updates only. A major upgrade is a `pg_dumpall` from the
   old pod, a fresh volume, and a restore into the new one.
 
