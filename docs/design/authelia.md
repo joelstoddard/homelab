@@ -57,7 +57,8 @@ scope, and an outage of the provider that fails closed.
 LAN or tailnet browser, NUC
   → auth.${DOMAIN}: Bind9 wildcard → home Traefik's LB address
     (a tailnet device through the homelab subnet router)
-  → home Traefik websecure, IngressRouteTCP auth, TLS passthrough
+  → home Traefik websecure (wildcard certificate), IngressRoute auth
+  → re-encrypted, serverName auth.${DOMAIN}
   → Service auth-client, 10.96.0.200:443
   → tailnet device auth-client (kernel mode, TS_TAILNET_TARGET_IP = skylab)
   → Tailscale Serve on skylab, TCP 443 → Traefik NodePort on 127.0.0.1
@@ -102,13 +103,18 @@ tailnet address.
    address, unlike `forgejo`, which keeps its tailnet record. Tailnet devices
    resolve through the same chain and arrive through the `homelab` subnet
    router.
-2. **One `IngressRouteTCP`**, `kubernetes/clusters/homelab/lan-services/app/auth.yaml`,
-   on `websecure`: `HostSNI(auth.${DOMAIN})` with TLS passthrough to the
-   `auth-client` Service on 443. Home Traefik never terminates TLS for
-   the name, so the client checks skylab's certificate, and the wildcard is
-   never served for it. Every other name on `websecure` still matches the
-   HTTP routers.
-3. **Port 443 only.** The `authz` port, 8443, is not on the route, so the
+2. **One `IngressRoute`**, `kubernetes/clusters/homelab/lan-services/app/auth.yaml`,
+   on `websecure`: `Host(auth.${DOMAIN})` to the `auth-client` Service on 443
+   over HTTPS. The client sees the wildcard certificate, as for every home
+   service; the `auth` ServersTransport sends `serverName: auth.${DOMAIN}`, so
+   home Traefik verifies skylab's own certificate on the second hop.
+3. **Not TLS passthrough.** An `IngressRouteTCP` on `HostSNI` failed in
+   browsers with Traefik's `404 page not found`: the wildcard certificate
+   covers `auth` at the same address as every home service, so HTTP/2
+   connection coalescing reuses an open connection (to `rumba`, say) and the
+   request reaches the HTTP routers, never the SNI match. Traefik answers
+   404, not 421, so the browser never retries on a new connection.
+4. **Port 443 only.** The `authz` port, 8443, is not on the route, so the
    forwarded-header trust below stays limited to home Traefik.
 
 Two costs come with it:
@@ -117,10 +123,9 @@ Two costs come with it:
    `auth-client` pod and the subnet router are on every browser's path,
    including a tailnet device away from home signing in to skylab's Forgejo.
    Skylab's in-cluster clients use `hostAliases` and are unaffected.
-2. **The LAN reaches skylab Traefik's 443.** The route matches on SNI, and a
-   client may send a different `Host` after the handshake, so a LAN device
-   can reach Forgejo's route the same way. Forgejo's login gates it, as it
-   does for the 443 grant below.
+2. **Home Traefik sees login traffic in clear.** TLS ends there and starts
+   again, so the login form passes through home Traefik's memory, as every
+   home service's traffic does. Its access log drops query strings.
 
 ### The home path
 
@@ -428,7 +433,7 @@ One pull request, and no client changes:
 1. A tunnel hostname for `auth` in `opentofu/resources/cloudflare/`, routed
    to skylab's Traefik rather than straight to a Service.
 2. `auth` added to the passthrough names (`dns_passthrough_names`), and the
-   `lan-services` `auth` route deleted, so every client takes the tunnel.
+   `lan-services` `auth` route and ServersTransport deleted, so every client takes the tunnel.
 3. Skylab's `websecure` trusts cloudflared's forwarded headers, so
    Authelia's regulation sees the client's address rather than cloudflared's.
    The `authz` entry point is unchanged.
