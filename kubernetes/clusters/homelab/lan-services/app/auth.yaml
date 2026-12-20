@@ -15,7 +15,8 @@ spec:
           namespace: tailscale
           port: 443
           scheme: https
-          serversTransport: auth
+          # Qualified: a bare name resolves in the Service's namespace, tailscale.
+          serversTransport: lan-services-auth@kubernetescrd
 ---
 # The hop to skylab carries the real name, so its certificate is verified.
 apiVersion: traefik.io/v1alpha1
