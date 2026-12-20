@@ -84,7 +84,22 @@ It collects:
    their nodes by `node`, and `Hosts/skylab.json` selects by `instance`.
 4. Authelia's telemetry endpoint, port 9959, as `job="authelia"`
    (`docs/design/authelia.md`).
-5. Every pod's logs, coturn's included.
+5. kube-state-metrics from its own layer, as `job="kube-state-metrics"`
+   with `honor_labels`, as at home: restarts, readiness, limits and
+   `gotk_resource_info`, so the home Kubernetes and Flux alerts cover skylab.
+   Secrets and ConfigMaps are out of its collectors, so no informer on the
+   public node holds their values.
+6. The home annotation convention (`prometheus.io/scrape`,
+   `prometheus.io/port`, job from the app label) for the pods in `traefik`,
+   `cert-manager`, `cloudflared` and `flux-system`. Discovery keeps those
+   namespaces only, the ones the egress policy opens, so an annotation
+   elsewhere raises no target that the policy holds down. Cilium's
+   annotated pods are on `hostNetwork`, behind the Talos firewall, and stay
+   out.
+7. A probe of joelst's Service from Alloy's built-in blackbox exporter, as
+   `job="blackbox"`, `instance="joelst"`: nginx exports nothing. Its request
+   counts come from the access log in Loki.
+8. Every pod's logs, coturn's included.
 
 It does not scrape the kubelet or cAdvisor. The Talos ingress firewall keeps
 10250 closed to the pod CIDR (`skylab-security.md`), and a pod that is not on
@@ -109,8 +124,10 @@ The `alloy` namespace carries a default-deny egress policy that allows only:
 
 1. kube-dns on 53/udp and 53/tcp.
 2. The `kube-apiserver` entity on 6443/tcp, for pod discovery.
-3. The metachat pods on 8080/tcp, the Forgejo pods on 3000/tcp and the
-   Authelia pods on 9959/tcp, whose ingress policies admit Alloy.
+3. Each scraped pod on its metrics port: metachat 8080, Forgejo 3000,
+   Authelia 9959, kube-state-metrics 8080, joelst 8080, Traefik 9100,
+   cert-manager 9402, cloudflared 2000 and Flux 8080. Where a namespace has
+   an ingress policy, it admits Alloy on that port.
 4. `INGEST_TAILNET_IP` on 443/tcp.
 
 A missing `INGEST_TAILNET_IP` substitutes empty, which makes the policy and

@@ -16,4 +16,5 @@ resources:
   - joelst/ks.yaml
   - metachat/ks.yaml
   - forgejo/ks.yaml
+  - kube-state-metrics/ks.yaml
   - alloy/ks.yaml

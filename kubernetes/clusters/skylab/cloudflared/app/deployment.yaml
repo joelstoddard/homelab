@@ -21,6 +21,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: cloudflared
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "2000"
     spec:
       automountServiceAccountToken: false
       # Past cloudflared's own 30 s grace period, so open WebSockets drain.

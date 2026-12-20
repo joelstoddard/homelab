@@ -67,7 +67,7 @@ GLANCE_ICONS   := $(HOME_TREE)/glance/app/icons
 # Skylab's security guards and probes (docs/design/skylab-security.md). A
 # listed layer must carry a default-deny egress policy once it exists.
 SKYLAB_TREE          := clusters/skylab
-SKYLAB_EGRESS_LAYERS := joelst metachat forgejo cloudflared alloy traefik authelia
+SKYLAB_EGRESS_LAYERS := joelst metachat forgejo cloudflared alloy traefik authelia kube-state-metrics
 PROBE_NS             := skylab-probe
 PROBE_CURL_IMAGE     := curlimages/curl:8.23.0
 PROBE_HTTPD_IMAGE    := busybox:1.37.0

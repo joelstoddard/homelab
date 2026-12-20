@@ -43,6 +43,7 @@ spec:
 # Tailscale Serve's connections arrive from the host through the NodePorts
 # (websecure 8443, authz 8444), and the kubelet's /ping probes from the host on
 # Traefik's own port. Nothing else may reach authz, which trusts its headers.
+# Alloy reads the metrics port.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -68,4 +69,12 @@ spec:
       toPorts:
         - ports:
             - port: "8443"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: alloy
+            app.kubernetes.io/name: alloy
+      toPorts:
+        - ports:
+            - port: "9100"
               protocol: TCP
