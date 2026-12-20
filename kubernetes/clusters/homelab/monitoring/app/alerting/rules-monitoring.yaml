@@ -85,6 +85,58 @@ groups:
         for: 10m
         annotations:
           summary: 'No fresh samples for 10m (Prometheus or alloy-cluster down): metrics and every other alert are blind'
+      - uid: infra-skylab-metrics-stopped
+        title: Skylab metrics stopped
+        condition: C
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              expr: 'count(up{cluster="skylab"})'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: lt, params: [1]}}]
+        noDataState: Alerting
+        execErrState: Error
+        for: 15m
+        annotations:
+          summary: 'No samples from skylab for 15m: its Alloy, the tailnet path or the ingest device is down, and every skylab alert is blind'
+      - uid: infra-skylab-logs-stopped
+        title: Skylab logs stopped
+        condition: C
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange: {from: 900, to: 0}
+            model:
+              refId: A
+              instant: true
+              expr: 'sum(count_over_time({cluster="skylab"} [15m]))'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: lt, params: [1]}}]
+        noDataState: Alerting
+        execErrState: Error
+        for: 15m
+        annotations:
+          summary: 'No log lines from skylab for 15m: its Alloy or the Loki push is down'
       - uid: infra-prom-size-retention
         title: Prometheus deleting by size
         condition: C
