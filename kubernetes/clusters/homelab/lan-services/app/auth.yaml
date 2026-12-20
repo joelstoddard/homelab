@@ -1,18 +1,26 @@
-# Authelia on skylab for LAN clients off the tailnet: TLS passes through to
-# auth-client, so clients check skylab's certificate (docs/design/authelia.md,
-# "The LAN path").
+# Authelia on skylab for LAN clients off the tailnet. An HTTP route, not SNI
+# passthrough: browsers reuse a wildcard connection for auth (docs/design/authelia.md, "The LAN path").
 apiVersion: traefik.io/v1alpha1
-kind: IngressRouteTCP
+kind: IngressRoute
 metadata:
   name: auth
 spec:
   entryPoints:
     - websecure
   routes:
-    - match: HostSNI(`auth.${DOMAIN}`)
+    - kind: Rule
+      match: Host(`auth.${DOMAIN}`)
       services:
         - name: auth-client
           namespace: tailscale
           port: 443
-  tls:
-    passthrough: true
+          scheme: https
+          serversTransport: auth
+---
+# The hop to skylab carries the real name, so its certificate is verified.
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: auth
+spec:
+  serverName: auth.${DOMAIN}

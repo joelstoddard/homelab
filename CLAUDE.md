@@ -428,10 +428,11 @@ address: a re-addressed host needs its NetBox address changed and
 `make -C kubernetes generate-secrets`, not just a DHCP change. `pihole-pair.yaml` adds the Pi-hole pair's instances, `pihole-01` and
 `pihole-02` (`${PIHOLE_01_IP}`, `${PIHOLE_02_IP}`), the same way, as
 in-cluster names for nebula-sync, plus `pihole-vip` (`${PIHOLE_VIP}`), which
-carries the `pihole.${DOMAIN}` admin UI route. `auth.yaml` is the one TCP
-route: `HostSNI(auth.${DOMAIN})` with TLS passthrough to the `auth-client`
-Service, so LAN clients off the tailnet, the NUCs included, reach Authelia
-with skylab's certificate (`docs/design/authelia.md`, "The LAN path").
+carries the `pihole.${DOMAIN}` admin UI route. `auth.yaml` routes
+`auth.${DOMAIN}` over HTTPS to the `auth-client` Service, verifying skylab's
+certificate through its own ServersTransport, so LAN clients off the tailnet,
+the NUCs included, reach Authelia; never TLS passthrough, which HTTP/2
+coalescing turns into a 404 (`docs/design/authelia.md`, "The LAN path").
 The wildcard `Certificate` is on `letsencrypt-production`. LAN DNS is not in
 this tree: Bind9 serves the zone's apex and `*` wildcard at
 `dns_traefik_lb_ip`, plus an NS delegation per publicly-hosted name in
