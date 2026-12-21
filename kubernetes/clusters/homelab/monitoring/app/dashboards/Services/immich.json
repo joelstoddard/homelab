@@ -64,7 +64,7 @@
           ]
         }
       },
-      "description": "Up only when the Immich server, its PostgreSQL and its Valkey all have a ready replica."
+      "description": "Up only when both Immich workers (API and jobs), its PostgreSQL and its Valkey all have a ready replica."
     },
     {
       "id": 2,
