@@ -9,6 +9,13 @@ resources:
   - deployment-postgres.yaml
   - deployment-valkey.yaml
   - deployment-server.yaml
+  - deployment-jobs.yaml
   - service.yaml
   - ingressroute.yaml
   - cnp.yaml
+# One settings set for both workers, so they never resolve different system
+# config; the hash suffix rolls both pods when a setting changes.
+configMapGenerator:
+  - name: immich-env
+    envs:
+      - immich.env

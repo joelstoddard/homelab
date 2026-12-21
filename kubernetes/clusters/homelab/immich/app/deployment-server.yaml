@@ -1,5 +1,5 @@
-# Immich's API and job workers in one container, machine learning off.
-# Migrations run on every start, so the first start is slow.
+# Immich's API worker: the web app, the mobile API and uploads. The job
+# worker runs apart, in immich-jobs, so a job burst cannot starve or kill it.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -37,63 +37,40 @@ spec:
       containers:
         - name: server
           image: ghcr.io/immich-app/immich-server:v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
+          envFrom:
+            - configMapRef:
+                name: immich-env
           env:
-            - name: DB_HOSTNAME
-              value: postgres.immich.svc
-            - name: DB_USERNAME
-              value: immich
-            - name: DB_DATABASE_NAME
-              value: immich
+            - name: IMMICH_WORKERS_INCLUDE
+              value: api
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: immich-db
                   key: DB_PASSWORD
-            - name: REDIS_HOSTNAME
-              value: valkey.immich.svc
-            - name: IMMICH_TELEMETRY_INCLUDE
-              value: all
-            - name: IMMICH_CONFIG_MACHINE_LEARNING_ENABLED
-              value: "false"
-            # Authelia's Immich guide (docs/design/authelia.md). Auto-register
-            # off: an OIDC login links to the user with the same email.
-            - name: IMMICH_CONFIG_OAUTH_ENABLED
-              value: "true"
-            - name: IMMICH_CONFIG_OAUTH_ISSUER_URL
-              value: https://auth.${DOMAIN}
-            - name: IMMICH_CONFIG_OAUTH_CLIENT_ID
-              value: immich
             - name: IMMICH_CONFIG_OAUTH_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: immich-oidc
                   key: client-secret
-            - name: IMMICH_CONFIG_OAUTH_SCOPE
-              value: openid email profile
-            - name: IMMICH_CONFIG_OAUTH_TOKEN_ENDPOINT_AUTH_METHOD
-              value: client_secret_basic
-            - name: IMMICH_CONFIG_OAUTH_AUTO_REGISTER
-              value: "false"
-            - name: IMMICH_CONFIG_OAUTH_BUTTON_TEXT
-              value: Sign in with Authelia
           ports:
             - name: http
               containerPort: 2283
             - name: metrics-api
               containerPort: 8081
-            - name: metrics-jobs
-              containerPort: 8082
           readinessProbe:
             httpGet:
               path: /api/server/ping
               port: http
             periodSeconds: 10
+            timeoutSeconds: 3
           livenessProbe:
             httpGet:
               path: /api/server/ping
               port: http
             initialDelaySeconds: 300
             periodSeconds: 30
+            timeoutSeconds: 3
             failureThreshold: 3
           securityContext:
             allowPrivilegeEscalation: false
@@ -107,11 +84,11 @@ spec:
               mountPath: /tmp
           resources:
             requests:
-              cpu: 100m
-              memory: 640Mi
+              cpu: 50m
+              memory: 384Mi
             limits:
-              cpu: "2"
-              memory: 1536Mi
+              cpu: "1"
+              memory: 1Gi
       volumes:
         - name: library
           persistentVolumeClaim:

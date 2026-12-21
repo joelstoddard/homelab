@@ -682,8 +682,8 @@ prometheus.scrape "dawarich" {
 
 // ------------------------------------------------------ cluster-wide: Immich --
 
-// Immich serves two metrics ports, the API worker's and the job worker's; a
-// pod annotation names only one (docs/design/immich.md).
+// Immich's API and job workers each serve metrics on their own port, and
+// alloy-cluster scrapes both here (docs/design/immich.md).
 prometheus.scrape "immich" {
 	targets = [
 		{
@@ -692,7 +692,7 @@ prometheus.scrape "immich" {
 			"instance"    = "immich-api",
 		},
 		{
-			"__address__" = "immich.immich.svc:8082",
+			"__address__" = "immich-jobs.immich.svc:8082",
 			"namespace"   = "immich",
 			"instance"    = "immich-jobs",
 		},

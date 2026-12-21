@@ -1,0 +1,75 @@
+# Immich's job worker: thumbnails, metadata, video encoding and the geodata
+# import. No probe: it serves no HTTP, and Immich's own healthcheck skips it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-jobs
+  labels:
+    app.kubernetes.io/name: immich-jobs
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: immich-jobs
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: immich-jobs
+    spec:
+      # The Service "immich" would inject IMMICH_PORT=tcp://..., which Immich
+      # reads as its listen port and refuses.
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: jobs
+          image: ghcr.io/immich-app/immich-server:v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
+          envFrom:
+            - configMapRef:
+                name: immich-env
+          env:
+            - name: IMMICH_WORKERS_INCLUDE
+              value: microservices
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: immich-db
+                  key: DB_PASSWORD
+            - name: IMMICH_CONFIG_OAUTH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: immich-oidc
+                  key: client-secret
+          ports:
+            - name: metrics-jobs
+              containerPort: 8082
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: library
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 100m
+              memory: 768Mi
+            limits:
+              cpu: "2"
+              memory: 2560Mi
+      volumes:
+        - name: library
+          persistentVolumeClaim:
+            claimName: immich-library
+        - name: tmp
+          emptyDir: {}
