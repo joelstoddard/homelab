@@ -49,7 +49,7 @@ spec:
             privileged: true
       containers:
         - name: tailscale
-          image: ghcr.io/tailscale/tailscale:v1.106.4
+          image: ghcr.io/tailscale/tailscale:v1.106.6
           env:
             - name: TS_AUTHKEY
               valueFrom:
