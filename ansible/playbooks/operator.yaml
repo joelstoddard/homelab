@@ -10,8 +10,8 @@
   gather_facts: false
   vars:
     operator_files: "{{ playbook_dir }}/files/operator"
-    # renovate: datasource=github-releases depName=tailscale/tailscale extractVersion=^v(?<version>.+)$
-    operator_tailscale_version: "1.106.7"
+    # renovate: datasource=deb depName=tailscale registryUrl=https://pkgs.tailscale.com/stable/debian?suite=trixie&components=main&binaryArch=arm64
+    operator_tailscale_version: "1.106.6"
     # False until Tailscale is installed, which a first dry run never does.
     operator_routes_accepted: >-
       {{ operator_tailscale_prefs.rc == 0

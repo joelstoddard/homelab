@@ -106,7 +106,8 @@ when something breaks.
   `# renovate: datasource=… depName=…` comment on the line above it:
   `versions.env`, the `install.sh` tool versions, and the Pi netboot
   `uboot_version` and `rpi_firmware_version`, the operator's
-  `operator_tailscale_version` (apt, GitHub release tag without its `v`), and
+  `operator_tailscale_version` (Tailscale's apt repository, because a GitHub
+  release can have no apt package), and
   CI's `AGE_VERSION` in `.github/workflows/lint.yaml`. One custom manager reads them all; it allows
   indentation before the pinned name, because the workflow's pin is a step
   `env:` key. Two more custom managers read the digest-pinned `dns_lancache_image`
