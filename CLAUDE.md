@@ -704,7 +704,9 @@ file's `/data` subdirectory), plus a `noeviction` Valkey. The server needs
 `enableServiceLinks: false`: the Service `immich` injects `IMMICH_PORT`, which
 the server reads as its port. Settings are `IMMICH_CONFIG_<KEY>` env vars,
 locked in the UI. The route is also on `uploads`, so the mobile app uses
-`https://immich.${DOMAIN}:8443`. `alloy-cluster` scrapes both metrics ports
+`https://immich.${DOMAIN}:8443`. The API and the job worker are two
+Deployments (`IMMICH_WORKERS_INCLUDE`), so a job burst cannot starve or
+OOM-kill the API. `alloy-cluster` scrapes both metrics ports
 (8081, 8082) explicitly. No backup until #228. See `docs/design/immich.md`.
 `orb-agent/` (`decryption`, no `dependsOn`, not substituted) is the LAN
 discovery agent for NetBox Assurance: one `netboxlabs/orb-agent` replica,

@@ -48,13 +48,28 @@ Done once, before the first deploy:
 
 ## The containers
 
-**Non-root on a read-only root.** The server runs as uid 1000 with every
+**Two workers, two Deployments.** One image runs as the API worker in
+`immich` (`IMMICH_WORKERS_INCLUDE=api`: the web app, the mobile API and
+uploads) and as the job worker in `immich-jobs` (`microservices`: thumbnails,
+metadata, video encoding, the geodata import). In one container, a phone
+backup's job burst takes the whole CPU limit and passes 1.5 GiB: the
+readiness probe times out, the kernel OOM-kills the container, and Traefik
+answers 502 with no ready backend. Apart, a job burst slows only
+`immich-jobs`, and an OOM kill there restarts jobs, not the API.
+Both mount the library (the NFS volume is ReadWriteMany) and read one
+generated `immich-env` ConfigMap, so they resolve the same system config. The
+job worker serves no HTTP, so it has no probe, as Immich's own healthcheck
+skips it.
+
+**Non-root on a read-only root.** Both workers run as uid 1000 with every
 capability dropped and one `/tmp` `emptyDir`; PostgreSQL runs as the image's
 uid 999 with `emptyDir`s for its socket, `/tmp`, `/dev/shm` (128 MiB, as the
 compose file's `shm_size`) and `/etc/postgresql`, where the entrypoint writes
 `postgresql.conf` on every start. Every workload meets `restricted`.
 Boot-tested in a scratch namespace under the same constraints, including one
-upload and its thumbnails, before the first deploy.
+upload and its thumbnails, the split included (on a shared Longhorn RWX claim:
+each worker checks the library's `.immich` marker files, so two `emptyDir`s
+fail the test).
 
 **Service links off.** The Service named `immich` would put
 `IMMICH_PORT=tcp://...` in the pod's environment, which the server reads as
@@ -65,13 +80,13 @@ out.
 setting by its snake-cased path, and a setting set this way is locked in the
 UI. Only machine learning and OAuth are set; everything else is the UI's.
 
-**Placement by requests alone.** No affinity: the server requests 640 MiB and
-PostgreSQL 512 MiB, near what the boot test measured once the first geodata
-import finished, and the scheduler places them.
+**Placement by requests alone.** No affinity: the API requests 384 MiB
+(limit 1 GiB), the job worker 768 MiB (limit 2.5 GiB, above the 1.5 GiB a
+backup burst reached) and PostgreSQL 512 MiB, and the scheduler places them.
 
 **The first start is slow.** Migrations run on every start, and the first
 imports the reverse-geocoding data into PostgreSQL, during which the metadata
-queue is paused. The liveness probe waits five minutes.
+queue is paused. The API's liveness probe waits five minutes.
 
 ## Access
 
@@ -90,8 +105,8 @@ from a phone on a slow link reaches. The mobile app's server URL is
 ## Observability
 
 Immich exports its own metrics. `alloy-cluster`'s explicit `immich` job
-scrapes the API worker on 8081 and the job worker on 8082 (a pod annotation
-names one port only), and the PostgreSQL pod's exporter sidecar is scraped
+scrapes the API worker (`immich:8081`) and the job worker
+(`immich-jobs:8082`), and the PostgreSQL pod's exporter sidecar is scraped
 through its annotation. `Services/immich.json` reads Traefik for requests:
 Immich's HTTP instrumentation exports nothing in v4. Job metrics carry the
 queue in the metric name (`immich_queues_<queue>_active`,

@@ -1,4 +1,4 @@
-# Only Immich reaches the database and the queue, and only alloy-cluster the exporter.
+# Only Immich's two workers reach the database and the queue, and only alloy-cluster the exporter.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -11,6 +11,8 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: immich
+        - matchLabels:
+            app.kubernetes.io/name: immich-jobs
       toPorts:
         - ports:
             - port: "5432"
@@ -36,6 +38,8 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: immich
+        - matchLabels:
+            app.kubernetes.io/name: immich-jobs
       toPorts:
         - ports:
             - port: "6379"

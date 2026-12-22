@@ -14,6 +14,18 @@ spec:
     - name: metrics-api
       port: 8081
       targetPort: metrics-api
+---
+# The job worker serves only metrics; alloy-cluster scrapes it here.
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-jobs
+  labels:
+    app.kubernetes.io/name: immich-jobs
+spec:
+  selector:
+    app.kubernetes.io/name: immich-jobs
+  ports:
     - name: metrics-jobs
       port: 8082
       targetPort: metrics-jobs
