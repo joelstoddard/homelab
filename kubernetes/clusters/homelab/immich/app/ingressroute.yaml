@@ -19,3 +19,4 @@ spec:
       services:
         - name: immich
           port: 2283
+          serversTransport: immich-immich@kubernetescrd

@@ -1,0 +1,9 @@
+# Node closes an idle keep-alive connection after 5 s and Traefik keeps one
+# for 90 s, so Traefik can reuse a closed one and answer 502. 4 s drops it first.
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: immich
+spec:
+  forwardingTimeouts:
+    idleConnTimeout: 4s
