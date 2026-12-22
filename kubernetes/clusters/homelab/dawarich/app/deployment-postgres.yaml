@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: postgres
-          image: docker.io/imresamu/postgis:17-3.5-alpine@sha256:db7ada312508e8a7cc7ff1ed23de22e1f10bed05435a969efb0b9ab535ba6e38
+          image: docker.io/imresamu/postgis:17-3.5-alpine@sha256:a21c3eac018915b6797f9ab2729112762efd5976b3e69b83108bdb95f2fb571d
           env:
             - name: POSTGRES_USER
               value: dawarich
