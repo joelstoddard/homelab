@@ -102,6 +102,11 @@ port 8443 with a one-hour read timeout (`docs/design/ingress-tls.md`).
 from a phone on a slow link reaches. The mobile app's server URL is
 `https://immich.${DOMAIN}:8443`; the browser uses the default port.
 
+**Idle connections close at Traefik first.** Node closes an idle keep-alive
+connection after 5 s, and Traefik's default keeps one for 90 s, so Traefik can
+reuse a connection Node has just closed and answer 502 at once. The `immich`
+ServersTransport sets `idleConnTimeout: 4s`, under Node's 5 s.
+
 ## Observability
 
 Immich exports its own metrics. `alloy-cluster`'s explicit `immich` job
