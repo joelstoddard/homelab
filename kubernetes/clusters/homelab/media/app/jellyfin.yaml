@@ -75,6 +75,9 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
+            # Regenerable, and large enough to fill a worker's Longhorn disk.
+            - name: trickplay
+              mountPath: /config/data/trickplay
             - name: cache
               mountPath: /cache
             # The shared claim is read-write for the *arr applications. Jellyfin
@@ -101,6 +104,9 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: jellyfin-config
+        - name: trickplay
+          persistentVolumeClaim:
+            claimName: jellyfin-trickplay
         - name: media
           persistentVolumeClaim:
             claimName: media-library

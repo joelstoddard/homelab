@@ -10,6 +10,7 @@ resources:
   - pv-library.yaml
   - pvc-library.yaml
   - pvc-jellyfin-config.yaml
+  - storage-jellyfin-trickplay.yaml
   - pvc-prowlarr-config.yaml
   - pvc-sonarr-config.yaml
   - pvc-radarr-config.yaml

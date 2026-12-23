@@ -25,12 +25,13 @@ the same export later, so the mechanism has to extend to them without changing.
 
 ## Design
 
-Three kinds of data go to three different places.
+Four kinds of data go to four different places.
 
 | Data | Destination | Reason |
 | --- | --- | --- |
 | Media library | NFS from `voyager`, read-only | Terabytes. Longhorn is config-sized |
 | `/config` — database, metadata, logs | Longhorn claim, 20Gi, ReadWriteOnce | Must survive a reschedule |
+| `/config/data/trickplay` — seek bar preview images | NFS from `voyager`, its own dataset, read-write | Regenerable, and too large for a worker's Longhorn disk |
 | `/cache` — transcodes, image cache | `emptyDir`, 8Gi limit | Regenerable. Longhorn would replicate it three times |
 
 ### Why a static PersistentVolume
@@ -145,6 +146,52 @@ an `emptyDir` for ffmpeg.
 
 The image runs as root by default. This layer overrides it to UID and GID 1000
 with `runAsNonRoot: true`.
+
+## Playback features
+
+Skip intro, seek bar previews and collections are settings and plugins, stored
+on the `/config` volume and not in git. A rebuild that loses the volume repeats
+this section.
+
+| Setting | Value | Where |
+| --- | --- | --- |
+| Trickplay | key frames only; 10000 ms interval, width 320, 1 thread, below-normal priority | Playback > Trickplay |
+| Trickplay image extraction | on for Movies and Shows; off during library scans | each library |
+| Generate Trickplay Images | daily 03:00, limit 4 h | Scheduled Tasks |
+| Intro Skipper | repository `https://intro-skipper.org/manifest.json`; maximum degree of parallelism 1 | Plugins |
+| Intro Skipper detection task | daily 00:00, limit 3 h | Scheduled Tasks |
+| TMDb Box Sets | official catalogue; default settings | Plugins |
+
+**The two nightly tasks do not overlap.** Both read media over NFS and decode it
+on the CPU, which is the load that starves a node (see "Probe timeouts"), so
+each one's time limit ends before the other starts. Each skips finished items,
+so a backlog clears over several nights. Intro Skipper also analyses new
+episodes as they arrive, outside its task and its limit. That can overlap the
+preview task; a parallelism of 1 and the container's limits bound it.
+
+**A preview job killed mid-copy leaves a partial set** that Jellyfin treats as
+complete. Refresh that item's metadata with "Replace trickplay images".
+
+**Intro Skipper sets the minimum server version.** Its README names the Jellyfin
+release it needs; check it before pinning an older image.
+
+**The TVs run the official Samsung app**, which is built from the web client.
+The skip button, the previews and the next-episode prompt are web client
+features.
+
+### Creating the preview dataset (TrueNAS CORE)
+
+Done once, before the volume is first mounted. Whenever the export is missing, a
+starting pod stays in `ContainerCreating`, and `Recreate` has already stopped
+the old one, so Jellyfin is down.
+
+1. Accounts > Users > Add: username `jellyfin`, a new primary group `jellyfin`,
+   no password, login disabled.
+2. Storage > Pools > Voyager > Add Dataset: name `jellyfin`, quota 100 GiB.
+   Edit Permissions: user and group `jellyfin`.
+3. Sharing > Unix (NFS) Shares > Add: path `/mnt/Voyager/jellyfin`; Advanced:
+   Mapall User and Mapall Group `jellyfin`; the same authorized networks as the
+   MeTube share.
 
 ## Metrics
 
