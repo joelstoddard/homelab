@@ -54,9 +54,9 @@ rpi_firmware_files:
   - start4.elf
   - fixup4.dat
   - bcm2711-rpi-4-b.dtb
-# Marks which release is staged in the flat TFTP root. A version bump
-# re-downloads; an unchanged version does not.
-rpi_firmware_stamp: "{{ role_path }}/files/tftp/.firmware-{{ rpi_firmware_version }}"
+# Holds the release staged in the flat TFTP root, so a change in either
+# direction re-downloads.
+rpi_firmware_stamp: "{{ role_path }}/files/tftp/.firmware"
 
 # Debian packages the Pi netboot path needs on the operator: the u-boot
 # cross-build, mkimage (u-boot-tools) for the dispatcher script, zstd for
