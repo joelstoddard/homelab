@@ -124,8 +124,9 @@
       prBodyNotes: ['Re-run the multi-arch image check in `docs/design/longhorn.md` before merging.'],
     },
     {
+      description: 'Held: u-boot v2026.10 with firmware 1.20260915 boots some Pis and leaves Soyuz in a loop (docs/netbooting-pis.md, "One Pi loops")',
       matchPackageNames: ['u-boot/u-boot', 'raspberrypi/firmware'],
-      prBodyNotes: ['A bad bump stops the Pis netbooting. Netboot one Pi from the operator VM before merging.'],
+      enabled: false,
     },
     {
       description: 'ansible/requirements.txt is a full freeze: one PR, majors included, because a minor can need another pin\'s major (wcmatch 10.2 needs bracex 3)',

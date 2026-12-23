@@ -67,6 +67,12 @@ when something breaks.
   Merging a Talos or Kubernetes PR changes no node: `make -C ansible
   apply-upgrade` rolls it out (`docs/talos-bootstrap.md`).
 
+- **The Pi boot pair is held.** Renovate does not propose `uboot_version` or
+  `rpi_firmware_version`. One Pi loops on a pair that the others boot, so no
+  CI job and no single test Pi proves a bump
+  (`docs/netbooting-pis.md`, "One Pi loops"). Test a new pair on every Pi,
+  one at a time, through its serial folder.
+
 - **PostgreSQL majors are manual.** A new PostgreSQL major refuses the
   previous major's data directory, so the per-app databases (Spliit, Sure,
   and Dawarich's PostGIS) would crash on a merged major bump. Immich's image
@@ -134,8 +140,7 @@ when something breaks.
   1. Alloy chart: set `alloy_version` (apt, `ansible/roles/alloy`) to the
      chart's appVersion.
   2. Longhorn: re-run the multi-arch image check in `docs/design/longhorn.md`.
-  3. u-boot and Pi firmware: netboot one Pi from the operator VM first.
-  4. OpenTofu providers: run `tofu init -upgrade` if a lock file is unchanged.
+  3. OpenTofu providers: run `tofu init -upgrade` if a lock file is unchanged.
 
 ## Not managed
 
