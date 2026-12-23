@@ -185,6 +185,46 @@ giving the pod its own LAN address that follows it wherever it lands.
 That's a second CNI to install, operate and upgrade, on top of Cilium, for a
 limitation that has not yet been felt. Not worth it today.
 
+## Matter
+
+Home Assistant's Matter integration is a client. The controller that holds the
+fabric keys and talks to the devices is a separate process, the Open Home
+Foundation's `matterjs-server`, and Home Assistant reaches it over a WebSocket.
+
+**It is a second container in the Home Assistant pod.** Its WebSocket has no
+authentication, and Matter needs the host network, so a server that listens on
+every address gives the LAN control of every paired device. Containers of one
+pod share loopback, so `LISTEN_ADDRESS=127.0.0.1` works wherever the pod is
+scheduled. Other host-network pods on the same node can still reach it.
+
+**The cost is a shared lifecycle.** A Matter image bump restarts Home
+Assistant. A Matter container that cannot start also makes the pod unready,
+which takes Home Assistant out of its Service. Revert the image bump to
+recover.
+
+**`PRIMARY_INTERFACE=ens18` is the LAN interface of the VM workers.** The
+`amd64` node selector keeps the pod on them. The Pis name theirs `end0` or
+`eth0`, so a change to that selector must change this value too.
+
+**The fabric keys are on their own claim, `home-assistant-matter`.** If the
+claim is lost, every Matter device must be reset or shared again. There is no
+backup (#228).
+
+**Wi-Fi and Ethernet devices only.** They need IPv6 link-local addresses on
+the same network segment, which the nodes have. Thread devices need a border
+router, and the nodes do not accept the routes that one advertises
+(`accept_ra_rt_info_max_plen` is 0). The server has no Bluetooth adapter: the
+companion app commissions a new device through the phone's Bluetooth.
+
+**Setting it up is a manual step,** because config entries live in `.storage`.
+Settings → Devices & services → Add integration → Matter, with the URL
+`ws://localhost:5580/ws`. A device that another app controls joins with the
+sharing code that app creates.
+
+**Upstream supports only its Home Assistant OS add-on.** The container image is
+published without support. The integration pins a client version, so check that
+Matter still connects after a bump of either image.
+
 ## The radio, when it arrives
 
 No radio is attached yet. Zigbee and Z-Wave get different answers, because
@@ -232,14 +272,15 @@ device nobody configured by hand within a few minutes of first boot. No
 discoveries means `hostNetwork` isn't doing its job — check the namespace
 labels and that `default_config:` is still present.
 
-**What a rebuild costs, since `.storage` is wiped with the volume.** Three
+**What a rebuild costs, since `.storage` is wiped with the volume.** Four
 things live there rather than in git and have to be set by hand afterwards:
 trusted proxies (below), the home location under Settings → System → General,
-and the two URLs in the same place. Onboarding guesses the URLs from the
-address it was reached on, which is the pinned LoadBalancer address if that
-is where you onboarded, so check them: Home Assistant embeds `internal_url`
-verbatim in its own mDNS records and hands it to the companion app, and a
-node address there is wrong the moment the pod moves.
+the two URLs in the same place, and the Matter integration (above). Onboarding
+guesses the URLs from the address it was reached on, which is the pinned
+LoadBalancer address if that is where you onboarded, so check them: Home
+Assistant embeds `internal_url` verbatim in its own mDNS records and hands it
+to the companion app, and a node address there is wrong the moment the pod
+moves.
 
 **Setting trusted proxies, which is a one-off manual step.** Required after a
 first install or any rebuild that wipes the volume, because the setting lives
@@ -334,8 +375,8 @@ has no radio at all. Neither buys radio compatibility over a container:
 both protocols reach Home Assistant through a driver process either way.
 
 **Home Assistant OS as a Proxmox VM.** Would add Supervisor, the add-on
-store, Thread and Matter, and full-system backups. Rejected for now because
-it pins to one NUC, puts its state outside git, and buys nothing this
+store, a Thread border router, and full-system backups. Rejected for now
+because it pins to one NUC, puts its state outside git, and buys nothing this
 design needs today. Worth revisiting if Matter over Thread becomes a
 requirement.
 
@@ -357,10 +398,9 @@ announcements; see Design.
 
 ## Out of scope
 
-- **Thread and Matter.** The one accepted capability gap. Upstream ships
-  the Thread/Matter border router as a Supervisor add-on; container
-  installs are left to self-hosted community images with no first-party
-  support.
+- **Thread.** The one accepted capability gap. Upstream ships the Thread
+  border router as a Supervisor add-on; container installs are left to
+  self-hosted community images with no first-party support.
 - **MQTT broker, ESPHome, Node-RED.** Each becomes its own layer if and
   when something needs it. All three are plain upstream images with no
   coupling to this one.
