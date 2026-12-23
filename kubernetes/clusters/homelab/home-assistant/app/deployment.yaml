@@ -63,6 +63,18 @@ spec:
             requests:
               cpu: 10m
               memory: 16Mi
+        # The Matter image runs as uid 1000, and a new Longhorn volume belongs
+        # to root.
+        - name: own-matter-data
+          image: busybox:1.38.0
+          command: [chown, "1000:1000", /data]
+          volumeMounts:
+            - name: matter-data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
       containers:
         - name: home-assistant
           image: ghcr.io/home-assistant/home-assistant:2026.12.3
@@ -124,7 +136,54 @@ spec:
             limits:
               cpu: "2"
               memory: 1Gi
+        # Home Assistant's Matter controller. It has no login, so it listens on
+        # loopback only (docs/design/home-assistant.md, "Matter").
+        - name: matter-server
+          image: ghcr.io/matter-js/matterjs-server:1.6.2
+          env:
+            - name: LISTEN_ADDRESS
+              value: 127.0.0.1
+            # The node also has Cilium interfaces; Matter must use the LAN one.
+            - name: PRIMARY_INTERFACE
+              value: ens18
+            - name: MATTER_LOG_FORMAT
+              value: plain
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          # The kubelet shares the host network, so it can probe loopback.
+          startupProbe:
+            tcpSocket:
+              host: 127.0.0.1
+              port: 5580
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            tcpSocket:
+              host: 127.0.0.1
+              port: 5580
+            periodSeconds: 30
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: matter-data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 20m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
       volumes:
+        - name: matter-data
+          persistentVolumeClaim:
+            claimName: home-assistant-matter
         - name: config
           persistentVolumeClaim:
             claimName: home-assistant-config

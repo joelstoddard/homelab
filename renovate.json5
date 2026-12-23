@@ -107,6 +107,12 @@
       enabled: false,
     },
     {
+      description: 'Jellyfin tags end in a build date and time, 12.4.20261026-211555; the default versioning reads the time as a variant and never finds an update',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['docker.io/jellyfin/jellyfin'],
+      versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?:\\.(?<patch>\\d{1,3}))?\\.(?<build>\\d{8})-(?<revision>\\d{6})$',
+    },
+    {
       matchPackageNames: ['siderolabs/talos', 'kubernetes/kubernetes'],
       prBodyNotes: [
         'Merging changes no node. Roll it out with `make -C ansible apply-upgrade` (docs/talos-bootstrap.md, "Rebuild / bumping versions").',

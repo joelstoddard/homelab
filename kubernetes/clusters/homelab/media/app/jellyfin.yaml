@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: jellyfin
-          image: docker.io/jellyfin/jellyfin:12.1.20260915-010956
+          image: docker.io/jellyfin/jellyfin:12.4.20261026-211555
           env:
             - name: JELLYFIN_PublishedServerUrl
               value: https://jellyfin.${DOMAIN}

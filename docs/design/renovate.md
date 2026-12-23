@@ -75,6 +75,15 @@ when something breaks.
   minor and digest updates only. A major upgrade is a `pg_dumpall` from the
   old pod, a fresh volume, and a restore into the new one.
 
+- **Jellyfin's build-stamped tags have their own versioning.** The image is
+  pinned to a tag that names one build, `<version>.<date>-<time>`, and not to
+  the plain version tag, which upstream can point at a new build. Renovate's
+  default Docker versioning reads the text after the hyphen as a variant that
+  must stay the same, so it finds no update and reports nothing. A `regex`
+  versioning rule reads the date and time as part of the version. It matches
+  only that shape: release candidates, single-architecture tags and nightly
+  builds are never offered.
+
 - **Workflow actions stay SHA-pinned.** `config:recommended` updates each
   `uses: …@<sha> # vX.Y.Z` pin's digest and version comment together. The
   `setup-python` version stays below 3.14, the operator venv's interpreter:
