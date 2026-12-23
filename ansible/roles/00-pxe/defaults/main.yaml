@@ -34,8 +34,9 @@ dhcp_proxy: true
 # Kconfig fragment in templates/uboot-fragment.config.j2, and rebuilt whenever
 # the version, the fragment or pxe_server_ip changes. Only when there are
 # talos PXE hosts (the Pis).
+# Held with rpi_firmware_version: docs/netbooting-pis.md, "One Pi loops".
 # renovate: datasource=github-tags depName=u-boot/u-boot
-uboot_version: "v2026.10"
+uboot_version: "v2025.01"
 uboot_repo: "https://source.denx.de/u-boot/u-boot.git"
 uboot_defconfig: "rpi_arm64_defconfig"
 uboot_cross_compile: "aarch64-linux-gnu-"
@@ -48,15 +49,15 @@ uboot_build_dir: "{{ role_path }}/files/build/u-boot-{{ uboot_version }}"
 # the board DTB (which u-boot needs — it is where ${fdt_addr} comes from),
 # then the kernel= file. Pinned to a raspberrypi/firmware release tag.
 # renovate: datasource=github-tags depName=raspberrypi/firmware
-rpi_firmware_version: "1.20260915"
+rpi_firmware_version: "1.20260521"
 rpi_firmware_base_url: "https://github.com/raspberrypi/firmware/raw/{{ rpi_firmware_version }}/boot"
 rpi_firmware_files:
   - start4.elf
   - fixup4.dat
   - bcm2711-rpi-4-b.dtb
-# Marks which release is staged in the flat TFTP root. A version bump
-# re-downloads; an unchanged version does not.
-rpi_firmware_stamp: "{{ role_path }}/files/tftp/.firmware-{{ rpi_firmware_version }}"
+# Holds the release staged in the flat TFTP root, so a change in either
+# direction re-downloads.
+rpi_firmware_stamp: "{{ role_path }}/files/tftp/.firmware"
 
 # Debian packages the Pi netboot path needs on the operator: the u-boot
 # cross-build, mkimage (u-boot-tools) for the dispatcher script, zstd for

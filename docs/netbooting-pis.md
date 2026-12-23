@@ -166,6 +166,22 @@ current address. The build stamp is keyed on `pxe_server_ip`, so
 `Verify u-boot.bin …` assert refuses a stale binary. Also check Caddy's log
 in its **console** format — a JSON-shaped filter sees nothing.
 
+**One Pi loops on `u-boot.bin` while the others boot.** The boot pair, not
+the network, is the fault when the Pi downloads `u-boot.bin` about every 35 s
+and sends no packet after it: the firmware's own TFTP proves the cable and
+port. Soyuz does this with u-boot v2026.10 and firmware 1.20260915, which
+Buran, Mir, Salyut and Zond boot; which of the two files is at fault is not
+known. All eight boot v2025.01 with 1.20260521, the pinned pair. A power cycle
+does not help.
+
+The firmware asks for `<serial>/start4.elf` first, and takes every file from
+that folder when it exists. So a folder in `files/tftp/` named after the last
+eight digits of the Pi's serial (`talosctl read
+/proc/device-tree/serial-number`, or the "not found" line in the dnsmasq log)
+gives one Pi its own `start4.elf`, `fixup4.dat`, `bcm2711-rpi-4-b.dtb`,
+`config.txt` and `u-boot.bin`. Use it to recover a Pi or to test a new pair
+on one Pi, and delete it afterwards.
+
 **HTTP fetches happen, then `uboot.scr` is fetched again a minute later.**
 `booti` failed and `reset` fired. Almost always a dispatcher/kernel problem:
 check `vmlinuz-arm64.raw` has `ARM\x64` at offset `0x38`
