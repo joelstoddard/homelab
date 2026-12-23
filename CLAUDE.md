@@ -573,7 +573,10 @@ location and the URLs are therefore set in the UI and survive in
 `.storage`, and a rebuild that wipes the volume means setting them again.
 No auth middleware — Home Assistant has its own login, as do SearXNG,
 Jellyfin, the four \*arr applications and qBittorrent. Two replicas are
-impossible, not merely unwise. See `docs/design/home-assistant.md`.
+impossible, not merely unwise. A second container, `matter-server`, is the
+Matter controller: it has no login, so it listens on loopback only and the
+integration's URL is `ws://localhost:5580/ws`; its fabric keys are on their own
+claim. See `docs/design/home-assistant.md`.
 `actual/` and `uptime-kuma/` (`dependsOn: traefik, traefik-middlewares, longhorn,
 cluster-secrets`, substituted; `decryption` on `actual/` alone, for its OIDC
 client secret) are Actual, the finance

@@ -17,3 +17,17 @@ spec:
     # retention rather than with anything a person chooses.
     requests:
       storage: 10Gi
+---
+# The Matter fabric keys. Without them every device must be paired again.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: home-assistant-matter
+  labels:
+    app.kubernetes.io/name: home-assistant
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
