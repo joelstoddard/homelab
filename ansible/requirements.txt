@@ -33,7 +33,7 @@ pathspec==1.1.1
 platformdirs==4.16.0
 pluggy==1.7.0
 pycparser==3.12
-Pygments==2.21.0
+Pygments==2.21.1
 # netbox.netbox.nb_inventory imports pytz directly; nothing pulls it in
 # transitively.
 pytz==2026.6
