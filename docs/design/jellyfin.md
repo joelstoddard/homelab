@@ -158,26 +158,32 @@ this section.
 | Trickplay | key frames only; 10000 ms interval, width 320, 1 thread, below-normal priority | Playback > Trickplay |
 | Trickplay image extraction | on for Movies and Shows; off during library scans | each library |
 | Generate Trickplay Images | daily 03:00, limit 4 h | Scheduled Tasks |
-| Intro Skipper | repository `https://intro-skipper.org/manifest.json`; maximum parallelism 1 | Plugins |
+| Intro Skipper | repository `https://intro-skipper.org/manifest.json`; maximum degree of parallelism 1 | Plugins |
 | Intro Skipper detection task | daily 00:00, limit 3 h | Scheduled Tasks |
 | TMDb Box Sets | official catalogue; default settings | Plugins |
 
-**One background job at a time.** Both jobs read media over NFS and decode it on
-the CPU, which is the load that starves a node (see "Probe timeouts"). The
-limits keep their windows apart. Each job skips finished items, so a backlog
-clears over several nights.
+**The two nightly tasks do not overlap.** Both read media over NFS and decode it
+on the CPU, which is the load that starves a node (see "Probe timeouts"), so
+each one's time limit ends before the other starts. Each skips finished items,
+so a backlog clears over several nights. Intro Skipper also analyses new
+episodes as they arrive, outside its task and its limit. That can overlap the
+preview task; a parallelism of 1 and the container's limits bound it.
+
+**A preview job killed mid-copy leaves a partial set** that Jellyfin treats as
+complete. Refresh that item's metadata with "Replace trickplay images".
 
 **Intro Skipper sets the minimum server version.** Its README names the Jellyfin
 release it needs; check it before pinning an older image.
 
 **The TVs run the official Samsung app**, which is built from the web client.
 The skip button, the previews and the next-episode prompt are web client
-features, so they need no plugin on the TV.
+features.
 
 ### Creating the preview dataset (TrueNAS CORE)
 
-Done once, before the volume is first mounted. The pod stays in
-`ContainerCreating` while the export is missing.
+Done once, before the volume is first mounted. Whenever the export is missing, a
+starting pod stays in `ContainerCreating`, and `Recreate` has already stopped
+the old one, so Jellyfin is down.
 
 1. Accounts > Users > Add: username `jellyfin`, a new primary group `jellyfin`,
    no password, login disabled.
