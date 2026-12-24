@@ -186,6 +186,28 @@ release it needs; check it before pinning an older image.
 The skip button, the previews and the next-episode prompt are web client
 features.
 
+### Theme
+
+Dashboard > Branding > Custom CSS holds a self-contained copy of
+[ElegantFin](https://github.com/lscambo13/ElegantFin). Every web-based client
+applies it, the Samsung app included. `GET /Branding/Css` returns the live copy.
+It is a release's versioned file from the theme's `Theme/` folder, with these
+changes:
+
+1. Its fonts are embedded as `data:` URIs, so no client loads them from Google:
+   Inter (the `latin` upright subset) and the minimal icon font.
+2. The full icon font is removed, because it is too large to embed.
+   `--iconPack` names the minimal font, then `"Material Icons"`, so an icon
+   outside the subset falls back to Jellyfin's own font.
+3. A rule raises `.layout-tv .skip-button-container`: the theme puts the skip
+   button on the left on TVs, where the seek preview covers it.
+
+A copy, not the theme's own `@import` from a CDN: that URL follows the theme's
+main branch, so an outside change would restyle every client. The cost is that
+updates are manual; recheck the player and the TV layout after a Jellyfin
+upgrade. Clients cache the setting, so a change shows on the second start. To
+remove the theme, clear the box.
+
 ### Creating the preview dataset (TrueNAS CORE)
 
 Done once, before the volume is first mounted. Whenever the export is missing, a
