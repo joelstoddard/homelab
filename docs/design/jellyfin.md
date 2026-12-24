@@ -170,7 +170,14 @@ episodes as they arrive, outside its task and its limit. That can overlap the
 preview task; a parallelism of 1 and the container's limits bound it.
 
 **A preview job killed mid-copy leaves a partial set** that Jellyfin treats as
-complete. Refresh that item's metadata with "Replace trickplay images".
+complete. To rebuild one item, turn on trickplay extraction during library scans
+for its library, refresh its metadata with "Replace trickplay images", then turn
+the option off. With the option off, the refresh builds nothing.
+
+**Run the TMDb Box Sets task twice on a fresh server.** The first collection
+creates the Collections library, which starts a library scan, and that scan
+removes the collections added while it runs. Run the task again after the scan
+ends.
 
 **Intro Skipper sets the minimum server version.** Its README names the Jellyfin
 release it needs; check it before pinning an older image.
