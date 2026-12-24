@@ -189,21 +189,18 @@ features.
 ### Theme
 
 Dashboard > Branding > Custom CSS holds a self-contained copy of
-[ElegantFin](https://github.com/lscambo13/ElegantFin) v26.09.05. Every web-based
-client applies it, the Samsung app included. `GET /Branding/Css` returns the
-live copy. The source is `Theme/ElegantFin-theme-v26.09.05.css` at that tag
-(SHA-256 `2155ddec54716675e8938aacb74ad66faa8b6793245b844432afd4e8219a8a66`),
-with these changes:
+[ElegantFin](https://github.com/lscambo13/ElegantFin). Every web-based client
+applies it, the Samsung app included. `GET /Branding/Css` returns the live copy.
+It is a release's versioned file from the theme's `Theme/` folder, with these
+changes:
 
-1. The Google Fonts `@import` is replaced by the Inter `@font-face` for the
-   `latin` upright subset, its woff2 embedded as a `data:` URI.
-2. The "Material Symbols Rounded Minimal" woff2 is embedded the same way, and
-   the full icon font (5 MB) is removed. `--iconPack` is
-   `"Material Symbols Rounded Minimal", "Material Icons"`, so an icon outside
-   the subset falls back to Jellyfin's own font.
-3. The comments are removed.
-4. `.layout-tv .skip-button-container { bottom: 15rem; }` is appended: the theme
-   puts the skip button on the left on TVs, where the seek preview covers it.
+1. Its fonts are embedded as `data:` URIs, so no client loads them from Google:
+   Inter (the `latin` upright subset) and the minimal icon font.
+2. The full icon font is removed, because it is too large to embed.
+   `--iconPack` names the minimal font, then `"Material Icons"`, so an icon
+   outside the subset falls back to Jellyfin's own font.
+3. A rule raises `.layout-tv .skip-button-container`: the theme puts the skip
+   button on the left on TVs, where the seek preview covers it.
 
 A copy, not the theme's own `@import` from a CDN: that URL follows the theme's
 main branch, so an outside change would restyle every client. The cost is that
