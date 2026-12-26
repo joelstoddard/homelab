@@ -222,7 +222,8 @@ client uses it.
 
 ## Placement and resources
 
-`nodeSelector: kubernetes.io/arch: amd64` on everything in this stack,
+`nodeSelector: kubernetes.io/arch: amd64` on everything in this stack except
+FlareSolverr (`media-egress.md`),
 following Jellyfin, Loki and Prometheus: SQLite on the Pis' USB-backed
 Longhorn replicas is slow, and par2 repair and unpacking are CPU-heavy.
 
