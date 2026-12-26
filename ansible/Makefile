@@ -63,7 +63,6 @@ build:
 .PHONY: dev
 dev:
 	$(VENV)/bin/pip install -r requirements.txt
-	$(VENV)/bin/ansible-galaxy role install -r collections/requirements.yaml
 	$(VENV)/bin/ansible-galaxy collection install -r collections/requirements.yaml
 
 # Lint playbooks
