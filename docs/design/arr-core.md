@@ -153,6 +153,26 @@ deliberately do not carry:
    completed file's link count under `/media/downloads` rises to 2. This check
    applies to qBittorrent only; a Usenet import moves the file instead and
    correctly leaves a link count of 1 — see `docs/design/sabnzbd.md`.
+9. Connect Sonarr and Radarr to Jellyfin, so an import triggers a scan of that
+   show or film folder: Settings → Connect → Emby / Jellyfin, host
+   `jellyfin.media.svc.cluster.local`, port 8096, an API key from Jellyfin's
+   Dashboard → API Keys, "Update Library" on, triggers On File Import and On
+   File Upgrade. No path mapping: both sides mount the library at `/media`.
+   Leave "Send Notifications" off, which Jellyfin does not support. The
+   connection lives in each app's database, so a rebuilt `/config` loses it.
+   Not Lidarr: see below.
 
 Registering SABnzbd as a second download client is covered in
 `docs/design/sabnzbd.md`, "Bringing SABnzbd up".
+
+### Lidarr has no Jellyfin connection
+
+Lidarr 3.1.6 sends its Jellyfin key only as `X-MediaBrowser-Token`, which
+Jellyfin 12 rejects by default. The `Authorization` header it needs is in the
+3.2.1 and 4.0.0 pre-releases
+(https://github.com/Lidarr/Lidarr/pull/6101). Setting Jellyfin's
+`EnableLegacyAuthorization` would admit the old header for every client, so new
+music waits for a library scan instead.
+
+**Lidarr's "Test" button does not show the fault**: it passes with an invalid
+key. Prove a Lidarr connection with an import.
