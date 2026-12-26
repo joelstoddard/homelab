@@ -63,9 +63,9 @@ locals {
 
   convention_mac = format("52:54:00:00:%s:%02d", local.is_server ? "01" : "02", local.idx)
 
-  # Workers balloon down to 4000 MB; the control plane keeps etcd fully
+  # Workers balloon down to 4500 MB; the control plane keeps etcd fully
   # resident — docs/design/zram-swap.md, "Ballooning the workers".
-  balloon_min_mb = local.is_server ? 0 : 4000
+  balloon_min_mb = local.is_server ? 0 : 4500
 }
 
 module "vm" {

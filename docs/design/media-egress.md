@@ -268,6 +268,13 @@ exporter on 8192, which the deny on 8191 does not cover, so Alloy scrapes it
 and Uptime Kuma checks `/metrics` there through the Service. Neither needs
 the fetcher's port.
 
+**It runs on a Pi, unlike the rest of the media stack.** It keeps no SQLite
+database, which is what holds the others on amd64. On 2026-12-24 two
+overlapping solves reached its memory limit on a worker VM. Chromium's
+program pages were then evicted and re-read in a loop, 42 GB in ten minutes,
+and the NUC's disk stalled for the etcd member beside it. A Pi has 7 GB
+allocatable and its own disk, and no worker Pi runs etcd.
+
 **Bring-up is partly database state, not manifest.** FlareSolverr must be
 registered in Prowlarr under Settings → Indexers → Proxies, given a tag, and
 that tag applied to each indexer that needs it — none of which a Kustomize
