@@ -615,6 +615,16 @@ Storage and Security dashboards read.
   stays silent, because stale `up` is no data, not 0; an outage longer than
   10 m fires `infra-ingestion-stopped`. The DaemonSet's kubelet, cAdvisor, node and log
   collection carry on.
+- Target flap: a scrape target that leaves discovery ends its series with
+  staleness markers, written one interval plus 10 % later (66 s) with an
+  earlier timestamp. If the target is back by then, Prometheus has newer
+  samples, and one refused sample rejects the whole batch of up to 2,000,
+  good samples included, which fires `infra-alloy-remote-write`. Two
+  settings prevent it. `out_of_order_time_window: 5m` accepts the older
+  markers, at the cost of a gap of one scrape. It does not cover a marker with the
+  same timestamp as a stored sample, so `cluster.alloy` also keeps NotReady
+  endpoints of annotated Services: a pod that fails its readiness probe
+  never leaves discovery, and reads `up == 0` while it does not answer.
 - Volume fills: `retentionSize` sits below the PVC; Loki's compactor
   enforces time; Longhorn volumes expand online.
 - A `$WORD` in a comment in one of the three values files is eaten by
