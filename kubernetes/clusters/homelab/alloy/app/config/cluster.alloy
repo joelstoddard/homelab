@@ -214,17 +214,12 @@ discovery.relabel "annotated_services" {
 	targets = discovery.kubernetes.endpoints.targets
 
 	// The endpoints role also emits every other container port of the backing
-	// pod; only real endpoint ports carry endpoint metadata, and only ready ones
-	// answer.
+	// pod; only real endpoint ports carry endpoint metadata. NotReady endpoints
+	// stay: a target that leaves and returns within a scrape interval gets its
+	// remote-write batch rejected (docs/design/observability.md, "Failure modes").
 	rule {
 		source_labels = ["__meta_kubernetes_endpoint_port_protocol"]
 		regex         = ".+"
-		action        = "keep"
-	}
-
-	rule {
-		source_labels = ["__meta_kubernetes_endpoint_ready"]
-		regex         = "true"
 		action        = "keep"
 	}
 
