@@ -9,6 +9,10 @@ server:
   # volume from filling. Change all three together: docs/design/observability.md.
   retention: 14d
   retentionSize: 22GB
+  # Late staleness markers from a target that flapped; without the window each
+  # one rejects its whole batch: docs/design/observability.md, "Failure modes".
+  tsdb:
+    out_of_order_time_window: 5m
   persistentVolume:
     enabled: true
     size: 25Gi
