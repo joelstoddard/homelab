@@ -203,19 +203,25 @@ resize treats a guest that sees more than NetBox as a shrink and cycles it.
 Without a balloon device the host cannot take back guest memory: a worker
 fills its 5000 MB with page cache over days and zram has to hold the
 difference. Each worker VM therefore carries a virtio balloon with a
-4000 MB minimum (`memory.floating` in `opentofu/modules/vm`, set by
+4500 MB minimum (`memory.floating` in `opentofu/modules/vm`, set by
 `opentofu/modules/k8s-vm` from the VM's role); the control-plane VMs carry
 `floating = 0`, which removes the device. Proxmox's autoballooning
 (`pvestatd`) keeps host memory use at 80 %: above it, balloons inflate
 towards their minimums, below it they deflate back towards `memory`. Talos
 loads `virtio_balloon` whenever the device exists.
 
-### Why 4000 MB
+### Why 4500 MB
 
-At a 4000 MB minimum a fully inflated guest sees 3768 MB. The agents'
-highest observed use is 2.95 GB (the overcommit section above), so a worker
-pushed all the way down keeps about 0.8 GB above that peak. At 4000 MB the
-agents OOMed only under the pre-diet observability stack.
+The hosts sit above 80 % at all times, so the minimum is what a worker gets,
+not a floor it rarely reaches. At a 4000 MB minimum a guest sees 3.95 GB. On
+2026-12-26 a worker used 3.44 GB of that, and the 0.5 GB left did not hold
+the program files its pods were running: they were evicted and re-read at up
+to 2.6 GB/s. 4500 MB adds 0.5 GB of page cache per worker.
+
+The cost is 1 GB of demand per host. With 4000 MB minimums the hosts had at
+least 1.0 GB MemAvailable over the week before, held at most 1.5 GB in zram,
+and showed memory PSI of 0.02 %; zram has carried 5.7 GB uncompressed at
+0.00 % (the overcommit section above). Salsa has the least room.
 
 ### The trial it rests on
 

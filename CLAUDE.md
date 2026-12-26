@@ -208,7 +208,7 @@ provider's own reboot is a hard `qmstop` + `qmstart` fired at every changed VM
 in parallel, so a geometry change (memory, cores, balloon device) is left
 pending in the Proxmox config and picked up serially by
 `make -C ansible apply-resize` — see `docs/design/zram-swap.md`. Worker VMs
-carry a balloon with a 4000 MB minimum (`balloon_min_mb` in
+carry a balloon with a 4500 MB minimum (`balloon_min_mb` in
 `modules/k8s-vm`); control-plane VMs carry none, so etcd stays resident.
 The six LXCs of the DNS chain sit beside the VMs, in `dns.tf`: Bind9 and
 lancache-dns in `resources/{rumba,salsa}/`, `pihole-01` in `resources/tango/`

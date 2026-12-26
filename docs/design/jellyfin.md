@@ -116,6 +116,12 @@ worker reports allocatable. The NUCs have a history of hypervisor OOM kills,
 and an over-committed pod on these nodes is what previously took a node's
 storage transport down with it.
 
+The memory request is 1536Mi because Jellyfin's own memory peaks near 1.5 GiB
+when Intro Skipper analyses new episodes during a transcode. On 2026-12-26
+that peak, on a worker whose other pods held 1.1 GB, left too little page
+cache: the node re-read 285 GB of program files in ten minutes and its pods
+failed their probes. The request makes the scheduler reserve the room.
+
 ### Ingress
 
 One `IngressRoute` on `websecure` with the `default-headers` middleware, and

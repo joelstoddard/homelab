@@ -91,7 +91,7 @@ spec:
           resources:
             requests:
               cpu: 200m
-              memory: 512Mi
+              memory: 1536Mi
             # Carried verbatim from the source manifest, still open: measure a
             # week of real use and cap just above the peak. A tight CPU limit
             # stutters playback and a runaway cache starves the Longhorn

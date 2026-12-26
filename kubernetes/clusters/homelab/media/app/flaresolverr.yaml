@@ -26,8 +26,9 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8192"
     spec:
+      # Off the workers that share a disk with etcd: docs/design/media-egress.md.
       nodeSelector:
-        kubernetes.io/arch: amd64
+        kubernetes.io/arch: arm64
       containers:
         - name: flaresolverr
           image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
@@ -72,12 +73,12 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 512Mi
             # Each request runs its own Chromium, and Prowlarr sends them in
-            # overlapping pairs; two solves stall at 1Gi.
+            # overlapping pairs; two solves reached 1536Mi and stalled there.
             limits:
-              cpu: "1"
-              memory: 1536Mi
+              cpu: "2"
+              memory: 2Gi
 ---
 apiVersion: v1
 kind: Service
