@@ -95,10 +95,13 @@ when something breaks.
   `setup-python` version stays below 3.14, the operator venv's interpreter:
   3.14 has no `rpds-py` wheel.
 
-- **Galaxy content is pinned exactly.** Renovate skips a collection or role
+- **Galaxy content is pinned exactly.** Renovate skips a collection
   with no version. Every entry in `ansible/collections/requirements.yaml`
   carries the version that runs today. The venv holds `ansible-core` only,
-  so `~/.ansible/collections` is the one copy of each collection.
+  so `~/.ansible/collections` is the one copy of each collection. CI caches
+  that directory under a hash of the file: with every pin installed,
+  `ansible-galaxy` makes no request, so only a run that changes a pin needs
+  Galaxy to be up.
 
 - **A HelmRepository name used in two namespaces needs `metadata.namespace`.**
   Renovate matches a HelmRelease's `sourceRef` by name and namespace, and
