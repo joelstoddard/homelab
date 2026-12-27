@@ -133,7 +133,7 @@ groups:
               expression: B
               conditions: [{evaluator: {type: gt, params: [0]}}]
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0m
         annotations:
           summary: 'The kernel on {{ $labels.instance }} OOM-killed a process'

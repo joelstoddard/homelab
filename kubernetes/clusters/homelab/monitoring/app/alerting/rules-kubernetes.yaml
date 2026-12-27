@@ -27,7 +27,7 @@ groups:
               expression: B
               conditions: [{evaluator: {type: gt, params: [3]}}]
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0m
         annotations:
           summary: '{{ with $labels.cluster }}{{ . }}: {{ end }}{{ $labels.namespace }}/{{ $labels.pod }} restarted {{ humanize $values.B.Value }} times in 1h'
@@ -54,7 +54,7 @@ groups:
               expression: B
               conditions: [{evaluator: {type: gt, params: [0]}}]
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0m
         annotations:
           summary: '{{ $labels.namespace }}/{{ $labels.pod }} container {{ $labels.container }} was OOM-killed'

@@ -160,7 +160,7 @@ groups:
               expression: B
               conditions: [{evaluator: {type: gt, params: [0]}}]
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0s
         annotations:
           summary: 'Recyclarr: {{ $values.B.Value }} sync job(s) in the last 24 h did not succeed; read the Recyclarr logs for the failing instance'

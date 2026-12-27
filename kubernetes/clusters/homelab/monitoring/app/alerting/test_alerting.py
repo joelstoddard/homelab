@@ -122,6 +122,13 @@ class Rules(unittest.TestCase):
         self.assertEqual(r["execErrState"], "Alerting")
 
 
+    def test_immediate_rules_keep_their_state_through_a_query_error(self):
+        # With no for: to wait out a restart of the datasource, one failed query pages as DatasourceError.
+        immediate = [r for r in rules() if seconds(r["for"]) == 0]
+        self.assertTrue(immediate)
+        for r in immediate:
+            self.assertEqual(r["execErrState"], "KeepLast", r["uid"])
+
     BACKUP_MISSED = ("infra-backup-longhorn-missed", "infra-backup-skylab-missed", "infra-backup-check-missed")
 
     def test_backup_missed_rules_alert_on_nodata(self):

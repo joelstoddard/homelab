@@ -511,6 +511,13 @@ Alert state lives in Grafana's database on the `emptyDir`. A container
 restart keeps it; a pod replacement loses it, so firing alerts re-notify
 and `for:` timers restart. Accepted.
 
+A rule with `for: 0m` sets `execErrState: KeepLast`, so a query that fails
+while Prometheus or Loki restarts keeps the rule's state and sends nothing.
+With `Error`, each restart sends a `DatasourceError`; a longer `for:` waits
+it out. A real Prometheus outage alerts through `infra-ingestion-stopped`,
+and a stopped Loki through `infra-target-down`. The cost is that a query
+broken for good in one of these rules is silent, so run a new one in Explore.
+
 Rule groups, one file each:
 
 - `monitoring`: scrape targets down for 15 m, metric ingestion stopped,

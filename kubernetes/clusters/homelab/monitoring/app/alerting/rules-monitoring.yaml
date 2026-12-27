@@ -159,7 +159,7 @@ groups:
               expression: B
               conditions: [{evaluator: {type: gt, params: [0]}}]
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0m
         annotations:
           summary: 'Prometheus hit retentionSize and deleted blocks early: history is shorter than the time retention'
@@ -185,7 +185,7 @@ groups:
               expression: B
               conditions: [{evaluator: {type: gt, params: [0]}}]
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0m
         annotations:
           summary: '{{ $labels.pod }} failed {{ humanize $values.B.Value }} samples to Prometheus in 15m'
@@ -211,7 +211,7 @@ groups:
               expression: B
               conditions: [{evaluator: {type: gt, params: [0]}}]
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0m
         annotations:
           summary: '{{ $labels.pod }} dropped {{ humanize $values.B.Value }} log entries to Loki in 15m ({{ $labels.reason }})'
