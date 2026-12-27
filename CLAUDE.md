@@ -219,6 +219,10 @@ for Bind9 / lancache-dns / Pi-hole) wrapping `modules/lxc`, unprivileged,
 with Quad9 as its own resolver; each `dns.tf` stages the Debian 13 template
 once for every container on its node. See
 `docs/design/dns-chain.md`, "Containers".
+`resources/proxmox-storage/` is the cluster-wide Proxmox storage `voyager`,
+Voyager's SMB share `proxmox`, for ISO images only; the images OpenTofu stages
+stay on `local`, so no VM needs Voyager to start. The Makefile refuses to run
+it without its `secrets.env`. See `docs/design/proxmox-storage.md`.
 `resources/pihole-config/` holds the Pi-hole pair's adlists, groups and
 clients (`dklesev/pihole` provider) and writes them to **pihole-01 only**,
 by its NetBox address and never the VIP; nebula-sync copies them to

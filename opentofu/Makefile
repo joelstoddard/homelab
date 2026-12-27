@@ -74,7 +74,7 @@ check-secrets:
 	@# single resource. Verify each decrypts cleanly. The Makefile
 	@# eval-sources them at apply time (see `define run_tofu`).
 	@for d in $(RESOURCE_DIRS); do \
-		case $$d in resources/skylab|resources/cloudflare) \
+		case $$d in resources/skylab|resources/cloudflare|resources/proxmox-storage) \
 			[ -f $$d/secrets.env ] || { \
 				echo "missing $$d/secrets.env (provider token); see $$d/README.md." >&2; \
 				exit 1; } ;; \
