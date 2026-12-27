@@ -88,5 +88,8 @@ Logs page has a matching entry under System → Tasks in that application.
 
 ## Metrics
 
-Houndarr exports none, so it has no dashboard. Prowlarr's exporter counts the
-indexer queries its searches cause (`docs/design/arr-metrics.md`).
+Houndarr exports none. The Houndarr dashboard (`Services/houndarr.json`) counts
+its searches, warnings and errors from its log lines in Loki, and sets them
+beside the missing items and indexer queries that the \*arr exporters report
+(`docs/design/arr-metrics.md`). A change to the `searched` log line upstream
+empties the search panels, so check them after an image bump.

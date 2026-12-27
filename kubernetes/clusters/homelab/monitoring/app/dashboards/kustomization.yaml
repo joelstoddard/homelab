@@ -214,6 +214,9 @@ configMapGenerator:
   - name: dashboard-seerr
     files: [Services/seerr.json]
     options: {annotations: {grafana_folder: Services}}
+  - name: dashboard-houndarr
+    files: [Services/houndarr.json]
+    options: {annotations: {grafana_folder: Services}}
   - name: dashboard-flaresolverr
     files: [Services/flaresolverr.json]
     options: {annotations: {grafana_folder: Services}}
