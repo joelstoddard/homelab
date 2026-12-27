@@ -17,6 +17,7 @@ resources:
   - pvc-lidarr-config.yaml
   - pvc-bazarr-config.yaml
   - pvc-seerr-config.yaml
+  - pvc-houndarr-data.yaml
   - pvc-sabnzbd-config.yaml
   - pvc-recyclarr-state.yaml
   - jellyfin.yaml
@@ -33,6 +34,8 @@ resources:
   - bazarr.yaml
   - bazarr-exporter.yaml
   - seerr.yaml
+  - houndarr.yaml
+  - cnp-houndarr.yaml
   - sabnzbd.yaml
   - sabnzbd-exporter.yaml
   - recyclarr.yaml
