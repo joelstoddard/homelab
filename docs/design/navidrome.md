@@ -47,7 +47,9 @@ Done once, before the first deploy:
    Mapall User and Mapall Group `music`; the same authorized networks as the
    Paperless share.
 5. Sharing > Windows (SMB) Shares > Add: path `/mnt/Voyager/music`, name
-   `music`; Advanced: Export Read Only on, guest access off.
+   `music`; Advanced: Export Read Only and Browsable to Network Clients on,
+   guest access off. A share that is not browsable is missing from Finder's
+   list, with no error.
 
 ## Scanning
 
