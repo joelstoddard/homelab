@@ -45,6 +45,7 @@ EXPECTED_UIDS = {
     "infra-truenas-pool-critical",
     "infra-backup-target-down",
     "infra-backup-longhorn-missed",
+    "infra-backup-archive-missed",
     "infra-backup-skylab-missed",
     "infra-backup-check-missed",
     "infra-backup-volume-missing",
