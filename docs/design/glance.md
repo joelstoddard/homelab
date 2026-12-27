@@ -197,7 +197,8 @@ on an `/assets/` icon that is not in the generator.
 
 The files are `svg/<name>.svg` from `homarr-labs/dashboard-icons` at commit
 `23fc02e7`, which is what `di:` served, and `router-network.svg`, `chat.svg`
-(metachat) and `web.svg` (joelst) from `@mdi/svg` 7.4.47. An `mdi` icon is monochrome, so its tile keeps the
+(metachat), `web.svg` (joelst) and `houndarr.svg` (`dog-side`) from `@mdi/svg`
+7.4.47. An `mdi` icon is monochrome, so its tile keeps the
 `auto-invert` prefix that `mdi:` set implicitly. The files are served from the
 start page's own origin, so a new icon is checked for `<script>`, `on*`
 attributes, `<foreignObject>` and external `href` or `url()` before it is
@@ -227,6 +228,7 @@ the same way:
 | qBittorrent | `http://qbittorrent.media-downloads.svc:8080/` | 200 | the API is 403 without a session |
 | Bazarr | `http://bazarr.media.svc:6767/manifest.webmanifest` | 200 | survives a later switch to Basic auth |
 | Seerr | `http://seerr.media.svc:5055/api/v1/status/appdata` | 200 | plain `/api/v1/status` calls the GitHub API |
+| Houndarr | `http://houndarr.media.svc:8877/api/health` | 200 | public path; its network policy admits Glance by name |
 | SABnzbd | `http://sabnzbd.media.svc:8080/robots.txt` | 200 | redirects to `/login/` — see below |
 | Proxmox nodes | `https://<node>.lan-services.svc:8006/` | 200 | self-signed |
 | TrueNAS | `https://voyager.lan-services.svc/ui/` | 200 | `/` redirects to `/ui/` |
