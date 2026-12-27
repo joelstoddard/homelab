@@ -17,7 +17,7 @@ you need to know which side of the handshake is broken.
 
 ## The pxe.yaml play, top to bottom
 
-`ansible/pxe.yaml` has three plays. Read together with
+`ansible/pxe.yaml` has six plays. Read together with
 `ansible/roles/00-pxe/tasks/{main,common,proxmox}.yaml`.
 
 ### Play 1: Load per-host SOPS vars
@@ -105,17 +105,21 @@ Runs `01-wake-on-lan` against `hosts: pxe`. Per host:
    `delegate_to: localhost`.
 3. `wait_for_connection` (timeout 600s) — block until SSH comes up.
 
-By the time Play 4 finishes, every target is reachable over SSH: a NUC with a
-blank disk has installed Debian and rebooted from disk, and an installed NUC
-that was powered off has booted the disk it had.
+A NUC that comes up has installed Debian and rebooted from disk (blank disk),
+or booted the disk it had (installed). The play ignores errors, so a NUC that
+never comes up does not stop the run before Play 5; Play 6 fails it instead.
 
 ### Play 5: Close the install gate (localhost)
 
 Runs `00-pxe` again with `proxmox_install_hosts: []`, when Play 2 found any
 NUC to install: the preseeds are deleted and dnsmasq stops replying to the
-NUCs. If every woken host fails Play 4, Ansible ends the run before Play 5
-and the gate stays open; a later `apply-pxe TAGS=pxe-server` closes it,
-because the installed NUCs then answer SSH.
+NUCs. It runs even when every NUC failed Play 4, so a failed wake never
+leaves the preseeds on the LAN.
+
+### Play 6: Require every NUC online
+
+`wait_for_connection` (timeout 10s) on each host of Play 4. A NUC that did not
+come up fails here, after the gate is closed, and the run exits non-zero.
 
 ## What happens on the target
 

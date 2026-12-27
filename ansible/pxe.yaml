@@ -83,15 +83,19 @@
 
 # Only the PXE hosts we reach over SSH: Talos nodes have no SSH (and the Pis
 # cannot be woken by WOL at all — their netboot is driven by pi-cutover.yaml).
+# Errors are ignored so a play where every host fails still reaches the close
+# below; the last play fails the run instead.
 - name: Wake target machines and wait for them to come online.
   hosts: pxe:!talos
   tags: [wol]
   gather_facts: false
+  ignore_errors: true
+  ignore_unreachable: true
   roles:
     - 01-wake-on-lan
 
-# Every woken NUC is back on its disk, so take its preseed (the root password
-# hash) off the LAN again.
+# Take the preseeds (the root password hash) off the LAN again, whether or not
+# every NUC came online.
 - name: Close the install gate.
   hosts: localhost
   tags: [wol]
@@ -105,3 +109,12 @@
       vars:
         proxmox_install_hosts: []
       when: groups['proxmox_install_pending'] | default([]) | length > 0
+
+- name: Fail the run for any host that did not come online.
+  hosts: pxe:!talos
+  tags: [wol]
+  gather_facts: false
+  tasks:
+    - name: Require SSH.
+      ansible.builtin.wait_for_connection:
+        timeout: 10
