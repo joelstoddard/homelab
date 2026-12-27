@@ -1,0 +1,14 @@
+# Navidrome's SQLite database (users, playlists, play counts) and its image
+# and transcoding caches, capped at 100 MB each by default.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: navidrome-data
+  labels:
+    app.kubernetes.io/name: navidrome
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi

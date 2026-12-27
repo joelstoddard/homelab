@@ -1,0 +1,44 @@
+# The main music library: Voyager's own music dataset and export (Mapall user
+# music), with metube-downloads' mount options (docs/design/navidrome.md,
+# "Storage"). Not /mnt/Voyager/public/Music, which is Lidarr's and Jellyfin's.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: music
+  labels:
+    app.kubernetes.io/name: navidrome
+spec:
+  capacity:
+    storage: 500Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.1
+    - hard
+    - timeo=600
+    - retrans=2
+    - noatime
+    - nodiratime
+  nfs:
+    server: ${VOYAGER_IP}
+    path: /mnt/Voyager/music
+  claimRef:
+    name: music
+    namespace: media
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: music
+  labels:
+    app.kubernetes.io/name: navidrome
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: music
+  resources:
+    requests:
+      storage: 500Gi

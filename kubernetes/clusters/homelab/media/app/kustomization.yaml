@@ -11,6 +11,8 @@ resources:
   - pvc-library.yaml
   - pvc-jellyfin-config.yaml
   - storage-jellyfin-trickplay.yaml
+  - storage-music.yaml
+  - pvc-navidrome-data.yaml
   - pvc-prowlarr-config.yaml
   - pvc-sonarr-config.yaml
   - pvc-radarr-config.yaml
@@ -22,6 +24,7 @@ resources:
   - pvc-recyclarr-state.yaml
   - jellyfin.yaml
   - jellyfin-exporter.yaml
+  - navidrome.yaml
   - prowlarr.yaml
   - prowlarr-exporter.yaml
   - flaresolverr.yaml
