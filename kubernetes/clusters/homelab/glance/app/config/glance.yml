@@ -128,6 +128,11 @@ pages:
                 check-url: http://lidarr.media.svc:8686/ping
                 icon: /assets/lidarr.svg
 
+              - title: Houndarr
+                url: https://houndarr.${DOMAIN}
+                check-url: http://houndarr.media.svc:8877/api/health
+                icon: auto-invert /assets/houndarr.svg
+
               # Bazarr has no /ping. This path stays 200 if its auth is later
               # set to Basic, which makes every catch-all path 401.
               - title: Bazarr

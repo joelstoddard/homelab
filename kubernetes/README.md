@@ -640,10 +640,10 @@ kubectl --context homelab -n searxng exec deploy/valkey -- valkey-cli keys '*'  
 library: one read-write `PersistentVolume` over the export on `voyager`, one
 claim, and every application deploying into it. Today it holds that volume,
 Jellyfin on `jellyfin.<domain>`, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr,
-Seerr, SABnzbd and Recyclarr — the torrent client lives next door in
+Seerr, Houndarr, SABnzbd and Recyclarr — the torrent client lives next door in
 `media-downloads/`, reaching the internet through that namespace's VPN
 egress. Seven have a metrics exporter —
-everything but Seerr, which exposes no Prometheus endpoint, and Recyclarr,
+everything but Seerr and Houndarr, which expose no Prometheus endpoint, and Recyclarr,
 which exports its own — and FlareSolverr serves its own on port 8192. Rationale:
 [`docs/design/media-foundation.md`](../docs/design/media-foundation.md) for
 the shared namespace and storage, with one document per application —
@@ -651,6 +651,7 @@ the shared namespace and storage, with one document per application —
 [`docs/design/arr-core.md`](../docs/design/arr-core.md),
 [`docs/design/bazarr.md`](../docs/design/bazarr.md),
 [`docs/design/seerr.md`](../docs/design/seerr.md),
+[`docs/design/houndarr.md`](../docs/design/houndarr.md),
 [`docs/design/sabnzbd.md`](../docs/design/sabnzbd.md),
 [`docs/design/media-egress.md`](../docs/design/media-egress.md),
 [`docs/design/recyclarr.md`](../docs/design/recyclarr.md) and
