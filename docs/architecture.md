@@ -65,6 +65,7 @@ Modules under `opentofu/modules/`:
 Resources under `opentofu/resources/`:
 
 - `rumba/`, `tango/`, `salsa/`, `samba/` — per-NUC empty-shell k8s VMs (12 total across the cluster), plus the DNS chain's Bind9 and lancache-dns LXCs on `rumba/` and `salsa/` and its Pi-hole pair on `tango/` and `samba/`.
+- `proxmox-storage/` — the ISO storage `voyager` that all four nodes share (`docs/design/proxmox-storage.md`).
 - `pihole-config/` — the Pi-hole pair's adlists, groups and clients, written to pihole-01 (`docs/design/dns-chain.md`, "Lists and their sync").
 
 Three secret inputs (all SOPS-encrypted, committed):
