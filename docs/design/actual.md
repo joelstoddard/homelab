@@ -15,8 +15,8 @@ pod first.
 SQLite databases corrupt on NFS, whose locking SQLite cannot trust. A Longhorn
 `ReadWriteOnce` volume is an ext4 filesystem on a block device, mounted by the
 one pod that uses it, so SQLite behaves there as on a local disk. Three
-replicas across physical hosts keep it through the loss of one host. Nothing
-backs it up until #228 lands: losing all three replicas loses the budgets.
+replicas across physical hosts keep it through the loss of one host, and the
+nightly backup (`docs/design/backups.md`) through the loss of all three.
 
 **Prefers the Pis.** A preferred, not required, arm64 node affinity: the Pis
 hold the cluster's spare memory, while the NUCs under the VMs are overcommitted

@@ -1,5 +1,5 @@
 # PostgreSQL's data on Longhorn, never Voyager: a database corrupts on NFS.
-# No backup until #228 (docs/design/sure.md).
+# docs/design/sure.md.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

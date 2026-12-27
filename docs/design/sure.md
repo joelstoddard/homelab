@@ -26,7 +26,7 @@ to one node, so both run as containers of one `Deployment` (`Recreate`) on one
 
 **PostgreSQL: one plain pod, like Spliit's** (`docs/design/spliit.md`): the
 same image, uid 70 on a read-only root, a 2Gi Longhorn volume, a
-`postgres-exporter` sidecar, and no backup until #228.
+`postgres-exporter` sidecar, in the nightly backup (`docs/design/backups.md`).
 
 **Valkey is Sidekiq's queue**, with `noeviction`: an evicted key would be a
 lost job, where SearXNG's cache can use `allkeys-lru`. It keeps no
@@ -70,6 +70,5 @@ row from the exporter and Traefik's requests for the UI.
 
 ## Known limitations
 
-- **No backup** of the database or the storage claim until #228.
 - **Limits are a first guess:** 1Gi for web and 768Mi for the worker until a
   week of use.

@@ -32,8 +32,8 @@ the move to the /20 network and the DNS chain, and copying a SQLite file off
 NFS carries whatever corruption NFS gave it.
 
 **Monitors are UI state.** They are configured in the UI and live only in the
-database, not in git. Until #228 adds backups, losing all three volume
-replicas loses them.
+database, not in git. The nightly backup (`docs/design/backups.md`) is their
+only copy off the cluster.
 
 **Monitors use in-cluster names or addresses.** The pod resolves through
 cluster DNS, which cannot resolve the LAN wildcard (the same limit Glance has,
