@@ -2,8 +2,9 @@
 # A read-only PVE API identity for the cluster's pve-exporter: user alloy@pve
 # with role PVEAuditor on /, token "alloy" without privilege separation, value
 # persisted to inventory/group_vars/proxmox.sops.yaml next to the terraform
-# token. RECOVERY as api-token.yaml: `pveum user token remove alloy@pve alloy`
-# and re-run if the value was minted but not persisted.
+# token. A token on the leader with no value in that file fails the run, as in
+# api-token.yaml. It is never rotated automatically: the host-monitoring
+# Secret holds a copy of the value that a rotation would leave stale.
 
 - name: Ensure the alloy@pve user exists.
   ansible.builtin.command: pveum user add alloy@pve --comment "pve-exporter (read-only)"
@@ -42,19 +43,36 @@
       }}
   run_once: true
 
-- name: Load the terraform token before minting the alloy token.
+- name: Check whether the cluster group_vars file exists.
+  ansible.builtin.stat:
+    path: "{{ inventory_dir }}/group_vars/proxmox.sops.yaml"
+  register: proxmox_sops_file
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Load the cluster group_vars before deciding.
   # The sops vars plugin never loads this file, and api-token.yaml may have
   # minted proxmox_api_token earlier in the same run. Loading fresh here and
   # asserting before minting means a failed assert leaves no orphaned
   # server-side alloy token.
   community.sops.load_vars:
     file: "{{ inventory_dir }}/group_vars/proxmox.sops.yaml"
-  when:
-    - not alloy_token_exists
-    - not ansible_check_mode
+  when: proxmox_sops_file.stat.exists
   delegate_to: localhost
   run_once: true
   no_log: true
+
+- name: Refuse an alloy token whose value is not in the SOPS file.
+  ansible.builtin.assert:
+    that: not alloy_token_exists or pve_exporter_token is defined
+    fail_msg: >-
+      alloy@pve!alloy exists on {{ proxmox_cluster_leader }} but
+      proxmox.sops.yaml holds no pve_exporter_token, and Proxmox cannot show
+      the secret again. Remove it on the leader, re-run to mint a new one, then
+      copy it into host-monitoring/app/secret-pve-exporter.sops.yaml:
+      pveum user token remove alloy@pve alloy
+  run_once: true
 
 - name: Assert the existing terraform token is loaded before overwriting proxmox.sops.yaml.
   ansible.builtin.assert:
