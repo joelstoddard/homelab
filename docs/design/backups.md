@@ -40,8 +40,10 @@ no retry: the next night replaces it.
   and has to be deleted by hand.
 - **Data already on Voyager** (Immich's library, Paperless's documents, the
   media) is covered by its dataset's snapshots alone.
-- **Not backed up:** skylab's data (Authelia, Forgejo), the LANCache dataset,
-  and the machines, which are rebuilt from git and NetBox.
+- **All of skylab's `application-data` Volume**, one directory per app
+  ("Skylab" below).
+- **Not backed up:** the LANCache dataset, and the machines, which are rebuilt
+  from git and NetBox.
 
 ## Why volume backups
 
@@ -61,6 +63,30 @@ predates ZFS encryption, and enabling the feature cannot be undone. Encryption
 here would protect only a replicated copy, since TrueNAS unlocks the dataset at
 boot. The off-site tier must therefore encrypt what it copies, as it must for
 the photos and documents.
+
+## Skylab
+
+Skylab has no Longhorn: its apps share one Volume, one directory each. The
+`backup` CronJob (`kubernetes/clusters/skylab/backup/`) mounts the Volume's
+root, so a new app's directory is covered with no change.
+
+1. `snapshot_sqlite.py` finds every SQLite database by its file header and
+   copies it with SQLite's online backup. A plain copy of a live database can
+   be torn, and loses what is still in its `-wal` file.
+2. restic sends the Volume, without those live files, and the copies to the
+   server at home, encrypted on skylab.
+
+A database that will not copy, because it is damaged or stays locked for five
+minutes, is sent as it is, with everything else. Then the job fails, so it
+alerts, and its log names the database. An empty Volume fails at once: it means the mount
+is missing.
+
+**An app on PostgreSQL is not covered by this alone.** It must write a dump to
+its own directory before 01:00 UTC. The planned NetBox mirror (#148) is the
+first.
+
+The job is root, because every app's files have their own owner, so its egress
+policy allows only cluster DNS and the home ingest device.
 
 ## Skylab's backups at home
 
@@ -102,6 +128,7 @@ two volumes at a time.
 
 | Time | Job |
 | --- | --- |
+| 01:00 | Skylab's restic backup |
 | 01:30 | Longhorn backup |
 | 02:00 | Immich's database dump |
 | 04:00, Voyager time | ZFS snapshot |
@@ -137,7 +164,9 @@ In `monitoring/app/alerting/rules-backups.yaml`, sent to ntfy:
 2. No Longhorn run has fully succeeded for 50 hours, or the job is gone. One
    failing volume fails the run although the others are backed up, so look in
    Longhorn's UI for the volume.
-3. A volume in scope has existed for 2 days and has no backup.
+3. The same for skylab's backup.
+4. The same for the `prune` job, whose `check` finds a damaged repository.
+5. A volume in scope has existed for 2 days and has no backup.
 
 One missed night never alerts. 50 hours, not 48, because the next night's run
 is still going at 48.

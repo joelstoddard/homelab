@@ -45,6 +45,8 @@ ALLOY_CONFIG   := $(HOME_TREE)/alloy/app/config
 DNS_VARS_FILE      := ../ansible/inventory/group_vars/dns.sops.yaml
 PIHOLE_PASSWORD_COPIES := $(HOME_TREE)/nebula-sync/app/secret.sops.yaml \
                           $(HOME_TREE)/host-monitoring/app/secret-pihole-exporter.sops.yaml
+# Skylab holds its own copy of both passwords, one repository between them.
+RESTIC_SECRETS     := $(HOME_TREE)/restic-server/app/secret.sops.yaml clusters/skylab/backup/app/secret.sops.yaml
 CLUSTER_SECRETS    := $(HOME_TREE)/cluster-secrets/app/secrets.sops.yaml
 # Which NetBox object each address key of cluster-secrets copies.
 NETBOX_MAPPING     := $(HOME_TREE)/cluster-secrets/netbox.json
@@ -68,7 +70,7 @@ GLANCE_ICONS   := $(HOME_TREE)/glance/app/icons
 # Skylab's security guards and probes (docs/design/skylab-security.md). A
 # listed layer must carry a default-deny egress policy once it exists.
 SKYLAB_TREE          := clusters/skylab
-SKYLAB_EGRESS_LAYERS := joelst metachat forgejo cloudflared alloy traefik authelia kube-state-metrics
+SKYLAB_EGRESS_LAYERS := joelst metachat forgejo cloudflared alloy traefik authelia kube-state-metrics backup
 PROBE_NS             := skylab-probe
 PROBE_CURL_IMAGE     := curlimages/curl:8.23.0
 PROBE_HTTPD_IMAGE    := busybox:1.37.0
@@ -285,6 +287,15 @@ lint: lint-offline
 			exit 1; }; \
 	done
 	@echo ">> every PIHOLE_PASSWORD copy matches dns_pihole_web_password"
+	@for k in rest-password repository-password; do \
+		a=; for f in $(RESTIC_SECRETS); do \
+			b=$$(sops -d --extract "[\"stringData\"][\"$$k\"]" $$f) || exit 1; \
+			[ -n "$$b" ] && [ "$${a:-$$b}" = "$$b" ] || { \
+				echo "$$k is empty or differs between: $(RESTIC_SECRETS)" >&2; exit 1; }; \
+			a=$$b; \
+		done; \
+	done
+	@echo ">> skylab's restic passwords match the home server's"
 	@sops -d --extract '["stringData"]["TALOS_NODE_SOURCE_RANGES"]' $(CLUSTER_SECRETS) | python3 -c 'import ipaddress, json, sys; r = json.load(sys.stdin); sys.exit(not (r and all(ipaddress.ip_network(c).prefixlen == 32 for c in r)))' || { \
 		echo "TALOS_NODE_SOURCE_RANGES in $(CLUSTER_SECRETS) must be a non-empty JSON list of /32s." >&2; \
 		exit 1; }

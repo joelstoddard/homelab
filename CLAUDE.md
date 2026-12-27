@@ -308,7 +308,11 @@ annotated pods of `traefik`, `cert-manager`, `cloudflared` and `flux-system`
 `kube-state-metrics` (its own layer, no Secret or ConfigMap collectors),
 node metrics and pod logs home as `cluster="skylab"`, through the tailnet device `ingest` named by
 `hostAliases`; no kubelet scrape, which the Talos firewall blocks;
-`docs/design/skylab-monitoring.md`); `lint` runs its security guards and
+`docs/design/skylab-monitoring.md`), and `backup` (a nightly root CronJob over
+the whole `application-data` Volume: `snapshot_sqlite.py` copies each live
+SQLite database, then restic pushes to home's append-only `restic-server`
+through the `ingest` device; an app on PostgreSQL must leave its own dump in
+its directory, `docs/design/backups.md`); `lint` runs its security guards and
 `make -C kubernetes probe CLUSTER=skylab` its live probes
 (`docs/design/skylab-security.md`). New layers are Flux
 `Kustomization` CRs listed in the tree's root

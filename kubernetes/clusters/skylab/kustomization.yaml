@@ -18,3 +18,4 @@ resources:
   - forgejo/ks.yaml
   - kube-state-metrics/ks.yaml
   - alloy/ks.yaml
+  - backup/ks.yaml
