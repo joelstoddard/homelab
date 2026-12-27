@@ -358,9 +358,10 @@ in the HelmRelease only; re-run the multi-arch image check in
 CRs, split out for the reason `traefik-middlewares` is split from `traefik`:
 the CRD ships inside the chart, so a CR of that kind cannot be in the same
 apply pass. `backup` copies every volume nightly to an NFS export on Voyager,
-except Prometheus and Loki (group `no-backup`), and `filesystem-trim` names
-both groups. A new volume is covered with no change. Voyager's ZFS snapshots
-hold the history. See `docs/design/backups.md`.
+except Prometheus and Loki (group `no-backup`), which `archive` copies weekly
+and keeps for a year; `monitoring/archive/` holds the pods that read a restored
+one, applied by hand, never by Flux. `filesystem-trim` names both groups. A
+new volume is covered with no change. Voyager's ZFS snapshots hold the history. See `docs/design/backups.md`.
 Ingress and TLS are five more layers. Root order is
 `cluster-secrets` → `cert-manager` → `cert-manager-issuers` → `traefik` →
 `traefik-middlewares` (the
