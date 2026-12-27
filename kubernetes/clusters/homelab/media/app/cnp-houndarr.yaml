@@ -1,0 +1,60 @@
+# Part of Houndarr's login: it trusts Remote-User from any pod address, so
+# this list decides who can sign in (docs/design/houndarr.md, "Login").
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: houndarr
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: houndarr
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+        # The start-page tile's health check.
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: glance
+            app.kubernetes.io/name: glance
+      toPorts:
+        - ports:
+            - port: "8877"
+              protocol: TCP
+    # The pod's own node, for the kubelet's probes.
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8877"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: sonarr
+      toPorts:
+        - ports:
+            - port: "8989"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: radarr
+      toPorts:
+        - ports:
+            - port: "7878"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: lidarr
+      toPorts:
+        - ports:
+            - port: "8686"
+              protocol: TCP

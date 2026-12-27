@@ -289,6 +289,7 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 | changedetection.io | yes (#700); its own single password stays off |
 | Uptime Kuma | yes (#701); its built-in auth is disabled in its UI |
 | MeTube | yes (#164) |
+| Houndarr | yes (#783); it reads `Remote-User`, and its own login is off |
 | Shlink web client | #168; its API key is exposed to anyone who reaches it |
 | netboot.xyz web UI | #152 |
 

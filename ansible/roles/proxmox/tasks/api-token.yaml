@@ -4,11 +4,10 @@
 # inventory/group_vars/proxmox.sops.yaml. Idempotent: a token named
 # "terraform" on root@pam skips the create+persist pair.
 #
-# RECOVERY: the secret component is returned only on creation; it
-# can't be recovered later. If the SOPS file is lost, or sops_encrypt
-# fails after `pveum user token add` succeeds (token minted but not
-# persisted), delete the server-side token and re-run:
-#   pveum user token remove root@pam terraform
+# The secret component is returned only on creation. A token on the leader
+# with no value in the SOPS file (file lost, or sops_encrypt failed after the
+# mint) fails the run with the command that removes it, so a re-run mints a
+# new one.
 
 - name: Check whether the terraform API token already exists on the leader.
   # Read-only; opt in to check_mode so dry-runs render the downstream
@@ -32,6 +31,35 @@
       }}
   run_once: true
 
+- name: Check whether the cluster group_vars file already exists.
+  ansible.builtin.stat:
+    path: "{{ inventory_dir }}/group_vars/proxmox.sops.yaml"
+  register: proxmox_sops_file
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Load the existing cluster group_vars.
+  # Read before the decision below, and before the persist step rewrites the
+  # whole file, so a pve_exporter_token already persisted survives a
+  # terraform-token rotation instead of being dropped.
+  community.sops.load_vars:
+    file: "{{ inventory_dir }}/group_vars/proxmox.sops.yaml"
+  when: proxmox_sops_file.stat.exists
+  delegate_to: localhost
+  run_once: true
+  no_log: true
+
+- name: Refuse a terraform token whose value is not in the SOPS file.
+  ansible.builtin.assert:
+    that: not terraform_token_exists or proxmox_api_token is defined
+    fail_msg: >-
+      root@pam!terraform exists on {{ proxmox_cluster_leader }} but
+      proxmox.sops.yaml holds no proxmox_api_token, and Proxmox cannot show
+      the secret again. Remove it on the leader, then re-run to mint a new one:
+      pveum user token remove root@pam terraform
+  run_once: true
+
 - name: Generate the terraform API token on the leader.
   # --privsep 0 inherits root@pam's full ACL — acceptable for a
   # single-operator homelab; revisit if multi-user. Proxmox returns
@@ -47,31 +75,6 @@
     - not ansible_check_mode
   changed_when: true
   delegate_to: "{{ proxmox_cluster_leader }}"
-  run_once: true
-  no_log: true
-
-- name: Check whether the cluster group_vars file already exists.
-  ansible.builtin.stat:
-    path: "{{ inventory_dir }}/group_vars/proxmox.sops.yaml"
-  register: proxmox_sops_file
-  when:
-    - not terraform_token_exists
-    - not ansible_check_mode
-  delegate_to: localhost
-  become: false
-  run_once: true
-
-- name: Load the existing cluster group_vars before rewriting them.
-  # The persist step below writes the whole file; load what's there first so
-  # a pve_exporter_token monitoring-token.yaml already persisted survives a
-  # terraform-token rotation instead of being dropped.
-  community.sops.load_vars:
-    file: "{{ inventory_dir }}/group_vars/proxmox.sops.yaml"
-  when:
-    - not terraform_token_exists
-    - not ansible_check_mode
-    - proxmox_sops_file.stat.exists
-  delegate_to: localhost
   run_once: true
   no_log: true
 

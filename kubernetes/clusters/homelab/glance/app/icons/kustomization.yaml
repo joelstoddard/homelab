@@ -21,6 +21,7 @@ configMapGenerator:
       - grafana.svg
       - hetzner.svg
       - home-assistant.svg
+      - houndarr.svg
       - immich.svg
       - it-tools.svg
       - jellyfin.svg

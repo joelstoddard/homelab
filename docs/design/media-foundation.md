@@ -14,6 +14,7 @@ document:
 | Prowlarr, Sonarr, Radarr, Lidarr | `docs/design/arr-core.md` |
 | Bazarr | `docs/design/bazarr.md` |
 | Seerr | `docs/design/seerr.md` |
+| Houndarr | `docs/design/houndarr.md` |
 | SABnzbd | `docs/design/sabnzbd.md` |
 | `media-downloads`, its VPN egress and the workloads that route through it | `docs/design/media-egress.md` |
 | Recyclarr | `docs/design/recyclarr.md` |
@@ -63,7 +64,7 @@ privileged namespace to satisfy one pod.
 
 | Namespace | PSA enforce | Workloads |
 | --- | --- | --- |
-| `media` | `baseline` | Jellyfin, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr, Seerr, SABnzbd, Recyclarr |
+| `media` | `baseline` | Jellyfin, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr, Seerr, Houndarr, SABnzbd, Recyclarr |
 | `media-downloads` | `privileged` | qBittorrent, and the standalone `media-egress` Deployment — deployed and running |
 
 `baseline` rather than `restricted`, and stated explicitly on the namespace
@@ -251,6 +252,7 @@ application's own document:
 | Lidarr | 8686 | 100m / 2 | 512Mi / 2Gi | 8Gi | `arr-core.md` |
 | Bazarr | 6767 | 100m / 2 | 512Mi / 1Gi | 4Gi | `bazarr.md` |
 | Seerr | 5055 | 100m / 1 | 512Mi / 1Gi | 4Gi | `seerr.md` |
+| Houndarr | 8877 | 50m / 500m | 128Mi / 256Mi | 1Gi (`/data`) | `houndarr.md` |
 | SABnzbd | 8080 | 200m / 2 | 512Mi / 2Gi | 4Gi | `sabnzbd.md` |
 
 All of these are first guesses to be measured against a week of real use, the
@@ -295,6 +297,10 @@ removed. `kubectl port-forward` reaches the pod directly and bypasses the
 ingress, which is how to configure it without opening a window in which the
 application is both reachable and unauthenticated.
 
+Houndarr is the one application here behind Authelia `forward-auth`: it reads
+the user name from the proxy and has no second login
+(`docs/design/houndarr.md`).
+
 Bazarr and Seerr each needed a different answer than "remove the middleware
 outright" — see `docs/design/bazarr.md` and `docs/design/seerr.md`. None of
 this touches inter-application sync either way: Prowlarr → Sonarr and
@@ -336,7 +342,7 @@ Bazarr → Radarr traffic resolves over `.svc` and never traverses Traefik.
 **Adding an application** to `media` means a Deployment, a `<app>-config`
 Longhorn claim, a Service, an `IngressRoute`, and — if it touches media files
 at all — a mount of the existing `media-library` claim at `/media`, which
-Prowlarr and Seerr are the standing exceptions to. It does **not** mean
+Prowlarr, Seerr and Houndarr are the standing exceptions to. It does **not** mean
 another `PersistentVolume` over the export: the whole point of the namespace
 is one volume, and a second one would reintroduce both the superblock trap and
 the cross-mount hardlink failure.

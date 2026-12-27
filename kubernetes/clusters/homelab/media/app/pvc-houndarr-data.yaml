@@ -1,0 +1,14 @@
+# The SQLite database and the master key that encrypts the *arr API keys in
+# it. No storageClassName: longhorn is the cluster default.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: houndarr-data
+  labels:
+    app.kubernetes.io/name: houndarr
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

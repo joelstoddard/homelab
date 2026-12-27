@@ -773,11 +773,15 @@ ConfigMap with substitution disabled; instance names must be unique **across**
 services. Its alerts are two Loki rules on its per-job log line, because its
 sync metric's series start at the first job of each status and reset with the
 pod.
-See `docs/design/recyclarr.md`. The \*arr stack's design is split across
+See `docs/design/recyclarr.md`. Houndarr searches the \*arr for missing items in capped batches, on
+`houndarr.${DOMAIN}` behind Authelia `forward-auth` in its own proxy mode. It
+trusts `Remote-User` from the whole pod range, so `cnp-houndarr.yaml` is part
+of the login; its instances and master key are state on `houndarr-data`. See
+`docs/design/houndarr.md`. The \*arr stack's design is split across
 `docs/design/media-foundation.md` (shared namespace, storage, ingress policy),
 `docs/design/arr-core.md` (Prowlarr, Sonarr, Radarr, Lidarr),
-`docs/design/bazarr.md`, `docs/design/seerr.md`, `docs/design/sabnzbd.md`,
-`docs/design/media-egress.md`, `docs/design/recyclarr.md` and
+`docs/design/bazarr.md`, `docs/design/seerr.md`, `docs/design/houndarr.md`,
+`docs/design/sabnzbd.md`, `docs/design/media-egress.md`, `docs/design/recyclarr.md` and
 `docs/design/arr-metrics.md`.
 `media-egress/` (`dependsOn: cilium, media-downloads`) is two cluster-scoped
 `CiliumClusterwideNetworkPolicy` resources gating the label
