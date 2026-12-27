@@ -267,6 +267,16 @@ never grows a balloon while the host is above 80 %. Compare `balloon` with
 `balloon_min` in `qm status <vmid> --verbose`: the guest is below its minimum
 while the first is the smaller.
 
+To raise a running guest without a restart, run this on its NUC after the
+apply:
+
+```bash
+pvesh create /nodes/$(hostname)/qemu/<vmid>/monitor --command "balloon 4500"
+```
+
+`pvestatd` then holds the balloon at the new minimum. `qm monitor` is
+interactive and hangs in a script.
+
 So `tofu apply` only writes the config, and
 `make -C ansible apply-resize EXTRA_VARS='{"resize_hosts": "agents"}'` picks
 it up: halt, stop, start, one node at a time, gated on node Ready, no
