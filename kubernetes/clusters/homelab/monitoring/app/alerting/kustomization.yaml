@@ -22,5 +22,7 @@ configMapGenerator:
     files: [rules-storage.yaml]
   - name: alerting-rules-services
     files: [rules-services.yaml]
+  - name: alerting-rules-backups
+    files: [rules-backups.yaml]
   - name: alerting-policy
     files: [policy.yaml]
