@@ -55,9 +55,12 @@ touches ZFS. That is 7 days unless runs were retried, because Longhorn restarts
 a failed run and backs every volume up again. Longhorn forbids any other retention on its store; ZFS snapshots comply, because they
 delete nothing from the live directory.
 
-Backups of unencrypted volumes are not encrypted, and they hold credentials.
-The dataset is therefore encrypted. TrueNAS holds the key and unlocks it at
-boot, so this protects a replicated copy, not a stolen Voyager.
+Longhorn's backups are not encrypted, and they hold credentials, so the share
+admits the worker nodes only. The dataset is not encrypted either: the pool
+predates ZFS encryption, and enabling the feature cannot be undone. Encryption
+here would protect only a replicated copy, since TrueNAS unlocks the dataset at
+boot. The off-site tier must therefore encrypt what it copies, as it must for
+the photos and documents.
 
 ## Schedule
 
@@ -80,16 +83,17 @@ Done once:
 
 1. Accounts > Users > Add: `longhorn` and `restic`, each with a new primary
    group, no password, login disabled.
-2. Storage > Pools > Voyager > Add Dataset: `backups`. Under Encryption clear
-   "Inherit", choose type Key and generate the key; encryption can only be set
-   at creation. Export the key to Bitwarden.
+2. Storage > Pools > Voyager > Add Dataset: `backups`, with encryption off. The
+   pool answers "Encryption feature not enabled" otherwise.
 3. Under `backups` add `longhorn` (500 GiB quota, owned by `longhorn`) and
-   `skylab` (100 GiB quota, owned by `restic`). Both inherit the encryption.
-4. Sharing > Unix (NFS) Shares > Add: one share for each path. Advanced:
-   Mapall user and group are the dataset's owner; Authorized Hosts are the
-   Kubernetes nodes, as on the `immich` share.
-5. Tasks > Periodic Snapshot Tasks: daily at 04:00, lifetime 2 weeks, for
-   `backups` (recursive), `immich`, `paperless`, `public` and `metube`.
+   `skylab` (100 GiB quota, owned by `restic`).
+4. Sharing > Unix (NFS) Shares > Add: one share for each path, never the
+   parent. Advanced: Mapall user and group are the dataset's owner. Authorized
+   Networks cover the worker nodes only. A worker outside those networks cannot
+   back up.
+5. Tasks > Periodic Snapshot Tasks: `Voyager`, recursive, excluding
+   `Voyager/lancache` (the dataset name, not its `/mnt` path), daily at 04:00,
+   lifetime 2 weeks.
 
 ## Alerts
 
