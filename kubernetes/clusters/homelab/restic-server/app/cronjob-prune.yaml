@@ -1,0 +1,75 @@
+# --keep-within, never a --keep-daily count: the client is append-only but could
+# add false snapshots, and a count would let them push out the real ones.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: prune
+  labels:
+    app.kubernetes.io/name: restic-prune
+spec:
+  # After Voyager's 04:00 ZFS snapshot.
+  schedule: "0 5 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: restic-prune
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: restic
+              image: docker.io/restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+              command: ["/bin/sh", "-c"]
+              # unlock drops only stale locks: a killed backup leaves one, which
+              # would block the prune every night after.
+              args: ["restic unlock && restic forget --keep-within 7d --prune && restic check --read-data"]
+              env:
+                - name: RESTIC_REPOSITORY
+                  value: /data/skylab
+                - name: RESTIC_CACHE_DIR
+                  value: /cache
+                - name: RESTIC_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: restic-server
+                      key: repository-password
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: repositories
+                  mountPath: /data
+                - name: cache
+                  mountPath: /cache
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: repositories
+              persistentVolumeClaim:
+                claimName: restic-repositories
+            - name: cache
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}

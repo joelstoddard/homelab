@@ -46,8 +46,8 @@ skylab Alloy pod → node tailscale0 (Cilium SNAT to the node's 100.x)
 2. **The `ingest` entry point.** A Traefik port with TLS from the default
    store, exposed on a ClusterIP Service only, never on the LoadBalancer.
    The two IngressRoutes in `monitoring/app/ingest/` list it beside
-   `websecure`, and no other route does. A request for any other Host
-   matches no router and gets a 404.
+   `websecure`, and `restic-server`'s lists it alone (`backups.md`). No other
+   route does. A request for any other Host matches no router and gets a 404.
 3. **The credential.** A `skylab` line in `ingest-auth-users`. Its password
    is in the skylab `alloy` layer's `secret.sops.yaml`.
 
@@ -153,8 +153,8 @@ The path holds on the live node when all of these do:
 `make -C kubernetes lint` has two checks:
 
 1. Skylab's `alloy` namespace carries a default-deny egress policy.
-2. In the home tree, only the two ingest IngressRoutes name the `ingest`
-   entry point, and `web` and `websecure` carry `asDefault: true`.
+2. In the home tree, only the two ingest IngressRoutes and `restic-server`'s
+   name the `ingest` entry point, and `web` and `websecure` carry `asDefault: true`.
 
 ## Rejected alternatives
 
@@ -179,7 +179,9 @@ The path holds on the live node when all of these do:
 1. The `Services/metachat` dashboard has no data from the DNS switch until
    the `alloy` layer lands. The push is not in the cutover gate.
 2. A compromised skylab pod reaches two write-only sinks, and only with the
-   `skylab` password. It writes samples or lines and reads nothing.
+   `skylab` password. It writes samples or lines and reads nothing. The third
+   route, `restic-server`, has its own password and does return data: skylab's
+   own encrypted backups, which it can add to and cannot delete.
 3. If the push breaks, Alloy buffers in its write-ahead log and then drops.
    Absence of `up{cluster="skylab"}`, not a 0, is the signal, and
    `infra-skylab-metrics-stopped` and `infra-skylab-logs-stopped` alert on it

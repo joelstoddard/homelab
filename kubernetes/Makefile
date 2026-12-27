@@ -60,6 +60,7 @@ ALLOY_RELEASES := $(HOME_TREE)/alloy/app/alloy/helmrelease.yaml \
                   clusters/skylab/alloy/app/helmrelease.yaml
 # The only routes skylab reaches over the tailnet (docs/design/skylab-monitoring.md).
 INGEST_ROUTES  := $(HOME_TREE)/monitoring/app/ingest/ingressroutes.yaml
+RESTIC_ROUTE   := $(HOME_TREE)/restic-server/app/ingressroute.yaml
 TRAEFIK_VALUES := $(HOME_TREE)/traefik/app/values.yaml
 GRAFANA_VALUES := $(HOME_TREE)/monitoring/app/grafana/values.yaml
 GLANCE_CONFIG  := $(HOME_TREE)/glance/app/config/glance.yml
@@ -155,9 +156,10 @@ lint-offline:
 			exit 1; }; \
 	done
 	@echo ">> syslog and graphite listen only on the ingest address"
-	@other=$$(grep -rnE '^[[:space:]]*-[[:space:]]*"?ingest"?[[:space:]]*$$|router\.entrypoints:.*[ ,"]ingest([,"]|$$)' $(HOME_TREE) | grep -v '^$(INGEST_ROUTES):'); \
-	[ -z "$$other" ] && [ "$$(grep -c '^    - ingest$$' $(INGEST_ROUTES))" = 2 ] || { \
-		echo "only the two routes in $(INGEST_ROUTES) may name the ingest entry point:" >&2; echo "$$other" >&2; \
+	@other=$$(grep -rnE '^[[:space:]]*-[[:space:]]*"?ingest"?[[:space:]]*$$|router\.entrypoints:.*[ ,"]ingest([,"]|$$)' $(HOME_TREE) | grep -v -e '^$(INGEST_ROUTES):' -e '^$(RESTIC_ROUTE):'); \
+	[ -z "$$other" ] && [ "$$(grep -c '^    - ingest$$' $(INGEST_ROUTES))" = 2 ] \
+		&& [ "$$(grep -c '^    - ingest$$' $(RESTIC_ROUTE))" = 1 ] || { \
+		echo "only the two routes in $(INGEST_ROUTES) and the one in $(RESTIC_ROUTE) may name the ingest entry point:" >&2; echo "$$other" >&2; \
 		echo "skylab reaches every route on it over the tailnet." >&2; \
 		exit 1; }
 	@[ "$$(sed -n '/^  web:/,/^  [a-z]*:$$/p; /^  websecure:/,/^  [a-z]*:$$/p' $(TRAEFIK_VALUES) | grep -c '^    asDefault: true$$')" = 2 ] || { \

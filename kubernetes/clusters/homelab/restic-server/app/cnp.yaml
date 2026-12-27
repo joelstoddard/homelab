@@ -1,0 +1,27 @@
+# Traefik in, nothing out: the kubelet mounts the NFS share, so neither the
+# server nor the prune job needs a network path to it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: restic-server
+spec:
+  endpointSelector: {}
+  # An empty rule allows nothing in Cilium, unlike in a NetworkPolicy.
+  egress:
+    - {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    # The kubelet's probes.
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP

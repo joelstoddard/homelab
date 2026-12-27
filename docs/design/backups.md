@@ -62,6 +62,39 @@ here would protect only a replicated copy, since TrueNAS unlocks the dataset at
 boot. The off-site tier must therefore encrypt what it copies, as it must for
 the photos and documents.
 
+## Skylab's backups at home
+
+`restic-server/` is restic's `rest-server` over Voyager's `skylab` dataset, at
+`restic.${DOMAIN}` on Traefik's `ingest` entry point alone. Skylab reaches it
+over the tailnet and the LAN has no route to it.
+
+- **Append-only.** Skylab can add backups and read its own. `forget` and
+  `prune` from it are refused. `--private-repos` keeps each login to its own
+  repository. A compromised skylab can still add junk, and after 7 unnoticed
+  days the good backups age out here, so the ZFS snapshots are the last resort.
+- **Its own login.** restic cannot follow Authelia's redirect, so rest-server
+  checks an htpasswd line itself.
+- **Pruning runs at home**, in the `prune` CronJob, on the share directly:
+  `forget --keep-within 7d --prune`, then `check --read-data`, which reads
+  every pack and so finds bit rot as well as a broken index. If it reports a
+  damaged index, `restic repair index` rebuilds it from the packs. Never use a count such as
+  `--keep-daily 7`: a client that can only add snapshots could add false ones
+  that push out the real ones.
+- **The repository is initialised by hand, once**, so a wiped repository fails
+  the job and alerts instead of starting again empty:
+
+  ```bash
+  kubectl --context homelab -n restic-server create job init --from=cronjob/prune \
+    --dry-run=client -o json \
+    | jq '.spec.template.spec.containers[0].args = ["restic init"]' \
+    | kubectl --context homelab apply -f -
+  ```
+
+  The Job runs once per name, so give a second attempt another name.
+
+- **The repository password** is `repository-password` in the layer's
+  `secret.sops.yaml` and in Bitwarden. Without it the backups cannot be read.
+
 ## Schedule
 
 UTC, apart from the snapshot. The jobs are staggered, and Longhorn backs up
@@ -72,6 +105,7 @@ two volumes at a time.
 | 01:30 | Longhorn backup |
 | 02:00 | Immich's database dump |
 | 04:00, Voyager time | ZFS snapshot |
+| 05:00 | restic prune |
 | Sunday 06:00 | Longhorn trim, which deletes snapshots and so stays clear of a backup |
 
 On summer time (UTC+1) the snapshot is at 03:00 UTC, so the Longhorn run has 90
