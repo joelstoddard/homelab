@@ -5,9 +5,9 @@ server:
   extraFlags:
     - web.enable-lifecycle
     - web.enable-remote-write-receiver
-  # 14d binds first; the size limit is only the safety net that keeps the
+  # 30d binds first; the size limit is only the safety net that keeps the
   # volume from filling. Change all three together: docs/design/observability.md.
-  retention: 14d
+  retention: 30d
   retentionSize: 22GB
   # Late staleness markers from a target that flapped; without the window each
   # one rejects its whole batch: docs/design/observability.md, "Failure modes".
@@ -16,7 +16,7 @@ server:
   persistentVolume:
     enabled: true
     size: 25Gi
-    # Out of the nightly backup: high churn, 14 days of life (docs/design/backups.md).
+    # Out of the nightly backup: high churn, 30 days of life (docs/design/backups.md).
     labels:
       recurring-job.longhorn.io/source: enabled
       recurring-job-group.longhorn.io/no-backup: enabled

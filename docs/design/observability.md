@@ -399,16 +399,16 @@ defaults that hide the control-plane components.
   A family goes on the list only when no provisioned dashboard reads it in a
   panel target, template-variable query or annotation. A dashboard that
   needs a dropped family removes its rule in the same change.
-- **Prometheus keeps 14 days.** Blocks grow ~1.15 GiB a day and the WAL
-  and head chunks add ~0.25 GiB (2026-10-20), so 14 days is ~16.4 GiB.
-  Prometheus reads `retentionSize` units as base 2, so `22GB` is 22 GiB
-  (`prometheus_tsdb_retention_limit_bytes` confirms it): ~25 % above 14
-  days, so `retention: 14d` is the limit that binds, and the 25Gi PVC
-  keeps ~3 GiB beyond the size limit for compaction, more than the
-  ~1.6 GiB largest block a 14d retention produces. A size-bound TSDB keeps
-  however many days fit, which was 12.7 while the config said 30 (#243),
-  so re-check that headroom when the series count grows. Longer history
-  is cheaper on the VictoriaMetrics store planned in #240.
+- **Prometheus keeps 30 days,** as Loki does. Blocks grow ~0.5 GiB a day
+  at ~215k series (2026-12-27), and the WAL and head chunks add ~0.25 GiB,
+  so 30 days is ~15 GiB. Prometheus reads `retentionSize` units as base 2,
+  so `22GB` is 22 GiB (`prometheus_tsdb_retention_limit_bytes` confirms
+  it): ~40 % above 30 days, so `retention: 30d` is the limit that binds, and
+  the 25Gi PVC keeps ~3 GiB beyond the size limit for compaction, more than
+  the ~1.5 GiB a block of a tenth of the retention, the largest Prometheus
+  builds, can hold. A size-bound TSDB keeps however many days fit, whatever
+  the config says (#243), so re-check that headroom when the series count
+  grows: the daily rate that fills 22 GiB in 30 days is ~0.7 GiB.
 - **Grafana memory.** Grafana rests at ~270 MiB and every interactive
   session adds a ~210 MiB burst of live Go heap within a minute of login,
   whatever the dashboard queries return (#247). The chart sets `GOMEMLIMIT`
@@ -454,7 +454,7 @@ defaults that hide the control-plane components.
   `Services/service.json` (uid `service`, variables `namespace` and
   `workload`), whose rows are Health, Resources (with restarts as
   annotations), Traffic, Logs and a link to the app's own dashboard. Both
-  default to 14 days, Prometheus' retention, so a slow climb towards an OOM
+  default to 14 days, so a slow climb towards an OOM
   kill is visible. The mappings they rely on:
   - Workload identity is kube-state-metrics' `kube_pod_owner`, through
     `kube_replicaset_owner` for Deployments. Jobs, static pods and Longhorn's
