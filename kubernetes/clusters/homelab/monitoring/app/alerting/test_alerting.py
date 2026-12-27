@@ -43,6 +43,9 @@ EXPECTED_UIDS = {
     "infra-node-disk-full",
     "infra-truenas-pool-warning",
     "infra-truenas-pool-critical",
+    "infra-backup-target-down",
+    "infra-backup-longhorn-missed",
+    "infra-backup-volume-missing",
 }
 
 
@@ -115,6 +118,30 @@ class Rules(unittest.TestCase):
         self.assertEqual(r["noDataState"], "Alerting")
         self.assertEqual(r["execErrState"], "Alerting")
 
+
+    def test_backup_missed_rules_alert_on_nodata(self):
+        # A deleted CronJob leaves no series, so only no data can report it.
+        self.assertEqual(rule("infra-backup-longhorn-missed")["noDataState"], "Alerting")
+
+    def test_backup_missed_rules_time_a_new_job_from_its_creation(self):
+        # No success is recorded until the first one; without the fallback, no data pages at once.
+        expr = rule("infra-backup-longhorn-missed")["data"][0]["model"]["expr"]
+        selector = expr[expr.index("{"):expr.index("}") + 1]
+        self.assertIn(f"kube_cronjob_status_last_successful_time{selector} or kube_cronjob_created{selector}", expr)
+
+    def test_backup_missed_rules_allow_one_missed_night(self):
+        # At exactly 48 h, one miss alerts while the next night's run is still going.
+        condition = rule("infra-backup-longhorn-missed")["data"][2]["model"]["conditions"][0]
+        self.assertEqual(condition["evaluator"]["params"], [50 * 3600])
+
+    def test_backup_target_rule_reads_the_condition_label(self):
+        # The metric is 1 in the unavailable state too; only the label tells them apart.
+        expr = rule("infra-backup-target-down")["data"][0]["model"]["expr"]
+        self.assertIn('condition="unavailable"', expr)
+
+    def test_unbacked_volume_rule_skips_only_the_excluded_claims(self):
+        expr = rule("infra-backup-volume-missing")["data"][0]["model"]["expr"]
+        self.assertIn('pvc!~"prometheus-server|storage-loki-0"', expr)
 
     def test_skylab_push_rules_alert_on_nodata(self):
         # A stopped push leaves no skylab series at all; up == 0 never happens, so only no data fires.

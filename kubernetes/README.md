@@ -130,12 +130,13 @@ kubernetes/
         │   └── app/
         │       ├── namespace.yaml        # longhorn-system, PodSecurity "privileged"
         │       ├── helmrepository.yaml   # https://charts.longhorn.io
-        │       ├── helmrelease.yaml      # chart longhorn 1.12.1, values from the ConfigMap
+        │       ├── helmrelease.yaml      # chart longhorn 1.13.1, values from the ConfigMap
         │       └── values.yaml           # 3 replicas, hard zone anti-affinity, default class
         ├── longhorn-jobs/
         │   ├── ks.yaml                   # Flux Kustomization "longhorn-jobs", dependsOn longhorn
         │   └── app/
         │       ├── kustomization.yaml    # namespace longhorn-system
+        │       ├── recurringjob-backup.yaml # nightly backup of every volume to Voyager
         │       └── recurringjob-trim.yaml # RecurringJob; the CRD ships in the chart, so it cannot share longhorn's pass
         ├── monitoring/
         │   ├── ks.yaml                   # Flux Kustomization "monitoring", dependsOn cilium + longhorn + cluster-secrets + traefik-middlewares, wait

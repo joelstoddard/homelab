@@ -1,0 +1,89 @@
+# Nightly backups to Voyager; one missed night never alerts: docs/design/backups.md.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: backups
+    folder: Alert rules (DO NOT DELETE)
+    interval: 1m
+    rules:
+      # The metric is 1 for whichever condition holds, so the label carries the state.
+      - uid: infra-backup-target-down
+        title: Backup target unavailable
+        condition: C
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              expr: 'max(longhorn_backup_target_status{condition="unavailable"})'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [0]}}]
+        noDataState: OK
+        execErrState: Error
+        for: 6h
+        annotations:
+          summary: 'Longhorn cannot reach the backup share on Voyager'
+      # 50 h, so one missed night stays silent while the next run is still going.
+      # Creation time covers a job with no success yet; a deleted one has no data.
+      - uid: infra-backup-longhorn-missed
+        title: Longhorn backup missed for two days
+        condition: C
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              expr: 'time() - max(kube_cronjob_status_last_successful_time{namespace="longhorn-system", cronjob="backup"} or kube_cronjob_created{namespace="longhorn-system", cronjob="backup"})'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [180000]}}]
+        noDataState: Alerting
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'No fully successful Longhorn backup run for two days; one failing volume fails the run'
+      - uid: infra-backup-volume-missing
+        title: Volume has never been backed up
+        condition: C
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              expr: 'min by (pvc_namespace, pvc) (longhorn_volume_last_backup_at{pvc!~"prometheus-server|storage-loki-0"} == bool 0)'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [0]}}]
+        noDataState: OK
+        execErrState: Error
+        for: 2d
+        annotations:
+          summary: '{{ $labels.pvc_namespace }}/{{ $labels.pvc }} has no backup'
