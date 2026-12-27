@@ -122,7 +122,15 @@ class Rules(unittest.TestCase):
         self.assertEqual(r["execErrState"], "Alerting")
 
 
-    BACKUP_MISSED = ("infra-backup-longhorn-missed", "infra-backup-skylab-missed", "infra-backup-check-missed")
+    def test_immediate_rules_keep_their_state_through_a_query_error(self):
+        # With no for: to wait out a restart of the datasource, one failed query pages as DatasourceError.
+        immediate = [r for r in rules() if seconds(r["for"]) == 0]
+        self.assertTrue(immediate)
+        for r in immediate:
+            self.assertEqual(r["execErrState"], "KeepLast", r["uid"])
+
+    BACKUP_NIGHTLY = ("infra-backup-longhorn-missed", "infra-backup-skylab-missed", "infra-backup-check-missed")
+    BACKUP_MISSED = BACKUP_NIGHTLY + ("infra-backup-archive-missed",)
 
     def test_backup_missed_rules_alert_on_nodata(self):
         # A deleted CronJob leaves no series, so only no data can report it.
@@ -138,9 +146,14 @@ class Rules(unittest.TestCase):
 
     def test_backup_missed_rules_allow_one_missed_night(self):
         # At exactly 48 h, one miss alerts while the next night's run is still going.
-        for uid in self.BACKUP_MISSED:
+        for uid in self.BACKUP_NIGHTLY:
             condition = rule(uid)["data"][2]["model"]["conditions"][0]
             self.assertEqual(condition["evaluator"]["params"], [50 * 3600], uid)
+
+    def test_archive_rule_allows_one_missed_week_and_beats_the_retention(self):
+        # Above 14 days, or one missed week alerts; below 30, or history is lost before it does.
+        condition = rule("infra-backup-archive-missed")["data"][2]["model"]["conditions"][0]
+        self.assertEqual(condition["evaluator"]["params"], [15 * 86400])
 
     def test_skylab_backup_rule_watches_skylab(self):
         # Both clusters call the CronJob "backup"; without the label one hides the other.

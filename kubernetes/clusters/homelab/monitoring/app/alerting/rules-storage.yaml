@@ -82,7 +82,7 @@ groups:
               expression: B
               conditions: [{evaluator: {type: gt, params: [0]}}]
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0m
         annotations:
           summary: 'Disk {{ $labels.device }} on {{ $labels.instance }} is failing SMART: replace it'
