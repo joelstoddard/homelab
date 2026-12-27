@@ -16,6 +16,10 @@ server:
   persistentVolume:
     enabled: true
     size: 25Gi
+    # Out of the nightly backup: high churn, 14 days of life (docs/design/backups.md).
+    labels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/no-backup: enabled
   # RWO Longhorn volume: the old pod must release it before the new one mounts.
   strategy:
     type: Recreate
