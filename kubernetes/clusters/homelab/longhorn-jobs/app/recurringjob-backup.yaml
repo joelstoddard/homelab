@@ -1,0 +1,17 @@
+# The daily backup of every Longhorn volume to Voyager, whose ZFS snapshots hold
+# the longer history: docs/design/backups.md.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: backup
+spec:
+  # Must finish before Voyager's 04:00 ZFS snapshot.
+  cron: "30 1 * * *"
+  task: backup
+  # A volume with no job label of its own belongs to "default", so a new app is
+  # backed up with no change here. Prometheus and Loki opt out with "no-backup".
+  groups:
+    - default
+  concurrency: 2
+  # Seven days restore straight from Longhorn's UI.
+  retain: 7

@@ -6,14 +6,16 @@ kind: RecurringJob
 metadata:
   name: filesystem-trim
 spec:
-  # Sunday 03:00 UTC. Trim is online, but it is still I/O on storage the Pis
+  # Sunday 06:00 UTC, clear of the nightly backup: a trim deletes snapshots, and
+  # a backup reads one. Trim is online, but it is still I/O on storage the Pis
   # share with their replicas.
-  cron: "0 3 * * 0"
+  cron: "0 6 * * 0"
   task: filesystem-trim
   # A volume with no job label of its own belongs to "default", so this covers
-  # every volume in the cluster, including ones added later.
+  # every volume added later. "no-backup" is the volumes the backup job skips.
   groups:
     - default
+    - no-backup
   # One volume at a time, for the same reason.
   concurrency: 1
   # Retention counts snapshots and backups; a trim keeps nothing.
