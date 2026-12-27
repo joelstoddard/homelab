@@ -136,10 +136,12 @@ kubernetes/
         │   ├── ks.yaml                   # Flux Kustomization "longhorn-jobs", dependsOn longhorn
         │   └── app/
         │       ├── kustomization.yaml    # namespace longhorn-system
+        │       ├── recurringjob-archive.yaml # weekly backup of Prometheus and Loki, kept a year
         │       ├── recurringjob-backup.yaml # nightly backup of every volume to Voyager
         │       └── recurringjob-trim.yaml # RecurringJob; the CRD ships in the chart, so it cannot share longhorn's pass
         ├── monitoring/
         │   ├── ks.yaml                   # Flux Kustomization "monitoring", dependsOn cilium + longhorn + cluster-secrets + traefik-middlewares, wait
+        │   ├── archive/                  # not in Flux: pods that read a restored Prometheus or Loki backup, applied by hand
         │   └── app/
         │       ├── kustomization.yaml    # namespace monitoring; wires the three values.yaml generators + dashboards
         │       ├── namespace.yaml        # monitoring; no PodSecurity label (baseline default)

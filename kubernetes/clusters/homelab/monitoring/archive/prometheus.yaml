@@ -1,0 +1,51 @@
+# Applied by hand to read a restored backup, never by Flux:
+# docs/design/backups.md, "Old metrics and logs".
+apiVersion: v1
+kind: Pod
+metadata:
+  name: prometheus-archive
+  namespace: monitoring
+  labels: {app: prometheus-archive}
+spec:
+  automountServiceAccountToken: false
+  # The restore is a copy with one replica, and the Pis have the free memory.
+  nodeSelector: {kubernetes.io/arch: arm64}
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    fsGroup: 65534
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: prometheus
+      image: quay.io/prometheus/prometheus:v3.17.0
+      args:
+        - --config.file=/dev/null
+        - --storage.tsdb.path=/data
+        # Unset means 15 days, which deletes the restored blocks at start-up.
+        - --storage.tsdb.retention.time=100y
+        # Equal durations turn compaction off; there is nothing to gain here.
+        - --storage.tsdb.min-block-duration=2h
+        - --storage.tsdb.max-block-duration=2h
+      ports: [{containerPort: 9090}]
+      readinessProbe:
+        httpGet: {path: /-/ready, port: 9090}
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: {drop: [ALL]}
+      resources:
+        requests: {cpu: 100m, memory: 512Mi}
+        limits: {memory: 2Gi}
+      volumeMounts: [{name: data, mountPath: /data}]
+  volumes:
+    - name: data
+      persistentVolumeClaim: {claimName: prometheus-archive}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus-archive, namespace: monitoring}
+spec:
+  selector: {app: prometheus-archive}
+  ports: [{port: 9090}]

@@ -61,6 +61,33 @@ groups:
         for: 5m
         annotations:
           summary: 'No fully successful Longhorn backup run for two days; one failing volume fails the run'
+      # 15 days, so one missed week stays silent; data is lost only after 30.
+      - uid: infra-backup-archive-missed
+        title: Metrics and logs archive missed for two weeks
+        condition: C
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              expr: 'time() - max(kube_cronjob_status_last_successful_time{namespace="longhorn-system", cronjob="archive"} or kube_cronjob_created{namespace="longhorn-system", cronjob="archive"})'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [1296000]}}]
+        noDataState: Alerting
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'No weekly archive of Prometheus and Loki for 15 days; both delete data after 30'
       - uid: infra-backup-skylab-missed
         title: Skylab backup missed for two days
         condition: C

@@ -1,0 +1,18 @@
+# A year of old metrics and logs on Voyager, to restore and read when needed:
+# docs/design/backups.md, "Old metrics and logs".
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: archive
+spec:
+  # Monday, after Sunday's trim, so no deleted blocks are sent. Each run holds
+  # 30 days, so a missed week loses nothing.
+  cron: "30 2 * * 1"
+  task: backup
+  # Prometheus and Loki, the volumes the nightly backup skips.
+  groups:
+    - no-backup
+  concurrency: 1
+  # By age, because Longhorn's retries would use up a count.
+  retentionPolicy: age-based
+  retainAge: 8760h

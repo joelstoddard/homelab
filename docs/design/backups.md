@@ -10,6 +10,7 @@ restore.
 | Copy | Cadence | Retention |
 | --- | --- | --- |
 | Everything → Voyager, then a ZFS snapshot | daily | 14 days |
+| Prometheus and Loki → Voyager | weekly | 1 year |
 | Voyager → a second NAS (needs hardware) | weekly | 8 weeks |
 | Second NAS → off-site (needs the second NAS) | monthly | as long as affordable |
 
@@ -22,12 +23,14 @@ no retry: the next night replaces it.
 - **Every Longhorn volume, by default.** Longhorn's `backup` RecurringJob
   (`longhorn-jobs/`) runs on the group `default`, which every volume without
   a job label of its own joins. A new app needs no change here.
-- **Not Prometheus and Loki.** They are the largest and fastest-changing
-  volumes, and their history expires. Their claims carry
+- **Prometheus and Loki weekly, not nightly.** They are the largest and
+  fastest-changing volumes, and losing a few days of them is acceptable. The
+  `archive` RecurringJob keeps a year of them, for reading history older than
+  the live stores hold ("Old metrics and logs" below). Their claims carry
   `recurring-job.longhorn.io/source: enabled` and
   `recurring-job-group.longhorn.io/no-backup: enabled`, which takes them out
-  of `default`; the trim job names both groups. Prometheus's labels are chart
-  values. Loki's claim comes from an immutable `volumeClaimTemplate`, so its
+  of `default` and into `archive`; the trim job names both groups.
+  Prometheus's labels are chart values. Loki's claim comes from an immutable `volumeClaimTemplate`, so its
   labels are applied by hand, once per claim:
 
   ```bash
@@ -132,6 +135,7 @@ two volumes at a time.
 | 01:00 | Skylab's restic backup |
 | 01:30 | Longhorn backup |
 | 02:00 | Immich's database dump |
+| Monday 02:30 | Longhorn archive of Prometheus and Loki |
 | 04:00, Voyager time | ZFS snapshot |
 | 05:00 | restic prune |
 | Sunday 06:00 | Longhorn trim, which deletes snapshots and so stays clear of a backup |
@@ -140,6 +144,11 @@ On summer time (UTC+1) the snapshot is at 03:00 UTC, so the Longhorn run has 90
 minutes. If it takes longer, it must start earlier. A first, full run of 24
 volumes takes 17 minutes and sends 12.9 GB, 10.8 GB of it Jellyfin's; skylab's
 takes seconds and sends 25 MiB.
+
+A first archive takes 7 minutes and sends 10.5 GiB: 5.8 GiB for 14 days of
+Prometheus and 4.7 GiB for 30 days of Loki, compressed. Later runs send only
+changed blocks. At those rates a year is 250 to 300 GiB of the `longhorn`
+dataset's quota.
 
 ## Voyager (TrueNAS CORE)
 
@@ -169,7 +178,10 @@ In `monitoring/app/alerting/rules-backups.yaml`, sent to ntfy:
    Longhorn's UI for the volume.
 3. The same for skylab's backup.
 4. The same for the `prune` job, whose `check` finds a damaged repository.
-5. A volume in scope has existed for 2 days and has no backup.
+5. A volume in scope has existed for 2 days and has no backup. A restored
+   archive that is still there after 2 days raises it too: delete it.
+6. No archive of Prometheus and Loki has succeeded for 15 days. Each holds the
+   30 days before it, so a gap in the history starts only after 30.
 
 One missed night never alerts. 50 hours, not 48, because the next night's run
 is still going at 48.
@@ -268,6 +280,95 @@ a fresh backup of the stopped volume in Longhorn's UI first, so nothing since
 
 PostgreSQL logs "database system was not properly shut down" and replays its
 log on the first start. That is expected of a crash-consistent copy.
+
+### Old metrics and logs
+
+A temporary Prometheus or Loki reads a restored archive beside the live one.
+One archive holds the 30 days before it, or what the live store kept at the
+time, so pick the first one taken after the days you want. About 7 minutes.
+
+1. List the archives, then set `BACKUP` to a name and `STORE` to `prometheus`
+   or `loki`:
+
+   ```bash
+   kubectl -n longhorn-system get backups.longhorn.io --sort-by=.status.backupCreatedAt \
+     -o custom-columns=NAME:.metadata.name,TAKEN:.status.backupCreatedAt,JOB:.status.labels.RecurringJob,VOLUME:.status.volumeName \
+     | grep -w archive
+   kubectl -n monitoring get pvc prometheus-server storage-loki-0   # which VOLUME is which
+   ```
+
+2. Restore it. One replica is enough for a copy, and the group `none` keeps it
+   out of the nightly backup:
+
+   ```bash
+   URL=$(kubectl -n longhorn-system get backups.longhorn.io $BACKUP -o jsonpath='{.status.url}')
+   SIZE=$(kubectl -n longhorn-system get backups.longhorn.io $BACKUP -o jsonpath='{.status.volumeSize}')
+   kubectl create -f - <<EOF
+   apiVersion: longhorn.io/v1beta2
+   kind: Volume
+   metadata: {name: $STORE-archive, namespace: longhorn-system}
+   spec:
+     fromBackup: "$URL"
+     size: "$SIZE"
+     numberOfReplicas: 1
+     staleReplicaTimeout: 30
+     frontend: blockdev
+     accessMode: rwo
+     dataEngine: v1
+     dataLocality: disabled
+   ---
+   apiVersion: v1
+   kind: PersistentVolume
+   metadata: {name: $STORE-archive}
+   spec:
+     capacity: {storage: "$SIZE"}
+     accessModes: [ReadWriteOnce]
+     persistentVolumeReclaimPolicy: Delete
+     storageClassName: longhorn
+     claimRef: {namespace: monitoring, name: $STORE-archive}
+     csi:
+       driver: driver.longhorn.io
+       fsType: ext4
+       volumeHandle: $STORE-archive
+       volumeAttributes: {numberOfReplicas: "1", staleReplicaTimeout: "30"}
+   ---
+   apiVersion: v1
+   kind: PersistentVolumeClaim
+   metadata:
+     name: $STORE-archive
+     namespace: monitoring
+     labels:
+       recurring-job.longhorn.io/source: enabled
+       recurring-job-group.longhorn.io/none: enabled
+   spec:
+     accessModes: [ReadWriteOnce]
+     storageClassName: longhorn
+     volumeName: $STORE-archive
+     resources: {requests: {storage: "$SIZE"}}
+   EOF
+   ```
+
+3. Start the reader. Its pod waits for the restore, with "volume requires
+   restoration" in its events until then:
+
+   ```bash
+   kubectl apply -f kubernetes/clusters/homelab/monitoring/archive/$STORE.yaml
+   kubectl -n monitoring wait pod/$STORE-archive --for=condition=Ready --timeout=30m
+   ```
+
+4. In Grafana, add a data source of the same type with the URL
+   `http://prometheus-archive:9090` or `http://loki-archive:3100`, and query it
+   in Explore. The dashboards name the live data sources, so they do not show
+   it. This step is not exercised.
+5. Delete the data source, then the copy. The archives stay on Voyager:
+
+   ```bash
+   kubectl delete -f kubernetes/clusters/homelab/monitoring/archive/$STORE.yaml
+   kubectl -n monitoring delete pvc $STORE-archive
+   ```
+
+Loki logs a corrupt last WAL segment, and Prometheus replaces a lock file. Both
+are expected of a crash-consistent copy.
 
 ### A day that Longhorn no longer keeps, or no Longhorn at all
 
