@@ -20,7 +20,7 @@ disabled). 1 GbE throughout.
 
 ## Design
 
-- **Longhorn 1.12.1, v1 engine, 3 replicas**, storage on every worker.
+- **Longhorn 1.13.1, v1 engine, 3 replicas**, storage on every worker.
   Control planes host nothing: Longhorn tolerates no control-plane taint.
 - **Data path `/var/lib/longhorn` on EPHEMERAL.** No repartitioning, no
   extra VM disks, no Pi reinstall. Longhorn's default 30 % reserve leaves
@@ -98,7 +98,7 @@ image references between nodes. Guards:
 - Talos containerd pulls straight from the registry per node — no import
   path, no p2p mirror.
 - Every image the chart references is an OCI index for both `linux/amd64`
-  and `linux/arm64` (verified for 1.12.1). Re-check before a bump:
+  and `linux/arm64` (verified for 1.13.1). Re-check before a bump:
 
   ```bash
   helm show values longhorn/longhorn --version <ver> \
@@ -167,7 +167,8 @@ every rebuild leaves a system snapshot pinning the whole high-water mark. On
 the measurement above, Prometheus's snapshot held 17.19 GiB of its 17.4 GiB,
 so a trim without this setting would have reclaimed almost nothing. The cost
 is that those snapshots stop being revert points, which is acceptable here:
-they are system-generated, and this cluster configures no backup target.
+a restore uses a backup on Voyager, never a local snapshot. The trim runs
+clear of the nightly backup, which does read one (`backups.md`).
 
 ## Observed behaviour
 

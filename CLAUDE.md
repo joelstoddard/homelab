@@ -343,7 +343,7 @@ interface. See `docs/design/tailscale-router.md`. The same layer runs
 `auth.${DOMAIN}` to it with `hostAliases`, the home cluster's only path to
 Authelia (`docs/design/authelia.md`). `longhorn/`
 (`dependsOn: cilium`, `wait: true`) is the block storage: HelmRepository +
-HelmRelease 1.12.1 with values in a watched ConfigMap, namespace PSA
+HelmRelease 1.13.1 with values in a watched ConfigMap, namespace PSA
 privileged; every worker's `/var/lib/longhorn` on EPHEMERAL, 3 replicas with
 hard zone anti-affinity (`topology.kubernetes.io/zone` = physical host, from
 the machine config), default StorageClass. Talos prerequisites (extensions,
@@ -353,7 +353,10 @@ in the HelmRelease only; re-run the multi-arch image check in
 `longhorn-jobs/` (`dependsOn: longhorn`) carries Longhorn's `RecurringJob`
 CRs, split out for the reason `traefik-middlewares` is split from `traefik`:
 the CRD ships inside the chart, so a CR of that kind cannot be in the same
-apply pass.
+apply pass. `backup` copies every volume nightly to an NFS export on Voyager,
+except Prometheus and Loki (group `no-backup`), and `filesystem-trim` names
+both groups. A new volume is covered with no change. Voyager's ZFS snapshots
+hold the history. See `docs/design/backups.md`.
 Ingress and TLS are five more layers. Root order is
 `cluster-secrets` → `cert-manager` → `cert-manager-issuers` → `traefik` →
 `traefik-middlewares` (the
