@@ -333,8 +333,9 @@ Checked on skylab on 2026-12-08:
 
 1. **Turning pruning on** makes a branch deleted on GitHub disappear from the
    mirror within one sync.
-2. **Removing `prevent_destroy`** lets a NetBox change delete the only copy of
-   every repository off GitHub.
+2. **Removing `prevent_destroy`** lets a NetBox change delete the live copy of
+   every repository off GitHub. The last nightly backup at home remains
+   (`docs/design/backups.md`).
 3. **Widening the `UserVolumeConfig` disk selector** lets it match the system
    disk.
 4. **Adding a `$` to the reconciler** without substitution disabled on its

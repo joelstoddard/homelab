@@ -140,6 +140,13 @@ device's tailnet address on 443/tcp (`docs/design/skylab-monitoring.md`).
 `authelia` allows kube-dns alone: its store, users file and notifier are
 local files (`docs/design/authelia.md`).
 
+`backup` allows kube-dns and the ingest device's tailnet address on 443/tcp.
+Its nightly job is the most privileged pod on skylab after Cilium: it is root
+over the whole `application-data` Volume, so it can read and write every app's
+files, Authelia's included, and it holds the restic passwords. Its compromise
+reaches no other home service, and cannot delete a backup
+(`docs/design/backups.md`).
+
 Inside the cluster, `cloudflared` also allows the joelst and metachat pods
 on 8080/tcp, its tunnel origins, and `forgejo` allows its own pods (the
 reconciler calls the Forgejo API) and Traefik's pods on 8443/tcp (the OIDC
@@ -168,8 +175,8 @@ and points here for the list.
 2. The metadata-deny `CiliumClusterwideNetworkPolicy` exists, and a
    kustomization that Flux applies lists it.
 3. Each of `joelst`, `metachat`, `forgejo`, `cloudflared`, `alloy`,
-   `traefik` and `authelia` that exists carries a default-deny egress policy over its
-   namespace.
+   `traefik`, `authelia`, `kube-state-metrics` and `backup` that exists carries
+   a default-deny egress policy over its namespace.
 4. No manifest under `kubernetes/clusters/skylab/` declares `type: NodePort`
    or `type: LoadBalancer`. Chart-created Services, Traefik's included, are
    invisible offline; check 1 covers them.

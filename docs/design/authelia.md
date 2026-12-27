@@ -46,10 +46,11 @@ scope, and an outage of the provider that fails closed.
 7. **Filesystem notifier.** There is no mail server or relay (#683); a
    password-reset or device-registration link is written to a file on the
    Volume and read with `kubectl exec`.
-8. **No backup in this layer.** Authelia is a consumer of the cluster-wide
-   backup strategy (#228). Until it lands, losing the Volume loses every 2FA
-   registration and every OIDC subject ID: each OIDC client then sees a new
-   subject for the same user, and each account is re-linked by hand.
+8. **No backup in this layer.** Skylab's nightly `backup` job covers the whole
+   Volume (`docs/design/backups.md`). Restore the database rather than start
+   an empty one: it holds every 2FA registration and every OIDC subject ID,
+   and without them each OIDC client sees a new subject for the same user and
+   each account is re-linked by hand.
 
 ## Request paths
 

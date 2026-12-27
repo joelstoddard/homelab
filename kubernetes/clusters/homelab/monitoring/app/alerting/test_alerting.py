@@ -45,6 +45,8 @@ EXPECTED_UIDS = {
     "infra-truenas-pool-critical",
     "infra-backup-target-down",
     "infra-backup-longhorn-missed",
+    "infra-backup-skylab-missed",
+    "infra-backup-check-missed",
     "infra-backup-volume-missing",
 }
 
@@ -119,20 +121,29 @@ class Rules(unittest.TestCase):
         self.assertEqual(r["execErrState"], "Alerting")
 
 
+    BACKUP_MISSED = ("infra-backup-longhorn-missed", "infra-backup-skylab-missed", "infra-backup-check-missed")
+
     def test_backup_missed_rules_alert_on_nodata(self):
         # A deleted CronJob leaves no series, so only no data can report it.
-        self.assertEqual(rule("infra-backup-longhorn-missed")["noDataState"], "Alerting")
+        for uid in self.BACKUP_MISSED:
+            self.assertEqual(rule(uid)["noDataState"], "Alerting", uid)
 
     def test_backup_missed_rules_time_a_new_job_from_its_creation(self):
         # No success is recorded until the first one; without the fallback, no data pages at once.
-        expr = rule("infra-backup-longhorn-missed")["data"][0]["model"]["expr"]
-        selector = expr[expr.index("{"):expr.index("}") + 1]
-        self.assertIn(f"kube_cronjob_status_last_successful_time{selector} or kube_cronjob_created{selector}", expr)
+        for uid in self.BACKUP_MISSED:
+            expr = rule(uid)["data"][0]["model"]["expr"]
+            selector = expr[expr.index("{"):expr.index("}") + 1]
+            self.assertIn(f"kube_cronjob_status_last_successful_time{selector} or kube_cronjob_created{selector}", expr, uid)
 
     def test_backup_missed_rules_allow_one_missed_night(self):
         # At exactly 48 h, one miss alerts while the next night's run is still going.
-        condition = rule("infra-backup-longhorn-missed")["data"][2]["model"]["conditions"][0]
-        self.assertEqual(condition["evaluator"]["params"], [50 * 3600])
+        for uid in self.BACKUP_MISSED:
+            condition = rule(uid)["data"][2]["model"]["conditions"][0]
+            self.assertEqual(condition["evaluator"]["params"], [50 * 3600], uid)
+
+    def test_skylab_backup_rule_watches_skylab(self):
+        # Both clusters call the CronJob "backup"; without the label one hides the other.
+        self.assertIn('cluster="skylab"', rule("infra-backup-skylab-missed")["data"][0]["model"]["expr"])
 
     def test_backup_target_rule_reads_the_condition_label(self):
         # The metric is 1 in the unavailable state too; only the label tells them apart.

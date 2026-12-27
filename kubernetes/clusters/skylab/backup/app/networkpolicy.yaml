@@ -1,0 +1,25 @@
+# The job reads every app's data, so it may reach kube-dns and the home ingest
+# device alone, never the internet. docs/design/skylab-security.md, "Pod egress".
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toCIDR:
+        - ${INGEST_TAILNET_IP}/32
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

@@ -1,0 +1,126 @@
+# Copies the live SQLite databases, then sends the Volume and the copies to the
+# append-only restic server at home: docs/design/backups.md, "Skylab".
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  labels:
+    app.kubernetes.io/name: backup
+spec:
+  schedule: "0 1 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: backup
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          # Traefik routes by Host, and pods cannot resolve the home name.
+          hostAliases:
+            - ip: "${INGEST_TAILNET_IP}"
+              hostnames:
+                - "restic.${DOMAIN}"
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: sqlite
+              image: docker.io/library/python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+              command: ["python3", "-I", "/app/snapshot_sqlite.py", "/application-data", "/staging"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+                  # CHOWN: SQLite gives the -wal and -shm files it creates here
+                  # to the database's owner, or the app could not write again.
+                  add: ["DAC_OVERRIDE", "CHOWN"]
+              volumeMounts:
+                - name: script
+                  mountPath: /app
+                  readOnly: true
+                # Writable, because opening a WAL database can create its -shm file.
+                - name: application-data
+                  mountPath: /application-data
+                - name: staging
+                  mountPath: /staging
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 256Mi
+          containers:
+            - name: restic
+              image: docker.io/restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+              command: ["/bin/sh", "-c"]
+              # Everything is sent before a database that would not copy fails the job.
+              args:
+                - >-
+                  restic backup --host skylab --exclude-file /staging/excludes
+                  /application-data /staging/databases
+                  && test ! -e /staging/failed
+              env:
+                - name: RESTIC_REPOSITORY
+                  value: "rest:https://restic.${DOMAIN}/skylab"
+                - name: RESTIC_REST_USERNAME
+                  value: skylab
+                - name: RESTIC_REST_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: restic
+                      key: rest-password
+                - name: RESTIC_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: restic
+                      key: repository-password
+                - name: RESTIC_CACHE_DIR
+                  value: /cache
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+                  add: ["DAC_OVERRIDE"]
+              volumeMounts:
+                - name: application-data
+                  mountPath: /application-data
+                  readOnly: true
+                - name: staging
+                  mountPath: /staging
+                  readOnly: true
+                - name: cache
+                  mountPath: /cache
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+          volumes:
+            - name: script
+              configMap:
+                name: snapshot-sqlite
+            - name: application-data
+              persistentVolumeClaim:
+                claimName: application-data
+            - name: staging
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: cache
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}

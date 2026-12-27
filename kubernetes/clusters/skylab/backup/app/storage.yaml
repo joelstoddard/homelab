@@ -1,0 +1,44 @@
+# The whole application-data Volume, not one app's subdirectory as in Authelia's
+# and Forgejo's layers: a new app's directory is backed up with no change here.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: backup-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: application-data
+spec:
+  capacity:
+    storage: 10Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: backup-local
+  local:
+    path: /var/mnt/application-data
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - skylab
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: application-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: backup-local
+  volumeName: application-data
+  resources:
+    requests:
+      storage: 10Gi

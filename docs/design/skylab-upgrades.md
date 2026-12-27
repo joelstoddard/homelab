@@ -97,7 +97,8 @@ and leave skylab out of `"all"`, pointing at this rebuild or at `server_type`
 
 Skylab holds no state that is not elsewhere: manifests and SOPS secrets are
 in git, the PKI is in the SOPS bundle, Forgejo is on the `application-data`
-Volume and is itself a replica of GitHub. An in-place upgrade preserves etcd; a lost etcd
+Volume and is itself a replica of GitHub, and the whole Volume, Authelia's
+database included, is backed up home nightly (`docs/design/backups.md`). An in-place upgrade preserves etcd; a lost etcd
 is a rebuild. Skylab is cattle.
 
 ### Downtime
