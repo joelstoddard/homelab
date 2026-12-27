@@ -300,7 +300,7 @@ to `uploads` or `ingest`.
 A third TLS entrypoint, `ingest` (container port 8444), is on the ClusterIP
 Service `traefik-internal` alone, never on the LoadBalancer. The tailnet
 device `ingest` forwards to it, and only the two write routes of
-`monitoring/app/ingest/` list it; `make -C kubernetes lint` enforces both
+`monitoring/app/ingest/` and `restic-server`'s route list it; `make -C kubernetes lint` enforces both
 that and the two `asDefault` lines. See `docs/design/skylab-monitoring.md`.
 
 The trade-off is confined to port 8443. Traefik sets no separate header

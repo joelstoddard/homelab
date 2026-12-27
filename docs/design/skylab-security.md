@@ -78,7 +78,8 @@ only what it must express:
    the tailnet grows.
 3. `tag:skylab`'s only outbound grant is `tag:ingest` on 443/tcp: the home
    cluster's ingest device, which serves only the Prometheus and Loki write
-   routes (`docs/design/skylab-monitoring.md`). No other tailnet
+   routes (`docs/design/skylab-monitoring.md`) and the append-only restic
+   server that holds skylab's own backups (`docs/design/backups.md`). No other tailnet
    destination is granted, the `homelab` router's LAN prefix included.
    Together with `--accept-routes` off on the node (`skylab-bootstrap.md`),
    skylab has no other tailnet path off itself.

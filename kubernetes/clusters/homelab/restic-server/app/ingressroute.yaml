@@ -1,0 +1,15 @@
+# On `ingest` alone, the entry point skylab reaches over the tailnet, so the LAN
+# has no route here. rest-server checks the login: restic cannot follow Authelia's.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: restic-server
+spec:
+  entryPoints:
+    - ingest
+  routes:
+    - kind: Rule
+      match: Host(`restic.${DOMAIN}`)
+      services:
+        - name: restic-server
+          port: 8000

@@ -59,7 +59,7 @@ ports:
       respondingTimeouts:
         readTimeout: 1h
   # The tailnet's `ingest` device forwards here, so skylab reaches the two
-  # write routes and no other (docs/design/skylab-monitoring.md). On the
+  # write routes, its restic server and no other (docs/design/skylab-monitoring.md). On the
   # ClusterIP Service only, never the LoadBalancer.
   ingest:
     port: 8444
@@ -71,6 +71,10 @@ ports:
     http:
       tls:
         enabled: true
+    # restic uploads several 16 MB packs at once; 60s cuts them on a slow link.
+    transport:
+      respondingTimeouts:
+        readTimeout: 10m
 providers:
   kubernetesCRD:
     # The shared default-headers and forward-auth Middlewares live in this

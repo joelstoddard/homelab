@@ -364,7 +364,7 @@ full list is `flux-system`, `cilium`, `cilium-lb`, `descheduler`, `cluster-secre
 `cert-manager-issuers`, `traefik`, `traefik-middlewares`, `lan-services`,
 `tailscale`, `longhorn`, `longhorn-jobs`, `monitoring`, `alloy`,
 `host-monitoring`, `searxng`, `media`, `media-downloads`, `media-egress`, `glance`,
-`home-assistant`, `actual`, `uptime-kuma`, `ntfy`, `it-tools`, `bentopdf`, `changedetection`, `spliit`, `sure`, `dawarich`, `paperless`, `metube`, `immich`, `orb-agent`, `lancache`, `nebula-sync`).
+`home-assistant`, `actual`, `uptime-kuma`, `ntfy`, `it-tools`, `bentopdf`, `changedetection`, `spliit`, `sure`, `dawarich`, `paperless`, `metube`, `immich`, `orb-agent`, `lancache`, `nebula-sync`, `restic-server`).
 `cluster-secrets/` is one SOPS Secret in `flux-system` holding `DOMAIN`,
 `TRAEFIK_LB_IP` and `ACME_EMAIL`. Its 19 address keys are a copy of NetBox,
 because Flux cannot query it: `cluster-secrets/netbox.json` names the NetBox
@@ -402,7 +402,7 @@ still arriving at 60 s; a second TLS entrypoint, `uploads` (Service port 8443,
 ISO upload goes to `https://<node>.${DOMAIN}:8443` and the Immich mobile app
 to `https://immich.${DOMAIN}:8443`. A third, `ingest`, is on the
 ClusterIP Service `traefik-internal` only and carries only the two write
-routes of `monitoring/app/ingest/`: skylab reaches it through the tailnet
+routes of `monitoring/app/ingest/` and `restic-server`'s: skylab reaches it through the tailnet
 device `ingest`, a second, userspace Deployment in the `tailscale` layer
 (`tag:ingest`, Serve passing TCP 443 through). `web` and `websecure` set
 `asDefault: true` so a route naming no entry point never joins it; lint
@@ -817,6 +817,12 @@ layer) that `make -C kubernetes lint` fails on if it differs, appended to `PRIMA
 layer has no `postBuild`. An empty, rebuilt pihole-01 would wipe pihole-02:
 commit `spec.suspend: true` first (`ansible/roles/dns/README.md`,
 "Rebuilding pihole-01").
+`restic-server/` (`dependsOn: traefik, cluster-secrets`, substituted,
+`decryption`) is restic's `rest-server`, append-only, over Voyager's
+`backups/skylab` dataset: the target of skylab's backups. It is the third and
+last route allowed on the `ingest` entry point and on no other, with its own
+htpasswd login. Pruning runs here, on the share, with `--keep-within`, never a
+`--keep-daily` count. See `docs/design/backups.md`.
 Never `kubectl delete kustomization flux-system` — prune would remove Flux
 itself; use `flux uninstall`. Pruning `cilium/` removes the CNI; pruning
 `traefik/` takes every route in the cluster. See `kubernetes/README.md`.
