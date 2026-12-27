@@ -207,8 +207,8 @@ recover.
 `eth0`, so a change to that selector must change this value too.
 
 **The fabric keys are on their own claim, `home-assistant-matter`.** If the
-claim is lost, every Matter device must be reset or shared again. There is no
-backup (#228).
+claim is lost, every Matter device must be reset or shared again, so restore it
+from the nightly backup (`docs/design/backups.md`) rather than start empty.
 
 **Wi-Fi and Ethernet devices only.** They need IPv6 link-local addresses on
 the same network segment, which the nodes have. Thread devices need a border
@@ -405,5 +405,6 @@ announcements; see Design.
   when something needs it. All three are plain upstream images with no
   coupling to this one.
 - **Backups beyond the volume.** Longhorn already replicates the claim
-  three ways. Off-site backup is a fleet-wide concern, not something this
-  layer should solve alone.
+  three ways, and the nightly backup covers it (`docs/design/backups.md`).
+  Off-site backup is a fleet-wide concern, not something this layer should
+  solve alone.

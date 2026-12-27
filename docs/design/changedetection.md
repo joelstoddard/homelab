@@ -24,8 +24,8 @@ detection" processor and the Chrome fetcher per watch.
 
 **State is UI state.** The watches, their history and the notification
 settings are files on a 1Gi Longhorn RWO volume (`Recreate`, one replica).
-None of it is in git, like Uptime Kuma's monitors, and it has no backup until
-#228.
+None of it is in git, like Uptime Kuma's monitors; the nightly backup
+(`docs/design/backups.md`) is its only copy off the cluster.
 
 **Non-root on a read-only root.** The app's image starts as root, but its
 entrypoint only installs optional extra packages, so it runs as uid 1000 with

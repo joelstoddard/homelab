@@ -593,8 +593,8 @@ preferred arm64 affinity and a Longhorn RWO volume (2Gi / 1Gi),
 running as uid 1000 on a read-only root. Both keep SQLite on Longhorn,
 never on Voyager: SQLite corrupts on NFS. Uptime Kuma pins
 `UPTIME_KUMA_DB_TYPE=sqlite` and sits behind `forward-auth` with its own
-login turned off in its UI, its monitors are UI state with no backup until
-#228, and they reach targets by `.svc` name or address because cluster DNS
+login turned off in its UI, its monitors are UI state, held only in the
+nightly backup, and they reach targets by `.svc` name or address because cluster DNS
 cannot resolve the LAN wildcard. Actual keeps its own login and also signs in
 through Authelia (OIDC). See `docs/design/actual.md` and
 `docs/design/uptime-kuma.md`.
@@ -660,7 +660,7 @@ cluster-secrets`, substituted, `decryption`) is Spliit, shared expenses, on
 `spliit.${DOMAIN}`, with **no auth Middleware**: the one documented exception
 among services without a login, because each group is an unguessable link
 meant to be shared. It has its own plain PostgreSQL 18 `Deployment` (uid 70,
-`Recreate`, 2Gi Longhorn, no backup until #228) with a `postgres-exporter`
+`Recreate`, 2Gi Longhorn) with a `postgres-exporter`
 sidecar, reachable only from Spliit and `alloy-cluster`; `secret-db.sops.yaml`
 holds the password and both connection URLs, substitution disabled. Spliit
 runs `prisma migrate deploy` on every start. Sure and Dawarich follow the same
@@ -717,7 +717,7 @@ locked in the UI. The route is also on `uploads`, so the mobile app uses
 `https://immich.${DOMAIN}:8443`. The API and the job worker are two
 Deployments (`IMMICH_WORKERS_INCLUDE`), so a job burst cannot starve or
 OOM-kill the API. `alloy-cluster` scrapes both metrics ports
-(8081, 8082) explicitly. No backup until #228. See `docs/design/immich.md`.
+(8081, 8082) explicitly. See `docs/design/immich.md`.
 `orb-agent/` (`decryption`, no `dependsOn`, not substituted) is the LAN
 discovery agent for NetBox Assurance: one `netboxlabs/orb-agent` replica,
 `Recreate`, Fleet-managed, on `hostNetwork` in a PodSecurity `privileged`

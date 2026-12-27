@@ -21,8 +21,8 @@ break: no operator, no CRDs, and an outage or upgrade touches one app. Sure
 HA database (#173, #138) once its hardware exists.
 
 The cost is that everything an operator would do is by hand: a major-version
-upgrade is a dump and restore, and there is **no backup until #228**. Losing
-the volume loses every group.
+upgrade is a dump and restore. The volume is in the nightly backup
+(`docs/design/backups.md`), so losing it loses at most a day of expenses.
 
 **Non-root on a read-only root.** The image runs as uid 70, its `postgres`
 user; `PGDATA` is `/var/lib/postgresql/18/docker` under the volume mounted at

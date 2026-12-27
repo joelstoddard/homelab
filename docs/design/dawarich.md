@@ -31,8 +31,8 @@ rebuild from an empty volume seeds it again, so the same step follows every
 rebuild.
 
 **PostGIS: one plain pod, like Spliit's** (`docs/design/spliit.md`): uid 70 on a
-read-only root, a `postgres-exporter` sidecar, and no backup until #228. The
-volume mounts at `/var/lib/postgresql/data`, the image's declared `VOLUME`, and
+read-only root, a `postgres-exporter` sidecar, in the nightly backup
+(`docs/design/backups.md`). The volume mounts at `/var/lib/postgresql/data`, the image's declared `VOLUME`, and
 `PGDATA` is its `pgdata` subdirectory, so Longhorn's `lost+found` never sits in
 the data directory. A claim mounted anywhere else leaves that `VOLUME` path to
 containerd, which backs it with an anonymous volume on the node disk: Postgres
@@ -78,7 +78,6 @@ host name the host check allows. PostGIS has the exporter sidecar.
 
 ## Known limitations
 
-- **No backup** of the location history or the storage claim until #228.
 - **Reverse geocoding** (`STORE_GEODATA`) uses whatever Dawarich defaults to;
   no geocoding service is configured here.
 - **Limits are a first guess:** 1.5Gi for the app and 512Mi for PostGIS.

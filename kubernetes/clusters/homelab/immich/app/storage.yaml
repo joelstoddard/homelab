@@ -1,5 +1,5 @@
 # PostgreSQL's data on Longhorn, never Voyager: a database corrupts on NFS.
-# No backup until #228 (docs/design/immich.md).
+# docs/design/immich.md.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

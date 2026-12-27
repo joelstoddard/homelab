@@ -92,8 +92,9 @@ defaults that hide the control-plane components.
   a service account. That is accepted, not prevented: Grafana has no setting
   that keeps annotations alone. Iterating on a dashboard: Save As a copy,
   iterate, Export (sharing-externally off), drop the file in git, then
-  delete the copy by hand. The volume has no backup until #228; losing it
-  loses annotations and UI-made objects, never config.
+  delete the copy by hand. The volume is in the nightly backup
+  (`backups.md`); losing it loses annotations and UI-made objects, never
+  config.
 - **Change annotations.** Every dashboard carries five toggles, one per
   source of change, so each can be switched off alone; `test_dashboards.py`
   enforces all five, because an organization annotation shows only where a

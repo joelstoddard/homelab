@@ -357,10 +357,9 @@ volume scoped to the narrowest subdirectory that will do.
 else about this design depends on `hard`. It is the write capability that costs
 the mitigation, not the sharing.
 
-**Backups remain absent.** No Longhorn backup target is configured, so
-recovering or migrating data means a staged copy through NFS rather than
-restoring from backup (`docs/design/jellyfin.md`). That is a different
-project, and the cluster currently has no backups at all.
+**Backups are a separate concern.** Longhorn copies every `/config` volume to
+Voyager nightly, and the media itself has only its dataset's snapshots
+(`docs/design/backups.md`).
 
 **Rejected, and why**, so they are not re-proposed:
 

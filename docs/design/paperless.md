@@ -24,8 +24,8 @@ searchable PDF archive, thumbnails), `consume/` and `export/`.
 **Index and database on Longhorn.** The search index, the classification model
 and the SQLite database are on the 2Gi `paperless-data` claim: SQLite corrupts
 on NFS. SQLite rather than a PostgreSQL pod, because Paperless supports it for
-one user and it is one less thing to run. No backup until #228; the
-documents on Voyager are the part that matters, and `document_exporter` into
+one user and it is one less thing to run. The claim is in the nightly backup
+(`docs/design/backups.md`); the documents on Voyager are the part that matters, and `document_exporter` into
 `export/` turns the database into files there.
 
 **The consume folder is polled.** NFS delivers no inotify events, so
@@ -97,7 +97,6 @@ bursts), Traefik's requests and the logs.
 
 ## Known limitations
 
-- **No backup** of the index and database until #228.
 - **OCR is CPU-bound**, and a Pi is slower at it than a NUC agent; the pod has
   no affinity, so a large batch may take a while.
 - **Limits are a first guess:** 2Gi for Paperless, until a week of real use.

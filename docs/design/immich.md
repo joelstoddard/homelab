@@ -30,7 +30,9 @@ anonymous volume: the trap `docs/design/dawarich.md` describes.
 **Valkey for the job queue.** Sure's Deployment: `noeviction`, no
 persistence, so a restart drops only queued jobs.
 
-Nothing leaves Voyager (#228). Immich's own nightly database dump (on by
+Nothing leaves Voyager (`docs/design/backups.md`, "Tiers"): the library's only
+history is its dataset's 14 days of snapshots. The database's Longhorn volume is
+in the nightly backup, and Immich's own nightly database dump (on by
 default, 14 kept) writes to `/data/backups`, on the same dataset as the
 library, so it covers a lost Longhorn volume but not a lost Voyager.
 
@@ -120,7 +122,7 @@ queue in the metric name (`immich_queues_<queue>_active`,
 
 ## Known limitations
 
-1. No backups (#228). Voyager holds the only copy of anything a phone
-   uploads and then deletes.
+1. No copy off Voyager. It holds the only copy of anything a phone uploads
+   and then deletes.
 2. No machine learning: no smart search, faces or duplicate detection.
    Turning it on is a Deployment and one environment variable.

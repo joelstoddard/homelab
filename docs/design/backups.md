@@ -2,7 +2,8 @@
 
 Every day the cluster's application state is copied to Voyager, and ZFS
 snapshots on Voyager hold the history. This page covers the tiers, the
-Voyager side, what is backed up and what is not, and the alerts.
+Voyager side, what is backed up and what is not, the alerts, and how to
+restore.
 
 ## Tiers
 
@@ -136,7 +137,9 @@ two volumes at a time.
 | Sunday 06:00 | Longhorn trim, which deletes snapshots and so stays clear of a backup |
 
 On summer time (UTC+1) the snapshot is at 03:00 UTC, so the Longhorn run has 90
-minutes. If it takes longer, it must start earlier.
+minutes. If it takes longer, it must start earlier. A first, full run of 24
+volumes takes 17 minutes and sends 12.9 GB, 10.8 GB of it Jellyfin's; skylab's
+takes seconds and sends 25 MiB.
 
 ## Voyager (TrueNAS CORE)
 
@@ -172,3 +175,145 @@ One missed night never alerts. 50 hours, not 48, because the next night's run
 is still going at 48.
 
 Nothing in the cluster checks that the ZFS snapshots run.
+
+## Restoring
+
+A restore brings back the state of that night, wrong settings included. After
+one, compare the app with its own design doc. Every path below is exercised
+except where it says so.
+
+The commands act on the current context: `kubectl config use-context homelab`.
+
+### An app's volume at home
+
+About two minutes of downtime for a small volume. If the app still runs, take
+a fresh backup of the stopped volume in Longhorn's UI first, so nothing since
+01:30 is lost.
+
+1. Keep the old volume until the app is confirmed good, then stop the app.
+   Flux must be suspended, or it starts the app again:
+
+   ```bash
+   NS=changedetection APP=changedetection CLAIM=changedetection-data
+   OLD=$(kubectl -n $NS get pvc $CLAIM -o jsonpath='{.spec.volumeName}')
+   kubectl patch pv $OLD -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+   flux suspend kustomization $NS
+   kubectl -n $NS scale deploy $APP --replicas=0
+   ```
+
+2. Restore the backup to a new volume. `URL` and `SIZE` come from the backup:
+   `kubectl -n longhorn-system get backups.longhorn.io` lists them, with the
+   volume in `.status.volumeName`, the address in `.status.url` and the bytes
+   in `.status.volumeSize`:
+
+   ```bash
+   kubectl create -f - <<EOF
+   apiVersion: longhorn.io/v1beta2
+   kind: Volume
+   metadata: {name: $CLAIM-restored, namespace: longhorn-system}
+   spec:
+     fromBackup: "$URL"
+     size: "$SIZE"
+     numberOfReplicas: 3
+     staleReplicaTimeout: 30
+     frontend: blockdev
+     accessMode: rwo
+     dataEngine: v1
+     dataLocality: best-effort
+   EOF
+   ```
+
+   Wait until it is `detached` with `.status.restoreRequired` false.
+
+3. Put it under the same claim name, with the claim's size in `GI`. The field
+   manager matters: Flux strips fields that plain `kubectl` set, which here
+   unsets the volume of a bound claim, so the layer fails with "spec is
+   immutable":
+
+   ```bash
+   kubectl -n $NS delete pvc $CLAIM
+   kubectl apply --server-side --field-manager=restore -f - <<EOF
+   apiVersion: v1
+   kind: PersistentVolume
+   metadata: {name: $CLAIM-restored}
+   spec:
+     capacity: {storage: $GI}
+     accessModes: [ReadWriteOnce]
+     persistentVolumeReclaimPolicy: Delete
+     storageClassName: longhorn
+     claimRef: {namespace: $NS, name: $CLAIM}
+     csi:
+       driver: driver.longhorn.io
+       fsType: ext4
+       volumeHandle: $CLAIM-restored
+       volumeAttributes: {numberOfReplicas: "3", staleReplicaTimeout: "30"}
+   ---
+   apiVersion: v1
+   kind: PersistentVolumeClaim
+   metadata: {name: $CLAIM, namespace: $NS}
+   spec:
+     accessModes: [ReadWriteOnce]
+     storageClassName: longhorn
+     volumeName: $CLAIM-restored
+     resources: {requests: {storage: $GI}}
+   EOF
+   flux resume kustomization $NS
+   kubectl -n $NS scale deploy $APP --replicas=1
+   ```
+
+4. Check the app in its UI and that the Flux layer is Ready. Then delete the
+   old PersistentVolume and its Longhorn volume. The new volume joins the
+   nightly backup by itself; the old one's backups stay on Voyager until they
+   are deleted in Longhorn's UI.
+
+PostgreSQL logs "database system was not properly shut down" and replays its
+log on the first start. That is expected of a crash-consistent copy.
+
+### A day that Longhorn no longer keeps, or no Longhorn at all
+
+Longhorn's engine image turns a backup into a disk image from the plain
+directory, with no cluster state.
+
+1. For an older day, clone the ZFS snapshot of `backups/longhorn` to a new
+   dataset in TrueNAS and share it like the original. The clone must be
+   writable, because the tool writes a lock file; the read-only
+   `.zfs/snapshot` directory fails.
+2. Never add the clone to Longhorn as a second backup target. Longhorn looks a
+   backup up by its name alone, and the clone holds the live store's names.
+3. In a pod or container that mounts the clone at `/clone`, with
+   `longhornio/longhorn-engine` at the running version. `VOLUME` is the
+   directory under `backupstore/volumes/*/*/`, and `BACKUP` the name in its
+   `backups/backup_*.cfg`:
+
+   ```bash
+   longhorn backup restore-to-file "vfs:///clone?backup=$BACKUP&volume=$VOLUME" \
+     --output-file /out/volume.raw --output-format raw
+   ```
+
+4. Read the files out with no mount, using `debugfs` from
+   `longhornio/longhorn-instance-manager`:
+
+   ```bash
+   debugfs -R 'rdump / /out/files' /out/volume.raw
+   ```
+
+5. Delete the share and the clone.
+
+### Skylab
+
+A pod in `restic-server` with the `prune` job's Secret, volume and settings
+reads the repository directly:
+
+```bash
+restic snapshots
+restic restore latest --target /out --include /staging/databases/authelia
+```
+
+Databases are under `/staging/databases/<app>/`, everything else under
+`/application-data/<app>/`. The live database files are deliberately missing
+from the second.
+
+Putting the data back on skylab is not exercised. The same restore works from a
+pod in skylab's `backup` namespace, whose login can read. Stop the app first,
+replace its database with the copy, remove any `-wal` and `-shm` files beside
+it, and keep the owner of the original file.
