@@ -11,7 +11,13 @@ persistence:
   # Keep one replica on the node the pod runs on when it has a disk: local
   # reads. Writes still sync to all three.
   defaultDataLocality: best-effort
+# Every volume's daily backup lands on Voyager (docs/design/backups.md).
+defaultBackupStore:
+  backupTarget: "nfs://${VOYAGER_IP}:/mnt/Voyager/backups/longhorn"
 defaultSettings:
+  # An app scaled to zero is still backed up; one started during its backup
+  # waits for it to finish.
+  allowRecurringJobWhileVolumeDetached: true
   # Default data path on every worker's EPHEMERAL partition (bind-mounted
   # into the kubelet by the machine config). Control planes host nothing:
   # Longhorn tolerates no control-plane taint.
