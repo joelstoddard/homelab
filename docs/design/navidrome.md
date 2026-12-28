@@ -102,5 +102,6 @@ the volume from backup.
 ## Observability
 
 Navidrome serves Prometheus metrics on its web port, scraped through the pod
-annotations: `db_model_totals` (tracks, albums, artists) and `media_scan_last`.
-The totals include tracks marked missing, so neither metric shows an empty share.
+annotations and shown on `Services/navidrome.json`: `db_model_totals` (tracks,
+albums, artists) and `media_scan_last`. The totals include tracks marked
+missing, so neither metric shows an empty share.

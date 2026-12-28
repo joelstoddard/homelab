@@ -903,7 +903,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "group by (cluster, app) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", owner_name=\"$workload\", owner_name=~\"(sonarr|radarr|prowlarr|lidarr|bazarr|sabnzbd|jellyfin|home-assistant|searxng|glance|media-egress|tailscale|lancache|actual|uptime-kuma|seerr|houndarr|flaresolverr|qbittorrent)(-exporter)?\"}, \"app\", \"$1\", \"owner_name\", \"(.+?)(-exporter)?\"))",
+          "expr": "group by (cluster, app) (label_replace(kube_replicaset_owner{cluster=~\"${cluster:raw}\", namespace=\"$namespace\", owner_name=\"$workload\", owner_name=~\"(sonarr|radarr|prowlarr|lidarr|bazarr|sabnzbd|jellyfin|home-assistant|searxng|glance|media-egress|tailscale|lancache|actual|uptime-kuma|seerr|houndarr|navidrome|flaresolverr|qbittorrent)(-exporter)?\"}, \"app\", \"$1\", \"owner_name\", \"(.+?)(-exporter)?\"))",
           "legendFormat": "{{app}}",
           "instant": true
         }
