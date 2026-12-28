@@ -142,6 +142,8 @@ make apply LIMIT=tango
 ## Make targets
 
 - `make build` — create venv, install Python + Galaxy deps.
+- `make venv` — the venv and its Python deps alone, with no Galaxy
+  collection; enough for `make -C kubernetes lint-offline`.
 - `make lint` — `ansible-lint` everything.
 - `make check-pxe` — dry-run `pxe.yaml` (`LIMIT`, `TAGS`, `EXTRA_VARS`
   optional).
