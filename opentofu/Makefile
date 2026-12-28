@@ -4,10 +4,6 @@
 # LIMIT=<dirname> filters iteration to one resources/<dirname>/.
 LIMIT ?=
 
-# The Ansible inventory plugin reads NETBOX_API; this Makefile historically
-# read NETBOX_URL. Accept either so one env file serves both toolchains.
-export NETBOX_URL ?= $(NETBOX_API)
-
 ANSIBLE_TOKEN_FILE  := ../ansible/inventory/group_vars/proxmox.sops.yaml
 # The Pi-hole web password's only source; pihole-config reads it at run time.
 DNS_VARS_FILE       := ../ansible/inventory/group_vars/dns.sops.yaml
@@ -63,8 +59,8 @@ check-secrets:
 	@[ -f $(VERSIONS_ENV) ] || { \
 		echo "missing $(VERSIONS_ENV) (the Talos version source of truth)." >&2; \
 		exit 1; }
-	@[ -n "$$NETBOX_URL" ] && [ -n "$$NETBOX_TOKEN" ] || { \
-		echo "NETBOX_API (or NETBOX_URL) and NETBOX_TOKEN must be exported (e.g. 'set -a; . ~/.config/netbox/env; set +a')." >&2; \
+	@[ -n "$$NETBOX_API" ] && [ -n "$$NETBOX_TOKEN" ] || { \
+		echo "NETBOX_API and NETBOX_TOKEN must be exported (e.g. 'set -a; . ~/.config/netbox/env; set +a')." >&2; \
 		exit 1; }
 	@sops -d --extract '["proxmox_api_token"]' $(ANSIBLE_TOKEN_FILE) >/dev/null
 	@sops -d --extract '["dns_pihole_web_password"]' $(DNS_VARS_FILE) >/dev/null
@@ -115,7 +111,7 @@ define run_tofu
 	fi; \
 	export TF_ENCRYPTION="$$(./scripts/build-tf-encryption.sh)"; \
 	export TF_VAR_proxmox_api_token="$$(sops -d --extract '["proxmox_api_token"]' $(ANSIBLE_TOKEN_FILE))"; \
-	export TF_VAR_netbox_url="$$NETBOX_URL"; \
+	export TF_VAR_netbox_url="$$NETBOX_API"; \
 	export TF_VAR_netbox_token="$$NETBOX_TOKEN"; \
 	export TF_VAR_netbox_headers="$${NETBOX_HEADERS:-}"; \
 	[ -n "$$TF_VAR_netbox_headers" ] || TF_VAR_netbox_headers='{}'; \

@@ -18,7 +18,7 @@ workstation) to a running fleet. Internally it expands to:
 make homelab → check-env install ansible opentofu dns talos kubernetes
 ```
 
-(See `Makefile:82`.) The dependency list is also the execution order —
+The dependency list is also the execution order —
 make runs prerequisites left-to-right, and the file declares
 `.NOTPARALLEL:` so the layers never overlap.
 
@@ -55,10 +55,10 @@ without rebooting or reinstalling anything.
 | `install` | `sudo ./install.sh` | Host prerequisites (docker, age, sops, tofu, …). Idempotent. |
 | `bootstrap-secrets` | `./bootstrap-secrets.sh` | Interactively land the operator's Age key + NetBox env + tofu secrets. |
 | `ansible` | `$(MAKE) -C ansible` | PXE-install + Proxmox conversion. |
-| `opentofu` | `$(MAKE) -C opentofu` (if present) | VM/LXC provisioning. |
-| `kubernetes` | `$(MAKE) -C kubernetes` (if present) | Flux CD bootstrap. |
+| `opentofu` | `$(MAKE) -C opentofu` | VM/LXC provisioning. |
+| `kubernetes` | `$(MAKE) -C kubernetes` | Flux CD bootstrap. |
 | `check-env` | Validate `NETBOX_API`, `NETBOX_TOKEN`, `SOPS_AGE_KEY_FILE`. | Fails fast at the top, before any subdir burns time. |
-| `build` / `dev` / `lint` / `check` / `clean` | Forward to `ansible`; `lint` and `check` also to `kubernetes`, `check` also to `opentofu`. | Dev-loop maintenance. |
+| `lint` / `check` | Forward to `ansible`, `kubernetes` and `opentofu`. | Dev-loop maintenance. `build`, `dev`, `clean` and `kubeconfig` are `ansible/` targets only: `make -C ansible build`. |
 | `lint-sops` | Every file a `.sops.yaml` `path_regex` covers, tracked or untracked, carries SOPS metadata and an `ENC[` value outside it. `lint` runs it first. | The repo-wide plaintext guard; needs no key, so CI runs it. |
 
 CI (`.github/workflows/lint.yaml`, every pull request and every push to
@@ -83,15 +83,17 @@ Default target chains `apply-pxe` then `apply`, so `make -C ansible`
 with no args runs the full bare-metal bring-up. Useful targets:
 
 - `make build` — create `.venv`, install Python + Galaxy deps.
-  Enforces Python 3.11+ floor.
+  Enforces the Python 3.13+ floor.
 - `make dev` — refresh deps without rebuilding venv.
 - `make lint` — `ansible-lint`.
-- `make check-pxe` / `make check` — `--check --diff` dry runs for
-  `pxe.yaml` and `playbooks/main.yaml`.
-- `make apply-pxe` / `make apply` — apply for real.
+- `make check-<name>` / `make apply-<name>` — a `--check --diff` dry run
+  of one playbook, or the real run. The `PLAYBOOK_<name>` table in the
+  Makefile is the list: one line per playbook, naming its file and which of
+  `LIMIT`, `TAGS` and `CLUSTER` it honours. `make check` and `make apply`
+  are short for `check-main` and `apply-main`.
 - `make ping`, `make console`, `make clean`.
 
-All of these honour `LIMIT`, `TAGS`, `VERBOSITY`, `EXTRA_VARS` — see
+Every playbook target honours `VERBOSITY` and `EXTRA_VARS` — see
 "Variable passthrough" below.
 
 ### `opentofu/Makefile`
@@ -105,7 +107,7 @@ each `tofu` call:
 
 - `TF_VAR_proxmox_api_token` from `../ansible/inventory/group_vars/proxmox.sops.yaml`.
 - `TF_VAR_netbox_url` / `TF_VAR_netbox_token` from the operator's
-  environment (`NETBOX_URL` / `NETBOX_TOKEN` must be exported — the
+  environment (`NETBOX_API` / `NETBOX_TOKEN` must be exported — the
   `k8s-vm` module reads VM identity from NetBox at plan time, so the
   Makefile fails fast in `check-secrets` if they're missing).
 
@@ -152,29 +154,6 @@ The tailnet policy is applied by GitHub Actions from the private policy repo,
 not by the operator, so it has no place in `make homelab`. The router itself
 is a Flux layer under `kubernetes/`.
 
-## Subdir absence: skip with a notice
-
-The opentofu and kubernetes targets at the root (`Makefile:90-113`) check
-for a Makefile in the subdir and skip with a `>> X/ Makefile not present; skipping.`
-line when absent. This is deliberate:
-
-```make
-opentofu:
-	@if [ -f opentofu/Makefile ]; then \
-		$(MAKE) -C opentofu; \
-	else \
-		echo ">> opentofu/ Makefile not present; skipping."; \
-	fi
-```
-
-Why: `make homelab` is meant to be the always-runnable command. Adding a
-new layer is a matter of dropping a `Makefile` into the subdir — no edit
-to the root needed. The chain auto-extends.
-
-(`opentofu/` and `kubernetes/` both exist now and keep the guard so a
-future layer can be added the same way; `ansible/Makefile` always exists
-and the target unconditionally delegates.)
-
 ## Variable passthrough
 
 The Ansible Makefile accepts four runtime variables that all map to
@@ -210,22 +189,20 @@ Three env vars are required for any subdir invocation:
 | `NETBOX_TOKEN` | same | same |
 | `SOPS_AGE_KEY_FILE` | `community.sops` lookups, `sops` CLI | `~/.config/sops/age/keys.txt` |
 
-The root `Makefile` sources `$NETBOX_ENV` directly with `$(shell . $(NETBOX_ENV) && echo $$NETBOX_API)`
-(see `Makefile:22-29`). This means ad-hoc `make` calls work in shells
+The root `Makefile` sources `$NETBOX_ENV` directly with `$(shell . $(NETBOX_ENV) && echo $$NETBOX_API)`.
+This means ad-hoc `make` calls work in shells
 that haven't sourced the env file — useful for one-off invocations, or
 for cron / scheduled runs. Operator-exported env vars win: the file
 values only apply when the variable is still unset after make imports
-the parent environment (`$(or ...)` pattern, `Makefile:26-28`).
+the parent environment (the `$(or ...)` pattern).
 
-The plugin reads `NETBOX_API`; some bootstrap flows only set
-`NETBOX_URL`. `Makefile:31-35` aliases `NETBOX_URL ↔ NETBOX_API` so either
-form works.
-
-The exports at `Makefile:37` push these to every subdir invocation.
+`NETBOX_API` is the only name for the NetBox URL: the inventory plugin reads
+it, and `opentofu/Makefile` passes it on as `TF_VAR_netbox_url`. The root
+`Makefile` exports all three to every subdir invocation.
 
 ## `check-env`: fail fast
 
-`make homelab` chains `check-env` first (`Makefile:82`). It does three
+`make homelab` chains `check-env` first. It does three
 existence checks:
 
 - `NETBOX_API` non-empty (with a hint pointing at `make bootstrap-secrets`).
@@ -241,7 +218,7 @@ Standalone targets (`make ansible`, `make opentofu`, …) do NOT chain
 
 ## Why `.NOTPARALLEL`
 
-The root file declares `.NOTPARALLEL:` (`Makefile:4`) so that
+The root file declares `.NOTPARALLEL:` so that
 `make -j4 homelab` does not try to run `install` and `ansible` in
 parallel. The layers genuinely depend on each other (`install.sh` lands
 binaries that `ansible/Makefile`'s `make build` then uses; ansible mints
