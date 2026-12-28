@@ -95,6 +95,14 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: crowdsec
+            k8s-app: crowdsec
+      toPorts:
+        - ports:
+            - port: "6060"
+              protocol: TCP
     - toCIDR:
         - ${INGEST_TAILNET_IP}/32
       toPorts:

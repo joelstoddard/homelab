@@ -1,0 +1,19 @@
+# Each alert as one Loki line: the attacker's address, location, network and
+# scenario, for the home CrowdSec map (docs/design/crowdsec.md). Skylab Alloy
+# receives it and forwards it home with cluster="skylab".
+type: http
+name: loki
+log_level: info
+format: |
+  {"streams":[{"stream":{"job":"crowdsec"},"values":[
+  {{- range $i, $alert := . -}}
+  {{- $type := "" -}}{{- $duration := "" -}}
+  {{- if $alert.Decisions -}}{{- $type = (index $alert.Decisions 0).Type -}}{{- $duration = (index $alert.Decisions 0).Duration -}}{{- end -}}
+  {{- if $i }},{{ end -}}
+  ["{{ (now).UnixNano }}",{{ dict "ip" $alert.Source.IP "country" $alert.Source.Cn "latitude" $alert.Source.Latitude "longitude" $alert.Source.Longitude "as_name" $alert.Source.AsName "scenario" $alert.Scenario "decision" $type "duration" $duration | toJson | toJson }}]
+  {{- end -}}
+  ]}]}
+url: http://alloy.alloy.svc.cluster.local:3500/loki/api/v1/push
+method: POST
+headers:
+  Content-Type: application/json

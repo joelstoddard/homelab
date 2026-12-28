@@ -1,0 +1,19 @@
+# Runs before geoip-enrich and the private-range whitelist (s02 parsers load
+# by file name). Every public request arrives from cloudflared's pod, so the
+# client is CF-Connecting-IP, which only cloudflared can set there. Every
+# other entry point is tailnet traffic and is never judged
+# (docs/design/crowdsec.md).
+name: homelab/traefik-public-client
+description: "The client of a public request is CF-Connecting-IP"
+filter: "evt.Unmarshaled.traefik != nil && evt.Unmarshaled.traefik.entryPointName == 'public' && evt.Unmarshaled.traefik['request_Cf-Connecting-Ip'] != nil"
+statics:
+  - meta: source_ip
+    expression: "evt.Unmarshaled.traefik['request_Cf-Connecting-Ip']"
+---
+name: homelab/traefik-public-only
+description: "Judge only Traefik's public entry point"
+filter: "evt.Unmarshaled.traefik != nil"
+whitelist:
+  reason: "not Traefik's public entry point"
+  expression:
+    - "evt.Unmarshaled.traefik.entryPointName != 'public'"

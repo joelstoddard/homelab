@@ -50,11 +50,12 @@ GLANCE_CONFIG = f"{HOME}/glance/app/config/glance.yml"
 GLANCE_ICONS = f"{HOME}/glance/app/icons"
 # A listed layer must carry a default-deny egress policy once it exists (docs/design/skylab-security.md).
 SKYLAB_EGRESS_LAYERS = ("joelst", "metachat", "forgejo", "cloudflared", "alloy", "traefik", "authelia",
-                        "kube-state-metrics", "backup", "netbox")
+                        "kube-state-metrics", "backup", "crowdsec", "netbox")
 METADATA_RANGE = "169.254.0.0/16"
 # The tunnel's entry point (docs/design/skylab-traefik.md).
 SKYLAB_TRAEFIK_VALUES = f"{SKYLAB}/traefik/app/values.yaml"
 PORT_END = re.compile(r"^  [a-z]*:$|^[^ #]")
+BOUNCER = "traefik-crowdsec-bouncer@kubernetescrd"
 
 NO_NODEPORT = "  allocateLoadBalancerNodePorts: false"
 NAMES_INGEST = re.compile(r'^\s*-\s*"?ingest"?\s*$|router\.entrypoints:.*[ ,"]ingest([,"]|$)', re.ASCII)
@@ -304,10 +305,13 @@ def skylab_public_entry_point():
             or any(line.strip().startswith("nodePort:") for line in block)):
         raise Failure(f"{SKYLAB_TRAEFIK_VALUES}: public must be exposed on the internal Service only, with no nodePort.\n"
                       "the default Service is a NodePort, which Tailscale Serve or a host process could reach.")
+    if f"        - {BOUNCER}" not in sed_range(block, re.compile("^      middlewares:$"), re.compile("^ {0,6}[a-zA-Z]")):
+        raise Failure(f"{SKYLAB_TRAEFIK_VALUES}: public must carry {BOUNCER} under http.middlewares.\n"
+                      "every public route is judged by CrowdSec only through the entry point's middleware.")
     if "    asDefault: true" in block:
         raise Failure(f"{SKYLAB_TRAEFIK_VALUES}: public must not be a default entry point.\n"
                       "a tailnet route would join the public path.")
-    return "skylab's public entry point is internal-only and not a default"
+    return "skylab's public entry point is internal-only, not a default, and carries the bouncer"
 
 
 def skylab_no_published_service():
@@ -342,6 +346,22 @@ def secrets_use_string_data():
         raise Failure(f"Secret uses data: (needs base64):{found}\n"
                       "use stringData:, which takes raw values; a raw value under data: fails the Flux apply.")
     return "every *.sops.yaml Secret uses stringData"
+
+
+def values_target_path_literal():
+    for path in files_under("clusters", (".yaml", ".yml")):
+        with open(path) as f:
+            text = f.read()
+        if "kind: HelmRelease" not in text:
+            continue
+        for doc in yaml.safe_load_all(text):
+            if not isinstance(doc, dict) or doc.get("kind") != "HelmRelease":
+                continue
+            for ref in (doc.get("spec") or {}).get("valuesFrom") or []:
+                if ref.get("targetPath") and ref.get("literal") is not True:
+                    raise Failure(f"{path}: targetPath {ref['targetPath']} must set literal: true.\n"
+                                  "without it, Helm's --set syntax splits a file at every comma and the release never merges.")
+    return "every HelmRelease targetPath value is literal"
 
 
 def json_parses():
@@ -385,6 +405,7 @@ def checks(trees, pins):
         (skylab_no_published_service, ()),
         (skylab_public_entry_point, ()),
         *((flux_paths, (tree,)) for tree in trees),
+        (values_target_path_literal, ()),
         (secrets_use_string_data, ()),
         (json_parses, ()),
     ]

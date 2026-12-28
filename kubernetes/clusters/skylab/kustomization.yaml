@@ -12,6 +12,8 @@ resources:
   - cert-manager-issuers/ks.yaml
   - cloudflared/ks.yaml
   - traefik/ks.yaml
+  - traefik-middlewares/ks.yaml
+  - crowdsec/ks.yaml
   - authelia/ks.yaml
   - joelst/ks.yaml
   - metachat/ks.yaml

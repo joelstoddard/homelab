@@ -19,6 +19,15 @@ prometheus.remote_write "home" {
 	}
 }
 
+// CrowdSec's alerts, one line each, posted by LAPI's notification plugin.
+loki.source.api "crowdsec" {
+	http {
+		listen_address = "0.0.0.0"
+		listen_port    = 3500
+	}
+	forward_to = [loki.write.home.receiver]
+}
+
 loki.write "home" {
 	external_labels = {
 		cluster = "skylab",
@@ -137,7 +146,7 @@ discovery.relabel "annotated_pods" {
 
 	rule {
 		source_labels = ["__meta_kubernetes_namespace"]
-		regex         = "traefik|cert-manager|cloudflared|flux-system"
+		regex         = "traefik|cert-manager|cloudflared|flux-system|crowdsec"
 		action        = "keep"
 	}
 

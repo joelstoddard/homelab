@@ -64,7 +64,9 @@ tailnet client → <name>.${DOMAIN} (Bind9 → skylab's tailnet address)
    tailnet route joins it (lint-enforced). Traefik admits only cloudflared's
    pods on it, so the `CF-Connecting-IP` it carries is Cloudflare's own.
    Each public hostname is an `IngressRoute` on `public` in its app's
-   namespace, with no TLS: Cloudflare terminates it.
+   namespace, with no TLS: Cloudflare terminates it. The CrowdSec bouncer
+   Middleware is attached to the entry point, so it judges every public
+   route (`docs/design/crowdsec.md`).
 8. **The access log** is JSON on stdout with query strings dropped and one
    header kept, `CF-Connecting-IP`, the visitor. Skylab Alloy ships every
    pod log home and blanks that header's value first, so a visitor's

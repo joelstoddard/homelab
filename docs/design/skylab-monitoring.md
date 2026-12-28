@@ -93,7 +93,7 @@ It collects:
    public node holds their values.
 6. The home annotation convention (`prometheus.io/scrape`,
    `prometheus.io/port`, job from the app label) for the pods in `traefik`,
-   `cert-manager`, `cloudflared` and `flux-system`. Discovery keeps those
+   `cert-manager`, `cloudflared`, `flux-system` and `crowdsec`. Discovery keeps those
    namespaces only, the ones the egress policy opens, so an annotation
    elsewhere raises no target that the policy holds down. Cilium's
    annotated pods are on `hostNetwork`, behind the Talos firewall, and stay
@@ -101,7 +101,9 @@ It collects:
 7. A probe of joelst's Service from Alloy's built-in blackbox exporter, as
    `job="blackbox"`, `instance="joelst"`: nginx exports nothing. Its request
    counts come from the access log in Loki.
-8. Every pod's logs, coturn's included.
+8. Every pod's logs, coturn's included, with `CF-Connecting-IP` blanked.
+9. CrowdSec's alerts, which LAPI posts to `loki.source.api` on port 3500 as
+   `job="crowdsec"` (`docs/design/crowdsec.md`).
 
 It does not scrape the kubelet or cAdvisor. The Talos ingress firewall keeps
 10250 closed to the pod CIDR (`skylab-security.md`), and a pod that is not on
@@ -128,7 +130,7 @@ The `alloy` namespace carries a default-deny egress policy that allows only:
 2. The `kube-apiserver` entity on 6443/tcp, for pod discovery.
 3. Each scraped pod on its metrics port: metachat 8080, Forgejo 3000,
    Authelia 9959, kube-state-metrics 8080, joelst 8080, Traefik 9100,
-   cert-manager 9402, cloudflared 2000 and Flux 8080. Where a namespace has
+   cert-manager 9402, cloudflared 2000, Flux 8080 and CrowdSec 6060. Where a namespace has
    an ingress policy, it admits Alloy on that port.
 4. `INGEST_TAILNET_IP` on 443/tcp.
 

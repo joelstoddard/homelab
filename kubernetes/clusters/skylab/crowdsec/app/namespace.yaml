@@ -1,0 +1,7 @@
+# privileged: the agent reads the node's pod logs through a read-only hostPath.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: crowdsec
+  labels:
+    pod-security.kubernetes.io/enforce: privileged

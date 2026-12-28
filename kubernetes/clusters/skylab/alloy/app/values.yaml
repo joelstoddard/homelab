@@ -17,6 +17,12 @@ alloy:
       hostnames:
         - "prometheus.${DOMAIN}"
         - "loki.${DOMAIN}"
+  # CrowdSec's alerts, in Loki's push format (docs/design/crowdsec.md).
+  extraPorts:
+    - name: loki-push
+      port: 3500
+      targetPort: 3500
+      protocol: TCP
   mounts:
     varlog: true
     extra:

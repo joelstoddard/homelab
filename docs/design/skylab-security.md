@@ -125,6 +125,8 @@ on that app's own ports:
 |---|---|
 | `cloudflared` | 443/tcp; 7844/tcp and 7844/udp (Cloudflare edge) |
 | `forgejo` | 443/tcp (GitHub, for mirrors and the reconciler; Let's Encrypt is cert-manager's, not Forgejo's) |
+| `traefik` | 443/tcp (the plugin catalog and GitHub, for the CrowdSec bouncer at each start) |
+| `crowdsec` | 443/tcp (CrowdSec's Central API and hub, and the GeoIP database) |
 | `joelst`, `metachat` | none: nginx serves files and the metachat server calls out on nothing, so each allows kube-dns alone |
 
 "The internet" is `0.0.0.0/0` except `10.0.0.0/8`, `172.16.0.0/12`,
@@ -153,13 +155,12 @@ reaches no other home service, and cannot delete a backup
 (`docs/design/backups.md`).
 
 Inside the cluster, `cloudflared` also allows Traefik's pods on 8200/tcp,
-the `public` entry point every tunnel route targets, and the joelst and
-metachat pods on 8080/tcp; `traefik` allows those two apps on 8080/tcp; and
-`forgejo` allows its own pods (the
+the `public` entry point every tunnel route targets; `traefik` allows the
+joelst and metachat pods on 8080/tcp; and `forgejo` allows its own pods (the
 reconciler calls the Forgejo API) and Traefik's pods on 8443/tcp (the OIDC
 back-channel to Authelia).
 
-Ingress to joelst and metachat admits cloudflared and Traefik's pods, and
+Ingress to joelst and metachat admits Traefik's pods alone, and
 Traefik admits only cloudflared on `public`, so `CF-Connecting-IP` reaches
 the apps only from the tunnel (`skylab-migration.md`, "Client IP"). The `forgejo` NetworkPolicy admits
 Traefik's pods, which carry every tailnet request, the host (the kubelet's
@@ -184,14 +185,15 @@ and points here for the list.
 2. The metadata-deny `CiliumClusterwideNetworkPolicy` exists, and a
    kustomization that Flux applies lists it.
 3. Each of `joelst`, `metachat`, `forgejo`, `cloudflared`, `alloy`,
-   `traefik`, `authelia`, `kube-state-metrics` and `backup` that exists carries
+   `traefik`, `authelia`, `kube-state-metrics`, `backup` and `crowdsec` that exists carries
    a default-deny egress policy over its namespace.
 4. No manifest under `kubernetes/clusters/skylab/` declares `type: NodePort`
    or `type: LoadBalancer`. Chart-created Services, Traefik's included, are
    invisible offline; check 1 covers them.
 5. Traefik's `public` entry point is exposed on the ClusterIP Service
    `traefik-internal` only, with no `nodePort`, and is not a default entry
-   point, so no tailnet route joins the tunnel's path.
+   point, so no tailnet route joins the tunnel's path, and it carries the
+   CrowdSec bouncer Middleware (`docs/design/crowdsec.md`).
 
 Each failure message names what the setting protects.
 

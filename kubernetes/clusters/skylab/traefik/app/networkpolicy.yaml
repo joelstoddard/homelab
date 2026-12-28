@@ -1,5 +1,6 @@
-# Default-deny egress: kube-dns, the API server (the CRD provider's watch)
-# and each backend on its app port. docs/design/skylab-security.md, "Pod egress".
+# Default-deny egress: kube-dns, the API server (the CRD provider's watch),
+# each backend on its app port, CrowdSec's LAPI, and the internet on 443 for
+# the bouncer plugin's download (docs/design/crowdsec.md). docs/design/skylab-security.md, "Pod egress".
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -52,6 +53,28 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: crowdsec
+            k8s-app: crowdsec
+            type: lapi
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 127.0.0.0/8
+      toPorts:
+        - ports:
+            - port: "443"
               protocol: TCP
 ---
 # Tailscale Serve's connections arrive from the host through the NodePorts

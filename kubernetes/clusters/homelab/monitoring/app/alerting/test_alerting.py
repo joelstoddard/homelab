@@ -38,6 +38,8 @@ EXPECTED_UIDS = {
     "infra-latency-p50",
     "infra-recyclarr-sync-failed",
     "infra-recyclarr-no-sync",
+    "infra-crowdsec-agent-stopped",
+    "infra-crowdsec-lapi-stopped",
     "infra-nuc-temperature",
     "infra-pi-temperature",
     "infra-node-disk-full",
@@ -180,6 +182,14 @@ class Rules(unittest.TestCase):
         r = rule("infra-recyclarr-no-sync")
         self.assertEqual(r["noDataState"], "Alerting")
         self.assertIn('completed with status Succeeded', r["data"][0]["model"]["expr"])
+
+    def test_crowdsec_rules_alert_when_either_component_stops(self):
+        # A stopped component leaves no cs_info series of its own, so only no data fires;
+        # one rule per component, so the other's series cannot keep it green.
+        for uid, pod in (("infra-crowdsec-agent-stopped", "crowdsec-agent-.*"), ("infra-crowdsec-lapi-stopped", "crowdsec-lapi-.*")):
+            r = rule(uid)
+            self.assertEqual(r["noDataState"], "Alerting", uid)
+            self.assertIn(f'cs_info{{cluster="skylab", job="crowdsec", pod=~"{pod}"}}', r["data"][0]["model"]["expr"], uid)
 
     def test_temperature_rules_split_the_hosts(self):
         # A NUC throttles at 100 °C and a Pi at 80 °C; one shared threshold either never

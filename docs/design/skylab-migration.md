@@ -106,8 +106,8 @@ servers set `CF-Connecting-IP`:
 
 1. On skylab, cloudflared passes Cloudflare's own `CF-Connecting-IP`, which
    is the visitor, to Traefik's `public` entry point, and Traefik passes it
-   on. A NetworkPolicy admits only cloudflared, Traefik (which admits only
-   cloudflared on `public`) and the `alloy` pod, which scrapes `/metrics`
+   on. A NetworkPolicy admits only Traefik (which admits only cloudflared on
+   `public`) and the `alloy` pod, which scrapes `/metrics`
    (`skylab-monitoring.md`), so no app can forge the header.
 2. On Ashburn, Caddy sets `header_up CF-Connecting-IP {client_ip}`. Caddy
    trusts no proxies, so `{client_ip}` is the connecting address: the

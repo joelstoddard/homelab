@@ -1,0 +1,18 @@
+# The CrowdSec bouncer Middleware, split from the traefik layer because the
+# Middleware CRD ships in the chart: a CR cannot share the pass that installs
+# its CRD. Until this layer applies, public routes are refused
+# (docs/design/crowdsec.md).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: traefik-middlewares
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./kubernetes/clusters/skylab/traefik-middlewares/app
+  prune: true
+  dependsOn:
+    - name: traefik
+  sourceRef:
+    kind: GitRepository
+    name: flux-system

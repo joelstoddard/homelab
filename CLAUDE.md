@@ -281,7 +281,14 @@ LB-IPAM pool or L2, `nodePort.addresses: ["127.0.0.0/8"]`),
 `cilium-policies` (the metadata-service deny), `cluster-secrets`,
 `cert-manager`, `cert-manager-issuers` (one DNS-01 `ClusterIssuer`,
 `cnameStrategy: Follow`, its token scoped to the challenge zone alone),
-`cloudflared`, `traefik` (the tailnet entry point and the tunnel's: Tailscale Serve
+`cloudflared`, `traefik-middlewares` (the CrowdSec bouncer `Middleware`, split out
+because its CRD ships in the Traefik chart), `crowdsec` (the upstream chart judging
+Traefik's `public` access log only, the client from `CF-Connecting-IP` by
+`app/parser-traefik-public.yaml`; 4 h bans through the bouncer on the `public`
+entry point, stream mode and fail open; community blocklist on; LAPI on
+`emptyDir`; each alert posted with its GeoIP location to skylab Alloy's
+`loki.source.api` on 3500 for the `Security/CrowdSec` map,
+`docs/design/crowdsec.md`), `traefik` (the tailnet entry point and the tunnel's: Tailscale Serve
 forwards 443 to its `websecure` NodePort 30444 and 8443 to its `authz`
 NodePort 30445 (forward-auth checks, forwarded headers kept) on loopback, TLS ends there
 with one certificate per name, routes are `IngressRoute`s beside each app's
