@@ -3,6 +3,7 @@ container_runtime: containerd
 image:
   # The CAPI registration Job's kubectl, pinned (the chart's default is latest).
   kubectl:
+    repository: alpine/kubectl
     tag: 1.37.4
 config:
   profiles.yaml: |

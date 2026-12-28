@@ -55,8 +55,7 @@ spec:
             - port: "443"
               protocol: TCP
 ---
-# LAPI admits the agent and the registration Job in its namespace, and
-# Traefik's bouncer; Alloy reads the metrics port.
+# LAPI admits the agent and Traefik's bouncer; Alloy reads the metrics port.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
