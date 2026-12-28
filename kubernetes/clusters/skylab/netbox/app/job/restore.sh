@@ -11,6 +11,12 @@ case "$NETBOX_ROLE" in
       -d netbox_next /dumps/next.dump
     ;;
   primary)
+    # An empty database, on a rebuilt Volume, must not replace the last good dump.
+    devices=$(psql -d netbox -Atc 'SELECT count(*) FROM dcim_device')
+    if [ "$devices" -eq 0 ]; then
+      echo "refusing to dump a database with no devices" >&2
+      exit 1
+    fi
     pg_dump -Fc -f /dumps/netbox.dump.tmp netbox
     mv /dumps/netbox.dump.tmp /dumps/netbox.dump
     ;;
