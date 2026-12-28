@@ -1,0 +1,30 @@
+# Chart version pinned here only. The parser is its own file, placed into the
+# chart's s02-enrich parsers by targetPath.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: crowdsec
+spec:
+  interval: 1h0m0s
+  releaseName: crowdsec
+  timeout: 10m0s
+  chart:
+    spec:
+      chart: crowdsec
+      version: "0.24.3"
+      sourceRef:
+        kind: HelmRepository
+        name: crowdsec
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  valuesFrom:
+    - kind: ConfigMap
+      name: crowdsec-values
+    - kind: ConfigMap
+      name: crowdsec-values
+      valuesKey: parser-traefik-public.yaml
+      targetPath: config.parsers.s02-enrich.00-homelab-traefik-public\.yaml

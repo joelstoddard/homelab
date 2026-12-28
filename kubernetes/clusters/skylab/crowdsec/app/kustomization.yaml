@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: crowdsec
+resources:
+  - namespace.yaml
+  - networkpolicy.yaml
+  - bouncer-key.sops.yaml
+  - helmrepository.yaml
+  - helmrelease.yaml
+# values.yaml and the parser -> the ConfigMap the HelmRelease reads via
+# valuesFrom; the watch label makes helm-controller reconcile on changes.
+configMapGenerator:
+  - name: crowdsec-values
+    files:
+      - values.yaml
+      - parser-traefik-public.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
