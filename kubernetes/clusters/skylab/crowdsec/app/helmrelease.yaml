@@ -1,5 +1,6 @@
 # Chart version pinned here only. The parser and the notification are their
-# own files, placed into the chart's config by targetPath.
+# own files, placed into the chart's config by targetPath, literally: Helm's
+# --set syntax would split them at every comma.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -28,7 +29,9 @@ spec:
       name: crowdsec-values
       valuesKey: parser-traefik-public.yaml
       targetPath: config.parsers.s02-enrich.00-homelab-traefik-public\.yaml
+      literal: true
     - kind: ConfigMap
       name: crowdsec-values
       valuesKey: notification-loki.yaml
       targetPath: config.notifications.loki\.yaml
+      literal: true
