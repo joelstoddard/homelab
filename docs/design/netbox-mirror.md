@@ -90,8 +90,9 @@ The image and both plugins are never older than NetBox Cloud's, which are at
      /config/install-plugins.sh
    ```
 
-A PostgreSQL major version needs an empty `postgres/` directory and one run of
-the nightly job.
+A PostgreSQL major version needs an empty `postgres/` directory. As a `mirror`,
+run the nightly job afterwards. As a `primary`, follow "Restore a promoted
+mirror".
 
 ## Runbooks
 
@@ -100,7 +101,8 @@ the nightly job.
 ### NetBox Cloud is unavailable
 
 1. Read the token from the repo root, and put it and the mirror's address in
-   `~/.config/netbox/env` as `NETBOX_TOKEN` and `NETBOX_API`:
+   `~/.config/netbox/env` as `NETBOX_TOKEN` and `NETBOX_API`. The token is
+   `nbt_<API_TOKEN_KEY>.<API_TOKEN_SECRET>`:
 
    ```bash
    sops decrypt --extract '["stringData"]["API_TOKEN_KEY"]' kubernetes/clusters/skylab/netbox/app/secret-import.sops.yaml
@@ -125,8 +127,9 @@ line afterwards.
 Promote only when edits cannot wait for NetBox Cloud.
 
 1. Check that no import is running: `kubectl get jobs`.
-2. Commit `NETBOX_ROLE=primary`, merge it, and wait for the `netbox`
-   Kustomization to be Ready.
+2. Commit `NETBOX_ROLE=primary`, merge it, and wait until the `netbox`
+   Kustomization has applied it and `kubectl rollout status deploy/netbox`
+   succeeds.
 3. Take a first dump: `kubectl create job dump --from=cronjob/nightly`.
 4. Follow "NetBox Cloud is unavailable" for the clients. The token stays
    read-only; create another in the UI if a client must write.
@@ -145,6 +148,36 @@ the mirror's change log.
 
 2. Commit `NETBOX_ROLE=mirror`. **The next import discards every edit made on
    the mirror.** They stay in `netbox_previous` for one day only.
+
+### Restore a promoted mirror
+
+For a `primary` whose database is lost or damaged. The nightly job cannot do
+it: in this role it only dumps, and it refuses to dump an empty database.
+
+1. Get `/application-data/netbox/dumps/netbox.dump` from restic
+   (`docs/design/backups.md`, "Skylab").
+2. Stop NetBox, replace the database and start it again:
+
+   ```bash
+   flux --context skylab suspend kustomization netbox
+   kubectl scale deploy/netbox --replicas=0
+   kubectl exec deploy/postgres -c postgres -- psql -U netbox -d postgres \
+     -c 'DROP DATABASE IF EXISTS netbox WITH (FORCE)' -c 'CREATE DATABASE netbox'
+   kubectl exec -i deploy/postgres -c postgres -- pg_restore -U netbox -d netbox \
+     --no-owner --no-acl --exit-on-error --single-transaction < netbox.dump
+   kubectl scale deploy/netbox --replicas=1
+   flux --context skylab resume kustomization netbox
+   ```
+
+### NetBox answers with errors after a stopped import
+
+A node that restarts in the middle of a swap can leave the database closed.
+The login page works, and everything else returns HTTP 500:
+
+```bash
+kubectl exec deploy/postgres -c postgres -- psql -U netbox -d postgres \
+  -c 'ALTER DATABASE netbox ALLOW_CONNECTIONS true'
+```
 
 ### Undo an import
 
@@ -172,7 +205,9 @@ chown 70:70 netbox/postgres && chown 999:0 netbox/dumps netbox/media netbox/plug
 
 No pod in the layer sets `fsGroup`: it would give the whole tree to one group,
 and PostgreSQL refuses a data directory that others can read. The database
-starts empty, so run the job once: `kubectl create job first --from=cronjob/nightly`.
+starts empty. As a `mirror`, run the job once:
+`kubectl create job first --from=cronjob/nightly`. As a `primary`, follow
+"Restore a promoted mirror".
 
 ### Replace the NetBox Cloud API key
 
