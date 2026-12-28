@@ -190,3 +190,29 @@ groups:
         for: 30m
         annotations:
           summary: 'Recyclarr: no successful sync in 26 h; the daily 04:00 sync is not running or not succeeding'
+      - uid: infra-crowdsec-stopped
+        title: CrowdSec not running on skylab
+        condition: C
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              expr: 'count(cs_info{cluster="skylab", job="crowdsec"})'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: lt, params: [1]}}]
+        noDataState: Alerting
+        execErrState: Error
+        for: 15m
+        annotations:
+          summary: 'skylab: no CrowdSec pod is scraped; public traffic is not judged and no new bans reach Traefik (docs/design/crowdsec.md)'
