@@ -11,6 +11,7 @@ document:
 | Application | Document |
 | --- | --- |
 | Jellyfin | `docs/design/jellyfin.md` |
+| Navidrome, on its own music volume | `docs/design/navidrome.md` |
 | Prowlarr, Sonarr, Radarr, Lidarr | `docs/design/arr-core.md` |
 | Bazarr | `docs/design/bazarr.md` |
 | Seerr | `docs/design/seerr.md` |
@@ -64,7 +65,7 @@ privileged namespace to satisfy one pod.
 
 | Namespace | PSA enforce | Workloads |
 | --- | --- | --- |
-| `media` | `baseline` | Jellyfin, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr, Seerr, Houndarr, SABnzbd, Recyclarr |
+| `media` | `baseline` | Jellyfin, Navidrome, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr, Seerr, Houndarr, SABnzbd, Recyclarr |
 | `media-downloads` | `privileged` | qBittorrent, and the standalone `media-egress` Deployment — deployed and running |
 
 `baseline` rather than `restricted`, and stated explicitly on the namespace
@@ -250,6 +251,7 @@ application's own document:
 | Sonarr | 8989 | 100m / 2 | 512Mi / 1Gi | 8Gi | `arr-core.md` |
 | Radarr | 7878 | 100m / 2 | 512Mi / 1Gi | 8Gi | `arr-core.md` |
 | Lidarr | 8686 | 100m / 2 | 512Mi / 2Gi | 8Gi | `arr-core.md` |
+| Navidrome | 4533 | 100m / 2 | 256Mi / 1Gi | 5Gi (`/data`) | `navidrome.md` |
 | Bazarr | 6767 | 100m / 2 | 512Mi / 1Gi | 4Gi | `bazarr.md` |
 | Seerr | 5055 | 100m / 1 | 512Mi / 1Gi | 4Gi | `seerr.md` |
 | Houndarr | 8877 | 50m / 500m | 128Mi / 256Mi | 1Gi (`/data`) | `houndarr.md` |

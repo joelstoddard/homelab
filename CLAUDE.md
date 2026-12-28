@@ -783,6 +783,15 @@ of the login; its instances and master key are state on `houndarr-data`. See
 `docs/design/bazarr.md`, `docs/design/seerr.md`, `docs/design/houndarr.md`,
 `docs/design/sabnzbd.md`, `docs/design/media-egress.md`, `docs/design/recyclarr.md` and
 `docs/design/arr-metrics.md`.
+Navidrome, also in `media/`, serves the main music library to Subsonic apps
+on phone and tablet; computers play the same files with foobar2000 over a
+read-only SMB share. It reads Voyager's own `music` dataset (Mapall `music`,
+one NFS PersistentVolume, `readOnly` at `/music`), never the media export's
+`Music`, which is Lidarr's and Jellyfin's. SQLite is on Longhorn; scans are
+hourly, as NFS has no inotify. It keeps its own login, with no Authelia and no
+`ND_EXTAUTH_*`: Subsonic apps cannot follow the redirect, and a trusted header
+would let other pods sign in as any user. The first visitor becomes the admin, so
+a rebuilt `/data` needs its route removed first. See `docs/design/navidrome.md`.
 `media-egress/` (`dependsOn: cilium, media-downloads`) is two cluster-scoped
 `CiliumClusterwideNetworkPolicy` resources gating the label
 `egress.homelab/via: media-egress`: any labelled pod, in any namespace — qBittorrent

@@ -639,15 +639,17 @@ kubectl --context homelab -n searxng exec deploy/valkey -- valkey-cli keys '*'  
 `media/` is the shared namespace for everything that reads or writes the media
 library: one read-write `PersistentVolume` over the export on `voyager`, one
 claim, and every application deploying into it. Today it holds that volume,
-Jellyfin on `jellyfin.<domain>`, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr,
+Jellyfin on `jellyfin.<domain>`, Navidrome, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr,
 Seerr, Houndarr, SABnzbd and Recyclarr — the torrent client lives next door in
 `media-downloads/`, reaching the internet through that namespace's VPN
 egress. Seven have a metrics exporter —
 everything but Seerr and Houndarr, which expose no Prometheus endpoint, and Recyclarr,
-which exports its own — and FlareSolverr serves its own on port 8192. Rationale:
+which exports its own — and FlareSolverr and Navidrome serve their own on
+ports 8192 and 4533. Navidrome reads its own volume, `music`, not the library. Rationale:
 [`docs/design/media-foundation.md`](../docs/design/media-foundation.md) for
 the shared namespace and storage, with one document per application —
 [`docs/design/jellyfin.md`](../docs/design/jellyfin.md),
+[`docs/design/navidrome.md`](../docs/design/navidrome.md),
 [`docs/design/arr-core.md`](../docs/design/arr-core.md),
 [`docs/design/bazarr.md`](../docs/design/bazarr.md),
 [`docs/design/seerr.md`](../docs/design/seerr.md),
