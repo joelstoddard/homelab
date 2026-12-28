@@ -1,7 +1,7 @@
 ---
 # The appVersion of ALLOY_CHART_VERSION (versions.env) as an apt version.
 # Renovate bumps both in one PR: docs/design/renovate.md.
-alloy_version: "1.19.2-1"
+alloy_version: "1.23.0-1"
 alloy_apt_key_url: https://apt.grafana.com/gpg.key
 alloy_apt_repo: "deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main"
 alloy_scrape_interval: 60s
