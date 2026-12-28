@@ -1,0 +1,22 @@
+# Stream mode: decisions are cached and refreshed each minute, so no request
+# waits on LAPI, and an unreachable LAPI never blocks traffic (fail open,
+# docs/design/crowdsec.md). The client is CF-Connecting-IP, trusted only from
+# pod addresses: cloudflared is the only pod that reaches public.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: crowdsec-bouncer
+spec:
+  plugin:
+    crowdsec-bouncer:
+      enabled: true
+      crowdsecMode: stream
+      crowdsecLapiScheme: http
+      crowdsecLapiHost: crowdsec-service.crowdsec.svc.cluster.local:8080
+      crowdsecLapiKeyFile: /etc/crowdsec-bouncer/key
+      updateIntervalSeconds: 60
+      updateMaxFailure: -1
+      streamStartupBlock: false
+      forwardedHeadersCustomName: CF-Connecting-IP
+      forwardedHeadersTrustedIps:
+        - 10.244.0.0/16

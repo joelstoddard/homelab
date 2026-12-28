@@ -46,6 +46,11 @@ ports:
       internal: true
     exposedPort: 80
     protocol: TCP
+    # CrowdSec's bouncer on the entry point covers every public route
+    # (docs/design/crowdsec.md).
+    http:
+      middlewares:
+        - traefik-crowdsec-bouncer@kubernetescrd
 providers:
   # IngressRoutes only, each in its app's namespace beside its certificate.
   kubernetesIngress:
@@ -64,3 +69,20 @@ accessLog:
     headers:
       names:
         CF-Connecting-IP: keep
+# The CrowdSec bouncer, downloaded from the plugin catalog at each start
+# (docs/design/crowdsec.md); its LAPI key is a file from the crowdsec-bouncer Secret.
+experimental:
+  plugins:
+    crowdsec-bouncer:
+      moduleName: github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+      # renovate: datasource=github-tags depName=maxlerebourg/crowdsec-bouncer-traefik-plugin
+      version: v1.8.5
+deployment:
+  additionalVolumes:
+    - name: crowdsec-bouncer
+      secret:
+        secretName: crowdsec-bouncer
+additionalVolumeMounts:
+  - name: crowdsec-bouncer
+    mountPath: /etc/crowdsec-bouncer
+    readOnly: true
