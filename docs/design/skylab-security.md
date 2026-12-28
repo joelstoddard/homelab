@@ -148,13 +148,12 @@ reaches no other home service, and cannot delete a backup
 (`docs/design/backups.md`).
 
 Inside the cluster, `cloudflared` also allows Traefik's pods on 8200/tcp,
-the `public` entry point every tunnel route targets, and the joelst and
-metachat pods on 8080/tcp; `traefik` allows those two apps on 8080/tcp; and
-`forgejo` allows its own pods (the
+the `public` entry point every tunnel route targets; `traefik` allows the
+joelst and metachat pods on 8080/tcp; and `forgejo` allows its own pods (the
 reconciler calls the Forgejo API) and Traefik's pods on 8443/tcp (the OIDC
 back-channel to Authelia).
 
-Ingress to joelst and metachat admits cloudflared and Traefik's pods, and
+Ingress to joelst and metachat admits Traefik's pods alone, and
 Traefik admits only cloudflared on `public`, so `CF-Connecting-IP` reaches
 the apps only from the tunnel (`skylab-migration.md`, "Client IP"). The `forgejo` NetworkPolicy admits
 Traefik's pods, which carry every tailnet request, the host (the kubelet's
