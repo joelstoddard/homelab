@@ -81,8 +81,9 @@ Two Prowlarr settings on altHUB keep the requests for searches:
 - **Sync profile `Search only`:** RSS off, automatic and interactive search on.
   New releases come from the other indexers' feeds, and Houndarr
   (`docs/design/houndarr.md`) searches for what those miss.
-- **Query limit 90, unit Day:** Prowlarr counts a rolling 24 hours and refuses
-  the application itself, so altHUB never has to.
+- **Query limit 100, unit Day:** the whole allowance and no more. Prowlarr counts
+  a rolling 24 hours and refuses the application itself, so altHUB rarely has
+  to. NZB downloads do not count towards it.
 
 Both live in Prowlarr's database, not in git. A new indexer with a daily limit
 needs the same two settings, set from the limit its account page states.
