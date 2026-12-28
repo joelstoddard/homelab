@@ -1,7 +1,7 @@
 #!/bin/sh
 # Usage: scripts/annotate-tofu <root-dir> <apply-log> <start-ms>
 #
-# Called by opentofu/Makefile after each root's apply: marks the root as an Operator
+# Called by opentofu/scripts/run-tofu.sh after each root's apply: marks the root as an Operator
 # annotation when its last "Apply complete!" line counts a change, and never fails.
 # docs/design/observability.md, "Change annotations".
 HERE=$(cd "$(dirname "$0")" && pwd)

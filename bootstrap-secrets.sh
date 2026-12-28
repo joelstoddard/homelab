@@ -140,7 +140,7 @@ fi
 #  opentofu/resources/<dir>/secrets.env   — resource-scoped values
 #    (e.g. the Pi-hole pair's client set). Dotenv with
 #    `export TF_VAR_*=…` lines; the Makefile eval-sources it inside
-#    the run_tofu loop, only when that resource is iterated.
+#    opentofu/scripts/run-tofu.sh, only when that resource is iterated.
 #
 # Unlike the Age key + NetBox env (which are operator-private under
 # $HOME), these are committed — the contents are SOPS-encrypted at
