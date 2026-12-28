@@ -348,6 +348,22 @@ def secrets_use_string_data():
     return "every *.sops.yaml Secret uses stringData"
 
 
+def values_target_path_literal():
+    for path in files_under("clusters", (".yaml", ".yml")):
+        with open(path) as f:
+            text = f.read()
+        if "kind: HelmRelease" not in text:
+            continue
+        for doc in yaml.safe_load_all(text):
+            if not isinstance(doc, dict) or doc.get("kind") != "HelmRelease":
+                continue
+            for ref in (doc.get("spec") or {}).get("valuesFrom") or []:
+                if ref.get("targetPath") and ref.get("literal") is not True:
+                    raise Failure(f"{path}: targetPath {ref['targetPath']} must set literal: true.\n"
+                                  "without it, Helm's --set syntax splits a file at every comma and the release never merges.")
+    return "every HelmRelease targetPath value is literal"
+
+
 def json_parses():
     for path in files_under("clusters", ".json"):
         try:
@@ -389,6 +405,7 @@ def checks(trees, pins):
         (skylab_no_published_service, ()),
         (skylab_public_entry_point, ()),
         *((flux_paths, (tree,)) for tree in trees),
+        (values_target_path_literal, ()),
         (secrets_use_string_data, ()),
         (json_parses, ()),
     ]

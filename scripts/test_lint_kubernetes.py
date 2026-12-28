@@ -634,6 +634,27 @@ class JsonParses(TreeCase):
         self.assertEqual(self.failure(lk.json_parses), f"{HOME}/monitoring/app/dashboards/broken.json is not valid JSON.")
 
 
+class ValuesTargetPathLiteral(TreeCase):
+    PATH = f"{SKYLAB}/joelst/app/helmrelease.yaml"
+    RELEASE = ("kind: HelmRelease\nspec:\n  valuesFrom:\n    - kind: ConfigMap\n      name: values\n"
+               "    - kind: ConfigMap\n      name: values\n      valuesKey: a.yaml\n"
+               "      targetPath: config.a\\.yaml\n      literal: true\n")
+
+    def test_a_literal_target_path_passes(self):
+        self.write(self.PATH, self.RELEASE)
+        self.assertEqual(lk.values_target_path_literal(), "every HelmRelease targetPath value is literal")
+
+    def test_a_target_path_without_literal_fails_and_is_named(self):
+        self.write(self.PATH, self.RELEASE.replace("      literal: true\n", ""))
+        message = self.failure(lk.values_target_path_literal)
+        self.assertIn(f"{self.PATH}: targetPath config.a\\.yaml must set literal: true.", message)
+        self.assertIn("Helm's --set syntax splits a file at every comma", message)
+
+    def test_another_kind_is_ignored(self):
+        self.write(self.PATH, self.RELEASE.replace("HelmRelease", "Kustomization").replace("      literal: true\n", ""))
+        self.assertEqual(lk.values_target_path_literal(), "every HelmRelease targetPath value is literal")
+
+
 class Main(TreeCase):
     def run_main(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -682,6 +703,7 @@ class Main(TreeCase):
             ">> skylab's public entry point is internal-only, not a default, and carries the bouncer",
             f">> every Flux path in {HOME} stays inside ./kubernetes/{HOME}",
             f">> every Flux path in {SKYLAB} stays inside ./kubernetes/{SKYLAB}",
+            ">> every HelmRelease targetPath value is literal",
             ">> every *.sops.yaml Secret uses stringData",
             ">> every *.json parses",
         ])
