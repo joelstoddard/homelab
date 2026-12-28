@@ -228,6 +228,7 @@ the same way:
 | qBittorrent | `http://qbittorrent.media-downloads.svc:8080/` | 200 | the API is 403 without a session |
 | Bazarr | `http://bazarr.media.svc:6767/manifest.webmanifest` | 200 | survives a later switch to Basic auth |
 | Seerr | `http://seerr.media.svc:5055/api/v1/status/appdata` | 200 | plain `/api/v1/status` calls the GitHub API |
+| Navidrome | `http://navidrome.media.svc:4533/ping` | 200 | public path, and Navidrome's own probe |
 | Houndarr | `http://houndarr.media.svc:8877/api/health` | 200 | public path; its network policy admits Glance by name |
 | SABnzbd | `http://sabnzbd.media.svc:8080/robots.txt` | 200 | redirects to `/login/` — see below |
 | Proxmox nodes | `https://<node>.lan-services.svc:8006/` | 200 | self-signed |

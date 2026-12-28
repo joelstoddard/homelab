@@ -28,6 +28,7 @@ configMapGenerator:
       - lidarr.svg
       - longhorn.svg
       - metube.svg
+      - navidrome.svg
       - netbox.svg
       - paperless-ngx.svg
       - pi-hole.svg

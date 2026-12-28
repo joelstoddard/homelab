@@ -99,6 +99,11 @@ pages:
                 check-url: http://jellyfin.media.svc:8096/health
                 icon: /assets/jellyfin.svg
 
+              - title: Navidrome
+                url: https://navidrome.${DOMAIN}
+                check-url: http://navidrome.media.svc:4533/ping
+                icon: /assets/navidrome.svg
+
               # /api/v1/status reaches the GitHub API, so it is not a probe of
               # this service. /appdata answers locally.
               - title: Seerr
