@@ -562,7 +562,7 @@ collectd stream, and a third Alloy (`alloy-gateway`) that scrapes all four
 and runs the syslog receiver. The Proxmox hosts push
 their own node metrics and journald in from an Alloy installed by the
 `ansible/roles/alloy` role — the write routes below sit idle until
-`make -C ansible apply-alloy` runs. Rationale:
+`make -C ansible apply TAGS=alloy` runs. Rationale:
 [`docs/design/host-monitoring.md`](../docs/design/host-monitoring.md).
 
 Consequences:
@@ -579,7 +579,7 @@ Consequences:
   syslog settings and the router's remote-log setting point at, so moving it
   means revisiting two UIs by hand.
 - **A new host to instrument: tag it `alloy` in NetBox, then
-  `make -C ansible apply-alloy`.** Nothing in this directory changes.
+  `make -C ansible apply TAGS=alloy`.** Nothing in this directory changes.
 - **A new probe: one line in `host-monitoring/app/targets/targets.json`** —
   address as a `${VAR}` from `cluster-secrets`, `group` (`pve` or `probe`),
   `module` for a probe, and `instance` as the host's name.

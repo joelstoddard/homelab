@@ -22,9 +22,8 @@ help:
 	@echo "header documents its EXTRA_VARS."
 	@echo "  pxe         - PXE server and netboot assets; WOL the NUCs (pre-boot)."
 	@echo "  main        - Post-install host config. 'check' and 'apply' are short for it."
+	@echo "                TAGS=alloy runs Grafana Alloy alone, TAGS=zram the swap device."
 	@echo "  dns         - The DNS chain's containers (NetBox tag dns)."
-	@echo "  alloy       - Grafana Alloy on the Proxmox NUCs."
-	@echo "  pi-eeprom   - Flip a Pi's EEPROM to network-first boot."
 	@echo "  pi-cutover  - Cut Pis over to Talos end to end (EXTRA_VARS pi_cutover_hosts)."
 	@echo "  talos       - Bootstrap a Talos cluster (CLUSTER=homelab|skylab)."
 	@echo "  upgrade     - Roll config + installer image onto running Talos nodes (EXTRA_VARS upgrade_hosts; CLUSTER)."
@@ -72,8 +71,6 @@ lint:
 PLAYBOOK_pxe        := pxe.yaml LIMIT TAGS
 PLAYBOOK_main       := playbooks/main.yaml LIMIT TAGS
 PLAYBOOK_dns        := playbooks/dns.yaml LIMIT TAGS
-PLAYBOOK_alloy      := playbooks/alloy.yaml LIMIT
-PLAYBOOK_pi-eeprom  := playbooks/pi-eeprom-netboot.yaml LIMIT
 PLAYBOOK_pi-cutover := playbooks/pi-cutover.yaml
 PLAYBOOK_talos      := playbooks/talos.yaml LIMIT TAGS CLUSTER
 PLAYBOOK_upgrade    := playbooks/upgrade.yaml CLUSTER

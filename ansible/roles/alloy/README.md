@@ -47,7 +47,7 @@ only `inventory_hostname` differs.
 
 Targets the `alloy` inventory group, populated from the NetBox tag `alloy`.
 To add a host, tag it `alloy` in NetBox — no inventory file to edit. Run
-`make -C ansible apply-alloy` to pick it up.
+`make -C ansible apply TAGS=alloy` to pick it up.
 
 ## Variables
 
@@ -93,7 +93,7 @@ sops --encrypt --filename-override ansible/inventory/group_vars/alloy.sops.yaml 
 
 ## Check mode
 
-`make -C ansible check-alloy` is only meaningful on a host where Alloy is
+`make -C ansible check TAGS=alloy` is only meaningful on a host where Alloy is
 already installed. On a fresh host, `/etc/default/alloy` and
 `/etc/alloy/config.alloy` don't exist yet — the `.deb` ships them as
 conffiles, so the role must not pre-create them — and check mode fails both
@@ -101,7 +101,7 @@ the `lineinfile` and the `template` task against a file that isn't there
 yet. The same holds for `Install smartctl_exporter`: check mode only
 simulates adding the backports source, so apt fails with `trixie-backports`
 "not available in the sources". The first run on a new host is
-`apply-alloy`.
+`apply TAGS=alloy`.
 
 ## Version pin
 

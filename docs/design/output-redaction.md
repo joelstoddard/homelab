@@ -3,7 +3,7 @@
 Ansible prints whatever a task hands it: a template line in a `--diff`, a
 command's stdout at `-v`, the message of a failed assertion. `no_log: true`
 hides a result only when someone remembers to set it, and it hides the whole
-result. A `check-alloy --diff` printed a live password inline because a
+result. A `--check --diff` of the alloy role printed a live password inline because a
 template diff showed the line that held it. So redaction is a property of
 Ansible's output, not of each task: every message passes through one set of
 rules before it reaches the terminal or `log_path`.

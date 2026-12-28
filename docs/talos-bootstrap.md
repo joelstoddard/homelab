@@ -112,11 +112,12 @@ is a worker. All Pis boot from a USB→NVMe SSD (Prerequisite 4), so etcd on
 5. **Raspberry Pi bootloader EEPROM (one-time, per Pi).** A Pi 4 netboots a
    kernel, not an EFI application, so the `00-pxe` role serves it a
    purpose-built u-boot over TFTP; the Pi only needs its EEPROM told to try
-   the network first:
+   the network first. That is the first step of the cutover playbook, which
+   `make talos` runs for every Pi still on its old OS:
 
    ```bash
-   make -C ansible check-pi-eeprom LIMIT=<Pi>     # dry run
-   make -C ansible apply-pi-eeprom LIMIT=<Pi>     # stages BOOT_ORDER=0xf42
+   make -C ansible check-pi-cutover EXTRA_VARS='{"pi_cutover_hosts": ["<Pi>"]}'   # dry run
+   make -C ansible apply-pi-cutover EXTRA_VARS='{"pi_cutover_hosts": ["<Pi>"]}'   # stages BOOT_ORDER=0xf42, then installs
    ```
 
    `0xf42` reads right-to-left: network, then USB, then restart. The change
