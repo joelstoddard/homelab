@@ -307,7 +307,14 @@ auto-registration (the local admin is break glass), with the hourly
 `forgejo-mirror` reconciler;
 `ALLOWED_DOMAINS` must keep
 `api.github.com`, and a mirror's GitHub token is rotated in the UI because
-the API has no field for it, `docs/design/skylab-forgejo.md`), plus `alloy` (one
+the API has no field for it, `docs/design/skylab-forgejo.md`), `netbox` (a mirror of
+NetBox Cloud at `https://netbox-mirror.${DOMAIN}`, tailnet only: a nightly job
+restores a Cloud backup beside the live database and swaps it in;
+`NETBOX_ROLE` in `config/netbox.env` is `mirror`, read-only, or `primary`, and
+setting it back to `mirror` discards every edit at the next import; unmodified
+community image, with the plugins installed to the Volume by an init container,
+never built into an image, as their licence forbids distribution; no pod may set
+`fsGroup`; `docs/design/netbox-mirror.md`), plus `alloy` (one
 pod-network Alloy pushing metachat's, Forgejo's and Authelia's metrics, the
 annotated pods of `traefik`, `cert-manager`, `cloudflared` and `flux-system`
 (only those namespaces, which its egress policy opens), a joelst probe,

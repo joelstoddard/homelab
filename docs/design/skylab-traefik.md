@@ -1,7 +1,8 @@
 # Traefik on skylab
 
-Skylab's one entry point: for the services tailnet members reach, Forgejo and
-Authelia (`docs/design/authelia.md`), and for the public sites the Cloudflare
+Skylab's one entry point: for the services tailnet members reach, Forgejo,
+Authelia (`docs/design/authelia.md`) and the NetBox mirror
+(`docs/design/netbox-mirror.md`), and for the public sites the Cloudflare
 Tunnel carries.
 
 ## Problem

@@ -12,7 +12,9 @@ a moved gateway or a new control-plane node is one NetBox edit.
 2. **No literal fallback.** A missing NetBox answer stops the run with a
    message that names the NetBox object to add. A substituted value would
    reach live hosts: `upgrade.yaml` pushes any machine-config diff.
-3. **NetBox is edited by hand.** Nothing in this repo writes to it.
+3. **NetBox is edited by hand.** Nothing in this repo writes to it. A read-only
+   copy on skylab stands in when it is unavailable
+   (`docs/design/netbox-mirror.md`).
 
 ## What comes from where
 
