@@ -300,7 +300,9 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 3. Pterodactyl: no OIDC.
 4. SearXNG: the documented exception; any auth in front breaks keyword
    search (`docs/design/searxng.md`).
-5. The \*arr applications, qBittorrent, SABnzbd, ntfy, Spliit: no OIDC.
+5. Navidrome: Subsonic apps cannot follow the redirect
+   (`docs/design/navidrome.md`).
+6. The \*arr applications, qBittorrent, SABnzbd, ntfy, Spliit: no OIDC.
 
 ### Adding a forward-auth service
 

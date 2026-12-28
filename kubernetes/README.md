@@ -562,7 +562,7 @@ collectd stream, and a third Alloy (`alloy-gateway`) that scrapes all four
 and runs the syslog receiver. The Proxmox hosts push
 their own node metrics and journald in from an Alloy installed by the
 `ansible/roles/alloy` role — the write routes below sit idle until
-`make -C ansible apply-alloy` runs. Rationale:
+`make -C ansible apply TAGS=alloy` runs. Rationale:
 [`docs/design/host-monitoring.md`](../docs/design/host-monitoring.md).
 
 Consequences:
@@ -579,7 +579,7 @@ Consequences:
   syslog settings and the router's remote-log setting point at, so moving it
   means revisiting two UIs by hand.
 - **A new host to instrument: tag it `alloy` in NetBox, then
-  `make -C ansible apply-alloy`.** Nothing in this directory changes.
+  `make -C ansible apply TAGS=alloy`.** Nothing in this directory changes.
 - **A new probe: one line in `host-monitoring/app/targets/targets.json`** —
   address as a `${VAR}` from `cluster-secrets`, `group` (`pve` or `probe`),
   `module` for a probe, and `instance` as the host's name.
@@ -639,7 +639,7 @@ kubectl --context homelab -n searxng exec deploy/valkey -- valkey-cli keys '*'  
 `media/` is the shared namespace for everything that reads or writes the media
 library: one read-write `PersistentVolume` over the export on `voyager`, one
 claim, and every application deploying into it. Today it holds that volume,
-Jellyfin on `jellyfin.<domain>`, Navidrome, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr,
+Jellyfin on `jellyfin.<domain>`, Navidrome on `navidrome.<domain>`, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr,
 Seerr, Houndarr, SABnzbd and Recyclarr — the torrent client lives next door in
 `media-downloads/`, reaching the internet through that namespace's VPN
 egress. Seven have a metrics exporter —
@@ -1243,10 +1243,9 @@ Always edit via `sops`. kustomize-controller does not verify the SOPS MAC by
 default, so a hand-edited plaintext field would still deploy — but local
 `sops -d` and `sops updatekeys` break on it.
 
-**`make -C kubernetes lint` fails if any `*.sops.yaml` lacks an `ENC[`
-marker**, naming each one, and the repo-root `make lint-sops` fails on any
-file a `.sops.yaml` rule covers that has no SOPS metadata or no encrypted
-value. CI runs the second on every pull request. Nothing in the cluster
+**The repo-root `make lint-sops` fails on any file a `.sops.yaml` rule covers
+that has no SOPS metadata or no encrypted value**, naming each one, and
+`make -C kubernetes lint` runs it. CI runs it on every pull request. Nothing in the cluster
 catches a missed `sops` pass: the decryptor skips a resource with no SOPS
 metadata, so a wholly plaintext Secret applies cleanly and its layer reports
 Ready, having published the values. This repo's history cannot be revoked,

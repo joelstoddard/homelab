@@ -11,7 +11,7 @@ variable "proxmox_insecure" {
 }
 
 variable "netbox_url" {
-  description = "NetBox base URL. Injected via TF_VAR_netbox_url from NETBOX_URL."
+  description = "NetBox base URL. Injected via TF_VAR_netbox_url from NETBOX_API."
   type        = string
 }
 

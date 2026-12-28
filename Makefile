@@ -1,6 +1,6 @@
 .POSIX:
-.PHONY: default help homelab install bootstrap-secrets ansible opentofu dns talos kubernetes kubeconfig \
-        build dev lint lint-sops test mutation sops-updatekeys sops-rotate check clean check-env annotate
+.PHONY: default help homelab install bootstrap-secrets ansible opentofu dns talos kubernetes \
+        lint lint-sops test mutation sops-updatekeys sops-rotate check check-env annotate
 .NOTPARALLEL:
 
 LIMIT ?=
@@ -20,21 +20,11 @@ SOPS_AGE_KEY_FILE ?= $(HOME)/.config/sops/age/keys.txt
 # syntax. Operator env vars win: we only apply file values to variables
 # that are still unset after Make imports the environment.
 ifneq (,$(wildcard $(NETBOX_ENV)))
-_NB_FILE_URL   := $(shell . $(NETBOX_ENV) && echo $$NETBOX_URL)
-_NB_FILE_API   := $(shell . $(NETBOX_ENV) && echo $$NETBOX_API)
-_NB_FILE_TOKEN := $(shell . $(NETBOX_ENV) && echo $$NETBOX_TOKEN)
-NETBOX_URL     := $(or $(NETBOX_URL),$(_NB_FILE_URL))
-NETBOX_API     := $(or $(NETBOX_API),$(_NB_FILE_API))
-NETBOX_TOKEN   := $(or $(NETBOX_TOKEN),$(_NB_FILE_TOKEN))
+NETBOX_API   := $(or $(NETBOX_API),$(shell . $(NETBOX_ENV) && echo $$NETBOX_API))
+NETBOX_TOKEN := $(or $(NETBOX_TOKEN),$(shell . $(NETBOX_ENV) && echo $$NETBOX_TOKEN))
 endif
 
-# The Ansible NetBox inventory plugin reads NETBOX_API; opentofu/Makefile
-# reads NETBOX_URL. Alias both ways: an exported empty NETBOX_URL would
-# shadow the sub-make's own `?=` fallback.
-NETBOX_API := $(or $(NETBOX_API),$(NETBOX_URL))
-NETBOX_URL := $(or $(NETBOX_URL),$(NETBOX_API))
-
-export NETBOX_API NETBOX_TOKEN NETBOX_URL SOPS_AGE_KEY_FILE
+export NETBOX_API NETBOX_TOKEN SOPS_AGE_KEY_FILE
 
 default: help
 
@@ -52,8 +42,6 @@ help:
 	@echo "  kubernetes        - Bootstrap Flux CD (components, sops-age key, self-managing sync)."
 	@echo
 	@echo "Dev / maintenance:"
-	@echo "  build             - Set up dev environments in subdirs."
-	@echo "  dev               - Install / refresh dependencies."
 	@echo "  lint              - Lint everything."
 	@echo "  test              - Every directory's test_*.py, under the branch-coverage floor in .coveragerc."
 	@echo "  mutation          - Mutation-test the Python modules (cosmic-ray), under MUTATION_FLOOR. Slow; weekly in CI."
@@ -61,10 +49,8 @@ help:
 	@echo "                      rule's recipients. Offline, no key."
 	@echo "  sops-updatekeys   - Re-encrypt every SOPS file to its rule's recipients."
 	@echo "  sops-rotate       - Give every SOPS file a new data key (after retiring a recipient)."
-	@echo "  kubeconfig        - Merge the cluster context into ~/.kube/config (OPERATOR_SSH=user@host)."
 	@echo "  annotate          - Mark a manual change on every dashboard: MSG=\"what changed\" [SOURCE=manual]."
 	@echo "  check             - Dry-run everything."
-	@echo "  clean             - Clean caches and retry files."
 	@echo
 	@echo "Required env (sourced from $(NETBOX_ENV) if it exists):"
 	@echo "  NETBOX_API / NETBOX_TOKEN  - NetBox dynamic inventory."
@@ -97,16 +83,8 @@ install:
 ansible:
 	$(MAKE) -C ansible
 
-# Placeholder layers skip with a notice so the chain keeps working; a
-# subdir gains a Makefile and `make homelab` extends itself without
-# touching this file. opentofu/ and kubernetes/ both exist now and keep
-# the guard so a future layer can be added the same way.
 opentofu:
-	@if [ -f opentofu/Makefile ]; then \
-		$(MAKE) -C opentofu; \
-	else \
-		echo ">> opentofu/ Makefile not present; skipping."; \
-	fi
+	$(MAKE) -C opentofu
 
 # pihole-config writes to the Pi-hole API, so it runs only once apply-dns has
 # installed Pi-hole; opentofu/Makefile leaves it out of its default loop.
@@ -122,11 +100,7 @@ talos:
 	$(MAKE) -C ansible apply-talos
 
 kubernetes:
-	@if [ -f kubernetes/Makefile ]; then \
-		$(MAKE) -C kubernetes; \
-	else \
-		echo ">> kubernetes/ Makefile not present; skipping."; \
-	fi
+	$(MAKE) -C kubernetes
 
 check-env:
 	@missing=0; \
@@ -146,12 +120,6 @@ check-env:
 		missing=1; \
 	fi; \
 	exit $$missing
-
-build:
-	$(MAKE) -C ansible build
-
-dev:
-	$(MAKE) -C ansible dev
 
 # opentofu's own `lint` depends on `dev`, which runs `tofu init` and so needs
 # SOPS keys, NetBox credentials and the network. Call its `fmt` instead to
@@ -218,10 +186,6 @@ annotate:
 	@[ -n "$(MSG)" ] || { echo 'usage: make annotate MSG="what changed" [SOURCE=manual]' >&2; exit 1; }
 	@scripts/annotate "$(SOURCE)" "$(MSG)"
 
-# Merge the Talos cluster's kube context into this machine's ~/.kube/config.
-kubeconfig:
-	$(MAKE) -C ansible kubeconfig
-
 check: check-env
 	$(MAKE) -C ansible check-pxe
 	$(MAKE) -C ansible check
@@ -231,6 +195,3 @@ check: check-env
 	$(MAKE) -C ansible check-pi-cutover
 	$(MAKE) -C ansible check-talos
 	$(MAKE) -C kubernetes check
-
-clean:
-	$(MAKE) -C ansible clean

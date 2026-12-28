@@ -57,7 +57,7 @@ matches.
 
 | Variable | Source |
 |---|---|
-| `netbox_url`, `netbox_token` | `NETBOX_URL` / `NETBOX_TOKEN`, exported by `opentofu/Makefile` |
+| `netbox_url`, `netbox_token` | `NETBOX_API` / `NETBOX_TOKEN`, read by `opentofu/Makefile` |
 | `netbox_headers` | `NETBOX_HEADERS`, mirrored by `opentofu/Makefile`; empty reads main |
 | `talos_skylab_schematic_id` | `TALOS_SKYLAB_SCHEMATIC_ID` in `versions.env` |
 | `metachat_zone`, `metachat_zone_id` | `secrets.env` |
