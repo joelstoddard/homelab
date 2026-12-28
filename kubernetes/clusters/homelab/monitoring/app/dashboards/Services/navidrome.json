@@ -75,7 +75,7 @@
         "x": 6,
         "y": 0
       },
-      "description": "A restart with no release usually means the liveness probe on /api/v1/status/appdata failed or the pod was rescheduled.",
+      "description": "A restart with no release usually means the liveness probe on /ping failed or the pod was rescheduled.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -166,7 +166,7 @@
         "x": 18,
         "y": 0
       },
-      "description": "Navidrome serves no metrics of its own, so every request panel here comes from Traefik and counts only requests that arrive through the ingress.",
+      "description": "Request panels come from Traefik and count only requests that arrive through the ingress.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -353,7 +353,7 @@
         "x": 0,
         "y": 8
       },
-      "description": "Requests are people browsing and asking for media, so expect long quiet stretches between visits.",
+      "description": "Requests come from the web UI and the Subsonic apps. A device playing downloaded music sends none.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -382,7 +382,7 @@
         "x": 12,
         "y": 8
       },
-      "description": "Discovery and search pages call TMDB while the request waits, so a slow TMDB shows here as slow requests.",
+      "description": "Streams and downloads hold a request open until the last byte, so high values are normal.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -488,7 +488,7 @@
         "x": 16,
         "y": 16
       },
-      "description": "Outbound is TMDB and the calls to Jellyfin, Sonarr and Radarr; inbound is the browser.",
+      "description": "Transmit is music sent to players. Reads from the NFS share are the node's traffic and do not show here.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
