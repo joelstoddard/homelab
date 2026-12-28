@@ -83,7 +83,7 @@ groups:
         for: 30m
         annotations:
           summary: '{{ $labels.namespace }}/{{ $labels.pod }} {{ $labels.container }} is at {{ humanizePercentage $values.B.Value }} of its CPU limit'
-      # Long-lived connections (ingest, Home Assistant, Jellyfin, Uptime Kuma's Socket.IO, qBittorrent) read as slow by design.
+      # Long-lived connections (ingest, Home Assistant, Jellyfin, Navidrome, Uptime Kuma's Socket.IO, qBittorrent) read as slow by design.
       - uid: infra-latency-p95
         title: Service p95 latency high
         condition: C
@@ -94,7 +94,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'histogram_quantile(0.95, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket{service!~"monitoring-(prometheus-write|loki-push)-.*|home-assistant-.*|media-jellyfin-.*|uptime-kuma-.*|media-downloads-qbittorrent-.*"}[10m]))) and on (service) sum by (service) (rate(traefik_service_requests_total{service!~"monitoring-(prometheus-write|loki-push)-.*|home-assistant-.*|media-jellyfin-.*|uptime-kuma-.*|media-downloads-qbittorrent-.*"}[10m])) > 0.05'
+              expr: 'histogram_quantile(0.95, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket{service!~"monitoring-(prometheus-write|loki-push)-.*|home-assistant-.*|media-(jellyfin|navidrome)-.*|uptime-kuma-.*|media-downloads-qbittorrent-.*"}[10m]))) and on (service) sum by (service) (rate(traefik_service_requests_total{service!~"monitoring-(prometheus-write|loki-push)-.*|home-assistant-.*|media-(jellyfin|navidrome)-.*|uptime-kuma-.*|media-downloads-qbittorrent-.*"}[10m])) > 0.05'
           - refId: B
             datasourceUid: __expr__
             model: {refId: B, type: reduce, expression: A, reducer: last}
@@ -120,7 +120,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'histogram_quantile(0.5, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket{service!~"monitoring-(prometheus-write|loki-push)-.*|home-assistant-.*|media-jellyfin-.*|uptime-kuma-.*|media-downloads-qbittorrent-.*"}[10m]))) and on (service) sum by (service) (rate(traefik_service_requests_total{service!~"monitoring-(prometheus-write|loki-push)-.*|home-assistant-.*|media-jellyfin-.*|uptime-kuma-.*|media-downloads-qbittorrent-.*"}[10m])) > 0.05'
+              expr: 'histogram_quantile(0.5, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket{service!~"monitoring-(prometheus-write|loki-push)-.*|home-assistant-.*|media-(jellyfin|navidrome)-.*|uptime-kuma-.*|media-downloads-qbittorrent-.*"}[10m]))) and on (service) sum by (service) (rate(traefik_service_requests_total{service!~"monitoring-(prometheus-write|loki-push)-.*|home-assistant-.*|media-(jellyfin|navidrome)-.*|uptime-kuma-.*|media-downloads-qbittorrent-.*"}[10m])) > 0.05'
           - refId: B
             datasourceUid: __expr__
             model: {refId: B, type: reduce, expression: A, reducer: last}
