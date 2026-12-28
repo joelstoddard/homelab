@@ -364,6 +364,13 @@ loki.process "pod_logs" {
 
 	stage.cri { }
 
+	// Visitors' addresses stay on skylab: CrowdSec reads them from the node's
+	// file, and only its alerts reach Loki with one (docs/design/crowdsec.md).
+	stage.replace {
+		expression = "(?i)\"request_CF-Connecting-IP\":\"([^\"]*)\""
+		replace    = ""
+	}
+
 	stage.label_drop {
 		values = ["filename"]
 	}
