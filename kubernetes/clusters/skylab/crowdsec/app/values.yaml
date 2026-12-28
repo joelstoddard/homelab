@@ -26,8 +26,8 @@ config:
       - loki
     on_success: break
 lapi:
-  # emptyDir: a restart drops local decisions; repeat abuse raises them again
-  # and the community blocklist downloads again.
+  # emptyDir: a restart drops local decisions; repeat abuse raises a new ban,
+  # and LAPI pulls the community blocklist when it starts.
   persistentVolume:
     data:
       enabled: false
