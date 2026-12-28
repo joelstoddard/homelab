@@ -13,6 +13,7 @@ All commands run from `ansible/` unless noted. A Python venv is required first.
 ```bash
 # Setup
 cd ansible && make build          # Create venv + install deps (Python 3.13+)
+make venv                         # The venv + pip deps alone, no Galaxy collection
 
 # Linting
 make lint                         # ansible-lint on all playbooks
@@ -35,7 +36,7 @@ All make targets accept: `LIMIT=<host>`, `TAGS=<tag>`, `VERBOSITY=-vvv`, `EXTRA_
 
 The root `Makefile` delegates to subdirectory Makefiles; `ansible/`, `opentofu/` and `kubernetes/` exist. `make homelab` runs `install ansible opentofu dns talos kubernetes`; `dns` is `make -C ansible apply-dns` then `make -C opentofu apply LIMIT=pihole-config`. The tailnet policy is not in the chain (applied by CI from a private repo — see the Kubernetes section).
 
-CI is `.github/workflows/lint.yaml`: `make lint-sops` (every file a `.sops.yaml` rule covers is encrypted, to exactly its rule's recipients, via `scripts/sops-recipients`), `make -C opentofu fmt` and `tofu validate` per resource dir, `make -C kubernetes lint-offline` (`lint` minus the checks that decrypt or query NetBox), `make -C ansible build lint`, and `make test` (every directory's `test_*.py` under the venv's `coverage run -m unittest`, failing below the branch-coverage floor `fail_under` in `.coveragerc` — a ratchet, raised as tests land and never lowered; YAML task files are outside its measure), on every pull request. `.github/workflows/mutation.yaml` runs `make mutation` weekly: cosmic-ray against each `.py` module's own tests, failing below the kill-rate ratchet `MUTATION_FLOOR` in the root `Makefile` (`docs/design/mutation-testing.md`). It holds no age key and no NetBox token, so a check that needs either stays out of `lint-offline`.
+CI is `.github/workflows/lint.yaml`: `make lint-sops` (every file a `.sops.yaml` rule covers is encrypted, to exactly its rule's recipients, via `scripts/sops-recipients`), `make -C opentofu fmt` and `tofu validate` per resource dir, `make -C ansible venv` (the venv from PyPI alone, no Galaxy collection), `make -C kubernetes lint-offline` (`lint` minus the checks that decrypt or query NetBox: `scripts/lint-kubernetes`, one tested function per guard, every failure reported in one run, under the venv's Python for PyYAML via `LINT_PYTHON`; then `lint-sops`), `make -C ansible build lint`, and `make test` (every directory's `test_*.py` under the venv's `coverage run -m unittest`, failing below the branch-coverage floor `fail_under` in `.coveragerc` — a ratchet, raised as tests land and never lowered; YAML task files are outside its measure), on every pull request. `.github/workflows/mutation.yaml` runs `make mutation` weekly: cosmic-ray against each `.py` module's own tests, failing below the kill-rate ratchet `MUTATION_FLOOR` in the root `Makefile` (`docs/design/mutation-testing.md`). It holds no age key and no NetBox token, so a check that needs either stays out of `lint-offline`.
 
 Testing is dry runs against the live fleet, then a live check of the behaviour. Unit tests cover only small, self-contained logic (the `talos` role's filter and task files, the dashboard `vendor.py` and `hosts.py`, and a layout check over every dashboard), as `test_*.py` beside the code. Lint proves syntax only, so a change is verified by its dry run (`make -C ansible check*`, `make -C opentofu check` — exit 0 is no changes, 2 is changes — or `flux build kustomization <layer>`), then by exercising what it does after apply. Templated decision logic in a role (a Jinja comparison that picks a branch) is tested by dry-running it against a host on each side of the decision; lint never evaluates it (#304).
 
@@ -883,8 +884,9 @@ fallback schema for environments without NetBox.
 - The Talos/Kubernetes/Flux/Cilium versions have a single source of truth in
   repo-root `versions.env`. Every consumer reads it: the `talos` and `00-pxe`
   role defaults (file lookup via `role_path`), `opentofu/Makefile` (sourced →
-  `TF_VAR_talos_version`), `kubernetes/Makefile` (sourced → lint drift guards
-  against `gotk-components.yaml` and the Cilium `OCIRepository` tag), and
+  `TF_VAR_talos_version`), `kubernetes/Makefile` (sourced), `scripts/lint-kubernetes` (read → lint drift
+  guards against `gotk-components.yaml`, the Cilium `OCIRepository` tag and the
+  Alloy HelmReleases), and
   `install.sh` (sourced, with the operator tool pins `SOPS_VERSION`, `TOFU_VERSION`, `HELM_VERSION` and `HCLOUD_UPLOAD_IMAGE_VERSION`, which CI reads too). Bump it there only. The home cluster's two Image Factory schematic
   IDs (`TALOS_SCHEMATIC_ID`, `TALOS_PI_SCHEMATIC_ID`) live there too, read by
   the `talos` and `00-pxe` roles and exported to OpenTofu as

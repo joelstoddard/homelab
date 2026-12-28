@@ -88,6 +88,18 @@ because their localhost and SOPS plays need the whole inventory.
 - **`lint` is split.** `lint-offline` is every check that needs no age key
   and no NetBox token, so CI can run it. `lint` adds the checks that decrypt
   or query NetBox.
+- **The offline guards are Python, not recipes.** `lint-offline` runs
+  `scripts/lint-kubernetes`, then the root `lint-sops`. The script holds one
+  function per guard, each with unit tests in `scripts/test_lint_kubernetes.py`,
+  and runs every guard before it exits, so one run names every failure. The
+  guards over `kubectl kustomize` output parse the rendered YAML; the guards
+  over files that Flux substitutes read lines, because those files are not
+  always valid YAML.
+- **`lint-offline` runs under the Ansible venv's Python**
+  (`LINT_PYTHON ?= ../ansible/.venv/bin/python3`), the one place PyYAML is
+  already installed. `make -C ansible venv` builds that venv from PyPI alone,
+  with no Galaxy collection, so a Galaxy outage does not stop the Kubernetes
+  lint.
 - **`lint` covers every `clusters/*` tree**, whatever `CLUSTER` is; `apply`,
   `check` and `status` act on `CLUSTER` alone.
 - **Every `kubectl` call names `--context`.** The operator's kubeconfig may

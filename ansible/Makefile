@@ -33,6 +33,7 @@ help:
 	@echo
 	@echo "Other targets:"
 	@echo "  build       - Build the dev environment."
+	@echo "  venv        - The venv and its pip packages alone, with no Galaxy collection."
 	@echo "  dev         - Install / refresh dependencies."
 	@echo "  lint        - ansible-lint on every playbook and role."
 	@echo "  kubeconfig  - Merge the cluster context into this machine's ~/.kube/config (OPERATOR_SSH=user@host)."
@@ -44,13 +45,19 @@ help:
 
 # Development setup
 .PHONY: build
-build:
+build: venv
+	$(VENV)/bin/ansible-galaxy collection install -r collections/requirements.yaml
+
+# The venv and its pip packages, with no Galaxy collection: enough for the
+# Python the other directories run, so a Galaxy outage stops only Ansible.
+.PHONY: venv
+venv:
 	@$(PYTHON) -c 'import sys; req = tuple(int(p) for p in "$(PYTHON_MIN_VERSION)".split(".")); \
 	  assert sys.version_info[:2] >= req, \
 	  f"Python $(PYTHON_MIN_VERSION)+ required, got {sys.version_info.major}.{sys.version_info.minor}"; \
 	  print(f"using {sys.executable} ({sys.version.split()[0]})")'
 	$(PYTHON) -m venv $(VENV)
-	$(MAKE) dev
+	$(VENV)/bin/pip install -r requirements.txt
 
 .PHONY: dev
 dev:

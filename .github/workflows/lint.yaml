@@ -54,12 +54,15 @@ jobs:
           sudo install -m 0755 kubectl /usr/local/bin/kubectl
           kubectl version --client
 
-      - run: make -C kubernetes lint-offline
-
       # 3.13: the operator's interpreter; 3.14 has no rpds-py wheel.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+      # scripts/lint-kubernetes needs the venv's PyYAML. `venv` installs from
+      # PyPI alone, so a Galaxy outage does not stop the Kubernetes lint.
+      - run: make -C ansible venv
+      - run: make -C kubernetes lint-offline
+
       # A hit needs no Galaxy, whose outages otherwise fail every run
       # (docs/design/renovate.md).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
