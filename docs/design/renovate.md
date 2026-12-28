@@ -35,9 +35,17 @@ when something breaks.
 - **Every cluster tree.** The `flux` and `kubernetes` managers match
   `kubernetes/clusters/*/**`, so a new tree is covered without a config
   change. One bump reaches every cluster on merge
-  (`docs/design/skylab-flux.md`). Private images need a registry credential
-  in the app, which belongs with the first private image
-  ([Build skylab from its designs](https://github.com/joelstoddard/homelab/issues/359)).
+  (`docs/design/skylab-flux.md`).
+
+- **Private images use a token held by the app.** `ghcr.io/joelstoddard/joelst`
+  and `ghcr.io/joelstoddard/metachat` are private packages. A `hostRules` entry
+  logs in to `ghcr.io` with the secret `GHCR_READ_TOKEN`, a classic GitHub
+  token with only the `read:packages` scope, because GitHub's registry accepts
+  no fine-grained token. It is a repository secret at developer.mend.io, under
+  the repository's Settings, Credentials. The secret must exist before the
+  entry is on `main`: a reference to a missing secret stops every Renovate run
+  on the repository. An expired token fails only `ghcr.io` lookups, which the
+  Dependency Dashboard reports.
 
 - **Paired versions share one PR.** `make -C kubernetes lint` fails when
   `versions.env` and its partner files disagree, so each pair is one group:
@@ -184,7 +192,6 @@ when something breaks.
 | `TALOS_SCHEMATIC_ID`, `TALOS_PI_SCHEMATIC_ID` | Image Factory build IDs, not versions (`docs/design/talos-image-schematics.md`). |
 | `debian_version`, `proxmox_repo_distribution` | Debian codenames. A new one is an operating system migration, not a bump. |
 | Vendored Grafana dashboards | Copied content; `vendor.py` fetches a newer revision. |
-| `ghcr.io/joelstoddard/joelst`, `ghcr.io/joelstoddard/metachat` | Private packages: detected, but the lookup fails until the app has a registry credential. |
 
 ## Validating a config change
 

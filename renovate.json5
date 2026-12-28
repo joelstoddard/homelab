@@ -11,6 +11,16 @@
   // Every update opens as soon as Renovate sees it: no schedule, no PR caps.
   prHourlyLimit: 0,
   prConcurrentLimit: 0,
+  // Reads the private joelst and metachat packages. The secret is in the Mend
+  // portal; without it every run fails: docs/design/renovate.md.
+  hostRules: [
+    {
+      matchHost: 'ghcr.io',
+      hostType: 'docker',
+      username: 'joelstoddard',
+      password: '{{ secrets.GHCR_READ_TOKEN }}',
+    },
+  ],
   flux: {
     managerFilePatterns: ['/^kubernetes/clusters/.+\\.ya?ml$/'],
   },
