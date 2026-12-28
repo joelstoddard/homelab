@@ -1,0 +1,16 @@
+# The tunnel's route to metachat, on skylab Traefik's public entry point only
+# (docs/design/skylab-traefik.md).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: metachat
+  namespace: metachat
+spec:
+  entryPoints:
+    - public
+  routes:
+    - match: Host(`metachat.${METACHAT_ZONE}`)
+      kind: Rule
+      services:
+        - name: metachat
+          port: 8080

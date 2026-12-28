@@ -1,4 +1,4 @@
-# Default-deny egress: kube-dns, the two apps' Services, and the Cloudflare
+# Default-deny egress: kube-dns, the two apps and Traefik's public entry point, and the Cloudflare
 # edge on its own ports only. docs/design/skylab-security.md, "Pod egress".
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -25,6 +25,14 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "8200"
               protocol: TCP
     - toCIDRSet:
         - cidr: 0.0.0.0/0
