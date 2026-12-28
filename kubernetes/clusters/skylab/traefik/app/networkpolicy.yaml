@@ -39,6 +39,17 @@ spec:
         - ports:
             - port: "9091"
               protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: joelst
+            app.kubernetes.io/name: joelst
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: metachat
+            app.kubernetes.io/name: metachat
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
 ---
 # Tailscale Serve's connections arrive from the host through the NodePorts
 # (websecure 8443, authz 8444), and the kubelet's /ping probes from the host on
@@ -60,6 +71,16 @@ spec:
             - port: "8444"
               protocol: TCP
             - port: "8080"
+              protocol: TCP
+    # The tunnel: only cloudflared reaches public, so CF-Connecting-IP on it
+    # is Cloudflare's own (docs/design/skylab-migration.md, "Client IP").
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cloudflared
+            app.kubernetes.io/name: cloudflared
+      toPorts:
+        - ports:
+            - port: "8200"
               protocol: TCP
     # In-cluster OIDC clients' back-channel to Authelia.
     - fromEndpoints:
