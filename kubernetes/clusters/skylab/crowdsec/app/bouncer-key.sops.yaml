@@ -1,0 +1,53 @@
+# The CrowdSec bouncer key: Traefik's plugin reads it as a file, LAPI
+# registers it as the traefik bouncer (docs/design/crowdsec.md). The two
+# copies hold one value.
+apiVersion: v1
+kind: Secret
+metadata:
+    name: crowdsec-bouncer
+    namespace: crowdsec
+type: Opaque
+stringData:
+    key: ENC[AES256_GCM,data:SIp/4QeLtu44CxLn3M/ycDN4vSFILchW1+SHHRFvIgEwFtBk6ZSSNfIfBNMe476ZgcY/k855ZDwQ2npnDxoPhQ==,iv:cix7l4jRw01jw7fpJa8zh4ooMRwSliP2kwXljDx2vdY=,tag:Q+xfXrAhfUi9R0e3AcLoLQ==,type:str]
+sops:
+    age:
+        - recipient: age1jskxmrru07dkelsjawtycgfw5cscysjp2ya4hlfg4878n5ly0egqgmsj8j
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBLaVpUTnRtVzI3alN1UlA2
+            V3diNlAza2FNeXQ3QWFnVEZ2Ris4eHhmbXk0CjNnWk5PNVRoTW5JN29iQ0x2c2c0
+            Y0hjVG1wS3Z4ZkljU1ByaWNHSjBBYzAKLS0tIE1Uc0FvcTRCSSt2Y1ZaQlV1K0pK
+            a2xJUEpINHVrbmFHVjVDQ2tEZmRseVEKWjsD07hY+jbGPpZIxj2WWmAigJkmIxQB
+            kSj67OHWkbWN0xsTSVW5WOevS9S6rxf5hWgZTHOjU97ZGuU5AXCCBA==
+            -----END AGE ENCRYPTED FILE-----
+        - recipient: age10a4r4as6x0m7ke3h20s654t5eqg9jzv7m35zlmml2m8cjl2jdprsw0590z
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBraXJQTWIyclE0UDNOdnEv
+            R0Y0ZmhXNzRjZkFwU0tVdkdJUk5aMHE4S0U0CklRcExtYVM5QWdZcmsxdTcvSGQy
+            SndGVWxodEtGRDNwY1htUTRvcStQV00KLS0tIDZaUkY3YjZyNXRYNnNyQWswNUF5
+            UjZaUmtxdmZTZkE4c1VYeGRBNXFQckEK4ofpBdSzdt2CMo7RBu+nH2NekUZc/ug5
+            eQj5ddEMDPIrhxkyzo1AWhMtakWFJ2FfB92PdXYPSukrpQrOGTeYSw==
+            -----END AGE ENCRYPTED FILE-----
+        - recipient: age1354z53m0kesstarqs4s5hxj52ptufzjsfc0r79fx2um5jgsjqfdql39733
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB2WHNzZFJ5c3FVRnpwd05z
+            QzRjbEFmV1RZcS85N1FpN0R5M1JaOXV5T0E4Cnd6UGk1bS9SZ04xMVBxYm9sa3dx
+            MTY0eFphQTAxNXo0M3BUNjdySEh3YWMKLS0tIGVVV001NGtOMG4wa0ZRVC9zUU9W
+            VCtXcjRDKzFpUkNiM1E2NE9udFRwNUEKzPwB44MtadF3ZelKwLNusn2C2AFU70nV
+            fN+V0VA3AzapX1C8Yij8e1p7le+7lkdqZN4rf1MPfL122ERs3+GyCw==
+            -----END AGE ENCRYPTED FILE-----
+        - recipient: age16ua3q4295kd5dgzp8qjdtu5rqguhalyw488dv22ppcsa30jdfqxqhud5vc
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBUZkxkTzBwdXp1SDNWNWxD
+            SVJMNU9ZMnd4SG9rcGxUNUtOZlpwWWxFajBnCk9kNWJVcEYzTG02QmFJODhRM1M0
+            czd2TUN0RklyM3pzeUViQVVYZnhVVUEKLS0tIGFiU3JEZzd4dUZCdnBZKzJyOWtY
+            QXJMK3dDRGRMb1Z6NlNjRFpCQk9EV3cKRebNj8t7RdWXLLfoNg3Xt6HlVU76t9/L
+            jqb0q8y2NaTcibmQLiRzQFWhFP/RARZXtCl6X0f9kK8z/Z1u7mVm7g==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-28T21:20:03Z"
+    mac: ENC[AES256_GCM,data:2PLK4w6ryYgljJoUmKNWRTwnmECkIVR+OAaXazs8ENaNHcNb5xDAcLGX1E3j5jltUG52ApyDotaYPANISBp+10/uq+vt7twhHBBQa1xwyvv+mo1yZ3wfCNXNhc/rwyZFLwmAnPWQKGb942O9UnPfdf8/gcNp+AZFm+P3XMnU7PY=,iv:Cbg59GOf0y+Ik0exKVzjJdBwCzdikYTNM4sGRP24MoA=,tag:K2aJAA+bOL2U1+2tks5umw==,type:str]
+    encrypted_regex: ^(data|stringData|spec)$
+    version: 3.12.2

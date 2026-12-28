@@ -121,7 +121,8 @@ GOOD = {
     f"kubernetes/{SKYLAB}/traefik/app/values.yaml": (
         "ports:\n  websecure:\n    asDefault: true\n    nodePort: 30444\n"
         "  public:\n    port: 8200\n    expose:\n      default: false\n      internal: true\n"
-        "    exposedPort: 80\nproviders:\n  kubernetesIngress:\n    enabled: false\n"),
+        "    exposedPort: 80\n    http:\n      middlewares:\n        - traefik-crowdsec-bouncer@kubernetescrd\n"
+        "providers:\n  kubernetesIngress:\n    enabled: false\n"),
     f"kubernetes/{SKYLAB}/cilium-policies/ks.yaml": f"spec:\n  path: ./kubernetes/{SKYLAB}/cilium-policies/app\n",
     f"kubernetes/{SKYLAB}/cilium-policies/app/kustomization.yaml": "resources: []\n",
     f"kubernetes/{SKYLAB}/joelst/ks.yaml": f"spec:\n  path: ./kubernetes/{SKYLAB}/joelst/app\n",
@@ -459,7 +460,7 @@ class SkylabPublicEntryPoint(TreeCase):
     INTERNAL = "    expose:\n      default: false\n      internal: true\n"
 
     def test_an_internal_only_public_port_passes(self):
-        self.assertEqual(lk.skylab_public_entry_point(), "skylab's public entry point is internal-only and not a default")
+        self.assertEqual(lk.skylab_public_entry_point(), "skylab's public entry point is internal-only, not a default, and carries the bouncer")
 
     def test_a_missing_public_port_fails(self):
         self.edit(self.PATH, "  public:\n", "  other:\n")
@@ -480,6 +481,12 @@ class SkylabPublicEntryPoint(TreeCase):
         message = self.failure(lk.skylab_public_entry_point)
         self.assertIn("public must not be a default entry point", message)
         self.assertIn("a tailnet route would join the public path", message)
+
+    def test_a_public_port_without_the_bouncer_fails(self):
+        self.edit(self.PATH, "        - traefik-crowdsec-bouncer@kubernetescrd\n", "        - other@kubernetescrd\n")
+        message = self.failure(lk.skylab_public_entry_point)
+        self.assertIn("public must carry traefik-crowdsec-bouncer@kubernetescrd", message)
+        self.assertIn("every public route is judged by CrowdSec", message)
 
     def test_settings_after_the_ports_block_do_not_count(self):
         self.edit(self.PATH, self.INTERNAL, "")
@@ -627,6 +634,27 @@ class JsonParses(TreeCase):
         self.assertEqual(self.failure(lk.json_parses), f"{HOME}/monitoring/app/dashboards/broken.json is not valid JSON.")
 
 
+class ValuesTargetPathLiteral(TreeCase):
+    PATH = f"{SKYLAB}/joelst/app/helmrelease.yaml"
+    RELEASE = ("kind: HelmRelease\nspec:\n  valuesFrom:\n    - kind: ConfigMap\n      name: values\n"
+               "    - kind: ConfigMap\n      name: values\n      valuesKey: a.yaml\n"
+               "      targetPath: config.a\\.yaml\n      literal: true\n")
+
+    def test_a_literal_target_path_passes(self):
+        self.write(self.PATH, self.RELEASE)
+        self.assertEqual(lk.values_target_path_literal(), "every HelmRelease targetPath value is literal")
+
+    def test_a_target_path_without_literal_fails_and_is_named(self):
+        self.write(self.PATH, self.RELEASE.replace("      literal: true\n", ""))
+        message = self.failure(lk.values_target_path_literal)
+        self.assertIn(f"{self.PATH}: targetPath config.a\\.yaml must set literal: true.", message)
+        self.assertIn("Helm's --set syntax splits a file at every comma", message)
+
+    def test_another_kind_is_ignored(self):
+        self.write(self.PATH, self.RELEASE.replace("HelmRelease", "Kustomization").replace("      literal: true\n", ""))
+        self.assertEqual(lk.values_target_path_literal(), "every HelmRelease targetPath value is literal")
+
+
 class Main(TreeCase):
     def run_main(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -672,9 +700,10 @@ class Main(TreeCase):
             ">> skylab's alloy carries a default-deny egress policy",
             ">> skylab's traefik carries a default-deny egress policy",
             f">> no NodePort or LoadBalancer Service under {SKYLAB}",
-            ">> skylab's public entry point is internal-only and not a default",
+            ">> skylab's public entry point is internal-only, not a default, and carries the bouncer",
             f">> every Flux path in {HOME} stays inside ./kubernetes/{HOME}",
             f">> every Flux path in {SKYLAB} stays inside ./kubernetes/{SKYLAB}",
+            ">> every HelmRelease targetPath value is literal",
             ">> every *.sops.yaml Secret uses stringData",
             ">> every *.json parses",
         ])

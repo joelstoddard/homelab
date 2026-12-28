@@ -185,8 +185,8 @@ with ingress allowed from:
 
 | App | Sources |
 |---|---|
-| joelst | pods in `cloudflared`; Traefik's pods |
-| metachat | pods in `cloudflared`; Traefik's pods |
+| joelst | Traefik's pods |
+| metachat | Traefik's pods |
 
 Traefik's own policy admits only cloudflared on its `public` entry point,
 which carries every tunnel route (`docs/design/skylab-traefik.md`).

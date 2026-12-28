@@ -53,6 +53,7 @@
         '/^ansible/roles/00-pxe/defaults/main\\.yaml$/',
         '/^ansible/playbooks/operator\\.yaml$/',
         '/^\\.github/workflows/.+\\.ya?ml$/',
+        '/^kubernetes/clusters/skylab/traefik/app/values\\.yaml$/',
       ],
       matchStrings: [
         '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( registryUrl=(?<registryUrl>\\S+))?( extractVersion=(?<extractVersion>\\S+))?\\n\\s*[A-Za-z_]+[=:] ?"?(?<currentValue>[^"\\s]+)"?',

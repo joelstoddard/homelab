@@ -6,6 +6,7 @@ resources:
   - networkpolicy.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - bouncer-key.sops.yaml
 # values.yaml -> the ConfigMap the HelmRelease reads via valuesFrom; the watch
 # label makes helm-controller reconcile on content changes.
 configMapGenerator:

@@ -48,6 +48,8 @@ PIHOLE_PASSWORD_COPIES := $(HOME_TREE)/nebula-sync/app/secret.sops.yaml \
 # Skylab holds its own copy of both passwords, one repository between them.
 RESTIC_SECRETS     := $(HOME_TREE)/restic-server/app/secret.sops.yaml clusters/skylab/backup/app/secret.sops.yaml
 CLUSTER_SECRETS    := $(HOME_TREE)/cluster-secrets/app/secrets.sops.yaml
+# The CrowdSec bouncer key: Traefik's copy and LAPI's, one value.
+BOUNCER_KEYS       := clusters/skylab/traefik/app/bouncer-key.sops.yaml clusters/skylab/crowdsec/app/bouncer-key.sops.yaml
 # Which NetBox object each address key of cluster-secrets copies.
 NETBOX_MAPPING     := $(HOME_TREE)/cluster-secrets/netbox.json
 TS_ROUTES_FILE     := $(HOME_TREE)/tailscale/app/deployment.yaml
@@ -67,7 +69,7 @@ help:
 	@echo "              OCIRepository matches CILIUM_VERSION, kubectl kustomize builds each root and"
 	@echo "              every */app, every Flux path stays in its own tree, kubernetes/ holds no"
 	@echo "              manifest, the root lint-sops passes, every *.json parses, and every"
-	@echo "              PIHOLE_PASSWORD copy matches its source and the address keys of cluster-secrets"
+	@echo "              PIHOLE_PASSWORD copy matches its source, the two CrowdSec bouncer keys match, and the address keys of cluster-secrets"
 	@echo "              match NetBox (need the age key, NETBOX_API and NETBOX_TOKEN), only the write routes on the ingest entry point, and skylab's NodePort bind, metadata deny, app egress policies and"
 	@echo "              no NodePort/LB Service."
 	@echo "  lint-offline - lint without the age-key and NetBox comparisons: scripts/lint-kubernetes under"
@@ -125,6 +127,13 @@ lint: lint-offline
 		done; \
 	done
 	@echo ">> skylab's restic passwords match the home server's"
+	@a=; for f in $(BOUNCER_KEYS); do \
+		b=$$(sops -d --extract '["stringData"]["key"]' $$f) || exit 1; \
+		[ -n "$$b" ] && [ "$${a:-$$b}" = "$$b" ] || { \
+			echo "the CrowdSec bouncer key is empty or differs between: $(BOUNCER_KEYS); with two values Traefik gets no bans." >&2; exit 1; }; \
+		a=$$b; \
+	done
+	@echo ">> skylab's CrowdSec bouncer key copies match"
 	@sops -d --extract '["stringData"]["TALOS_NODE_SOURCE_RANGES"]' $(CLUSTER_SECRETS) | python3 -c 'import ipaddress, json, sys; r = json.load(sys.stdin); sys.exit(not (r and all(ipaddress.ip_network(c).prefixlen == 32 for c in r)))' || { \
 		echo "TALOS_NODE_SOURCE_RANGES in $(CLUSTER_SECRETS) must be a non-empty JSON list of /32s." >&2; \
 		exit 1; }
