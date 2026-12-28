@@ -144,10 +144,9 @@ Glance has a tile in its Tools group.
 ## Images
 
 Every image is pinned by digest. The app takes dated release tags. The
-helpers publish commit-SHA tags (and `cors-anywhere` only `latest`), which
-Renovate cannot order as versions, so it updates their digests on the same
-tag and never moves them to a newer commit tag. Bumping a helper means
-reading its repository's history and changing the tag and digest by hand.
+helpers publish only commit-SHA tags and `latest`. Renovate cannot order
+commit tags as versions, so the helpers pin `latest` by digest, and Renovate
+opens a PR when `latest` moves.
 
 ## Traps
 
