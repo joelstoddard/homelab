@@ -40,7 +40,7 @@
           ]
         }
       },
-      "description": "CrowdSec pods (LAPI and agent) skylab's Alloy scrapes. 0 or No data means detection is off, or skylab's push stopped.",
+      "description": "CrowdSec pods skylab's Alloy scrapes: the agent and LAPI, so 2 is healthy. Below 2, one component is down; No data means both are, or skylab's push stopped.",
       "gridPos": {
         "h": 4,
         "w": 4,
