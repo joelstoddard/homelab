@@ -228,7 +228,7 @@ the constraints of the stack apply throughout: a public repo (no address or doma
   while blocking is disabled on a timer, because v6 reports the time
   left as a float; that error returns quickly and does not wedge it.
 - **The agent side is Ansible.** An `alloy` library role beside `proxmox` and
-  `talos`, pinned to `alloy_version` `1.19.2-1`, dispatched from
+  `talos`, pinned to `alloy_version`, dispatched from
   `02-preflights` for hosts in group `alloy` — the NetBox tag `alloy`, the
   same mechanism as `pxe`. `make -C ansible check|apply TAGS=alloy` is the
   targeted run of that dispatch alone.

@@ -53,7 +53,7 @@ To add a host, tag it `alloy` in NetBox — no inventory file to edit. Run
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `alloy_version` | `1.19.2-1` | Must match the cluster's Alloy — see "Version pin" below. |
+| `alloy_version` | see `defaults/main.yaml` | Must match the cluster's Alloy — see "Version pin" below. |
 | `alloy_apt_key_url` | Grafana's apt signing key | |
 | `alloy_apt_repo` | Grafana's stable apt repo line | |
 | `alloy_scrape_interval` | `60s` | Node exporter scrape interval. |
@@ -105,7 +105,7 @@ simulates adding the backports source, so apt fails with `trixie-backports`
 
 ## Version pin
 
-`alloy_version` must match the chart the cluster runs
-(`kubernetes/clusters/homelab/alloy/app/alloy/helmrelease.yaml`'s chart version maps to an
-Alloy app version — see the comment in `defaults/main.yaml`). Check what the
-apt repo offers with `apt-cache madison alloy` and bump both together.
+`alloy_version` is the appVersion of the chart that the cluster runs
+(`ALLOY_CHART_VERSION` in `versions.env`), with the apt revision `-1`.
+Renovate bumps the chart and `alloy_version` in one PR. After the merge, run
+`make -C ansible apply TAGS=alloy`.
