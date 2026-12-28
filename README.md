@@ -25,7 +25,7 @@ This project can be broken down into layers, each owned by a top-level directory
 
     | Variable            | Purpose                                           |
     | ------------------- | ------------------------------------------------- |
-    | `NETBOX_API`        | NetBox base URL (alias of `NETBOX_URL`).          |
+    | `NETBOX_API`        | NetBox base URL.                                  |
     | `NETBOX_TOKEN`      | NetBox read-only personal access token.           |
     | `SOPS_AGE_KEY_FILE` | Path to the Age private key for SOPS decryption.  |
     

@@ -254,7 +254,7 @@ without installing Talos tooling — existing contexts win on a clash and
 your current context is left alone:
 
 ```bash
-make kubeconfig OPERATOR_SSH=<user>@<operator>
+make -C ansible kubeconfig OPERATOR_SSH=<user>@<operator>
 kubectl --context homelab get nodes
 ```
 

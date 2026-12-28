@@ -1243,10 +1243,9 @@ Always edit via `sops`. kustomize-controller does not verify the SOPS MAC by
 default, so a hand-edited plaintext field would still deploy — but local
 `sops -d` and `sops updatekeys` break on it.
 
-**`make -C kubernetes lint` fails if any `*.sops.yaml` lacks an `ENC[`
-marker**, naming each one, and the repo-root `make lint-sops` fails on any
-file a `.sops.yaml` rule covers that has no SOPS metadata or no encrypted
-value. CI runs the second on every pull request. Nothing in the cluster
+**The repo-root `make lint-sops` fails on any file a `.sops.yaml` rule covers
+that has no SOPS metadata or no encrypted value**, naming each one, and
+`make -C kubernetes lint` runs it. CI runs it on every pull request. Nothing in the cluster
 catches a missed `sops` pass: the decryptor skips a resource with no SOPS
 metadata, so a wholly plaintext Secret applies cleanly and its layer reports
 Ready, having published the values. This repo's history cannot be revoked,

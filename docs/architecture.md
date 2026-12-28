@@ -84,7 +84,7 @@ Three secret inputs (all SOPS-encrypted, committed):
 
 The OpenTofu `Makefile` decrypts these at apply time and exports them
 as `TF_VAR_*` env vars before iterating each `resources/*/` dir. It
-also requires `NETBOX_URL` and `NETBOX_TOKEN` to be exported, because
+also requires `NETBOX_API` and `NETBOX_TOKEN` to be exported, because
 the `k8s-vm` module reads VM identity (name, MAC, IP) from NetBox at
 plan time.
 
