@@ -43,7 +43,7 @@ as NetBox has it.
 
 | # | Who | What happens | Where to see it |
 |---|---|---|---|
-| 1 | EEPROM | `BOOT_ORDER=0xf42`, read right-to-left: **network**, then **USB**, then **restart** the list. Set once per Pi by `make apply-pi-eeprom` (or by `apply-pi-cutover`). | `sudo rpi-eeprom-config` on the Pi while it still runs Linux |
+| 1 | EEPROM | `BOOT_ORDER=0xf42`, read right-to-left: **network**, then **USB**, then **restart** the list. Set once per Pi by `make apply-pi-cutover`. | `sudo rpi-eeprom-config` on the Pi while it still runs Linux |
 | 2 | Pi firmware | DHCP with `client-arch 0`, vendor class `PXEClient:Arch:00000:UNDI:002001`. | `docker logs files-dnsmasq-1` → `PXE(<if>) <mac> proxy` (offered) or `… proxy-ignored` (not in the provision list) |
 | 3 | dnsmasq | Pi is in `talos_pi_provision_hosts` → `pxe-service "Raspberry Pi Boot"`; otherwise `dhcp-ignore` — total silence. | same log; `dhcp-mac=set:provision,<mac>` lines in the rendered `dnsmasq.conf` |
 | 4 | Pi firmware | **Ignored** → ~30–60 s network timeout → USB → local disk. **Offered** → TFTP `<serial>/start4.elf` (not found — normal), `start4.elf`, `config.txt`, `fixup4.dat`, `bcm2711-rpi-4-b.dtb`, `u-boot.bin`. | `dnsmasq-tftp: sent /var/tftp/…`. "Early terminate" / "failed sending" pairs and "not found" for `pieeprom.sig`, `recovery.elf`, `dt-blob.bin`, `cmdline.txt`, `armstub8-gic.bin`, `overlays/…` are **normal** — the firmware sizes files then re-fetches. |
@@ -93,7 +93,7 @@ closed — that is expected, not a fault.
 Doing it by hand, the same steps are:
 
 ```bash
-make -C ansible apply-pi-eeprom LIMIT=Zond                                             # stage 0xf42
+ssh admin@<zond-ip> sudo rpi-eeprom-config --edit                                      # set BOOT_ORDER=0xf42
 make -C ansible apply-pxe TAGS=pxe-server EXTRA_VARS='{"talos_pi_provision_hosts": ["Zond"]}'
 ssh admin@<zond-ip> sudo reboot                                                        # → maintenance
 make -C ansible apply-pxe TAGS=pxe-server EXTRA_VARS='{"talos_pi_provision_hosts": []}' # CLOSE first
@@ -275,6 +275,6 @@ after `apply-config` there is no SSH and the disk is Talos.
   operator bakes into `u-boot.bin`.
 - `ansible/roles/00-pxe/templates/uboot.cmd.j2` — the dispatcher.
 - `ansible/roles/00-pxe/files/unwrap-zboot.sh` — why the kernel is `.raw`.
-- `ansible/playbooks/pi-cutover.yaml`, `pi-eeprom-netboot.yaml` — the tools.
+- `ansible/playbooks/pi-cutover.yaml` — the tool.
 - [`talos-bootstrap.md`](./talos-bootstrap.md) — the cluster side.
 - [`pxe-flow.md`](./pxe-flow.md) — the x86 path and how the role is laid out.

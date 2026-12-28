@@ -32,9 +32,13 @@
   tags: [proxmox-install]
 
 - name: Run the alloy-group lifecycle.
+  # `apply`, as for zram: `TAGS=alloy` is the targeted run of this role.
   ansible.builtin.include_role:
     name: alloy
+    apply:
+      tags: [alloy]
   when: "'alloy' in group_names"
+  tags: [alloy]
 
 # Talos is intentionally NOT dispatched here. This play SSHes into hosts
 # with become; Talos nodes run no SSH daemon and no Python. The Talos

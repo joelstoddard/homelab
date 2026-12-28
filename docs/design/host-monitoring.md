@@ -230,9 +230,8 @@ the constraints of the stack apply throughout: a public repo (no address or doma
 - **The agent side is Ansible.** An `alloy` library role beside `proxmox` and
   `talos`, pinned to `alloy_version` `1.19.2-1`, dispatched from
   `02-preflights` for hosts in group `alloy` — the NetBox tag `alloy`, the
-  same mechanism as `pxe` — and also reachable directly via
-  `playbooks/alloy.yaml` / `make -C ansible check-alloy|apply-alloy` as the
-  targeted entry point.
+  same mechanism as `pxe`. `make -C ansible check|apply TAGS=alloy` is the
+  targeted run of that dispatch alone.
   `tasks/main.yaml` asserts `alloy_domain` and `alloy_hosts_password` are
   defined before doing anything else. It adds the Grafana apt repository,
   installs `alloy`, writes the push password to `/etc/alloy/hosts-password`
@@ -255,7 +254,7 @@ the constraints of the stack apply throughout: a public repo (no address or doma
   on every Debian-based host. glibc only moves on after a timeout, never on
   NXDOMAIN, so the fallback cannot mask the chain; when the VIP is
   unreachable each lookup stalls `timeout:2` and Alloy's WAL buffers.
-  The write routes sit idle until `make -C ansible apply-alloy` runs. The
+  The write routes sit idle until `make -C ansible apply TAGS=alloy` runs. The
   read-only PVE token it depends on comes from the `proxmox` library's
   `monitoring-token` task — user `alloy@pve`, role `PVEAuditor` on `/`,
   token `alloy` with `--privsep 0`, persisted as one string,
@@ -469,7 +468,7 @@ measured: the window holds no outage.
 - Anything on the LAN can inject syslog lines and graphite samples at the
   shared LB address: both protocols are plaintext and unauthenticated, and
   the gateway accepts whatever arrives.
-- `check-alloy` only works once Alloy and `smartctl_exporter` are already
+- `check TAGS=alloy` only works once Alloy and `smartctl_exporter` are already
   installed: on a fresh host `/etc/default/alloy` and
   `/etc/alloy/config.alloy` don't exist yet, check mode can't edit or
   template a file that isn't there, and it only simulates adding the

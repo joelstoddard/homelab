@@ -1,7 +1,7 @@
 ---
 # Stage BOOT_ORDER on a Raspberry Pi 4's bootloader EEPROM (flashed by the
-# firmware on the next reboot). Shared by pi-eeprom-netboot.yaml (stage only)
-# and pi-cutover.yaml (stage, then drive the whole netboot → install flow).
+# firmware on the next reboot). The first step of pi-cutover.yaml, which then
+# drives the whole netboot → install flow.
 #
 # Runs on the Pi's CURRENT OS over SSH with become — it needs
 # rpi-eeprom-config, so it only applies before the first Talos install (and
