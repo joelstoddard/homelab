@@ -65,8 +65,8 @@ CI (`.github/workflows/lint.yaml`, every pull request and every push to
 `main`) runs `make lint-sops`, `make -C opentofu fmt`,
 `make -C kubernetes lint-offline` and `make -C ansible build lint`, cheapest
 first. None needs a secret: the repo is public, and CI holds no age key.
-OpenTofu comes from `TOFU_VERSION` in `install.sh`, kubectl from
-`KUBERNETES_VERSION` in `versions.env`, Python is 3.13.
+OpenTofu and kubectl come from `TOFU_VERSION` and `KUBERNETES_VERSION` in
+`versions.env`, Python is 3.13.
 
 `make help` at the root prints this list — kept in sync with the targets
 themselves.

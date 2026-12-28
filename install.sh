@@ -10,6 +10,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib/fetch-verified.sh
 . "${SCRIPT_DIR}/scripts/lib/fetch-verified.sh"
+# Every tool version is pinned in versions.env, shared with Ansible, OpenTofu
+# and CI. Bump there, not here.
+# shellcheck source=versions.env
+. "${SCRIPT_DIR}/versions.env"
 
 if [[ $EUID -ne 0 ]]; then
     echo "Please run as root (e.g. sudo ./install.sh)" >&2
@@ -41,15 +45,90 @@ if [[ -z "$CODENAME" ]]; then
     exit 1
 fi
 
+ARCH="$(dpkg --print-architecture)"
+case "$ARCH" in
+    amd64|arm64) ;;
+    *) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;
+esac
+
+# What install.sh adds, one entry per line, for uninstall.sh to undo: `files`
+# it writes, `packages` it names that the host did not have, and `docker-users` it
+# put in the docker group.
+STATE_DIR=/var/lib/homelab-operator
+mkdir -p "$STATE_DIR"
+
+# record <list> <entry>...
+record() {
+    local list="$STATE_DIR/$1" entry
+    shift
+    touch "$list"
+    for entry in "$@"; do
+        grep -qxF -- "$entry" "$list" || echo "$entry" >> "$list"
+    done
+}
+
+installed() {
+    [[ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$1" 2>/dev/null)" == ii* ]]
+}
+
+# apt_install [-f <file.deb>] <package>...
+# Records the named packages the host lacks. uninstall.sh purges those and
+# lets apt autoremove their dependencies, which keeps the base system whole.
+apt_install() {
+    local pkg new=() target=("$@")
+    if [[ "$1" == -f ]]; then
+        target=("$2")
+        shift 2
+    fi
+    for pkg in "$@"; do
+        installed "$pkg" || new+=("$pkg")
+    done
+    apt-get install -y "${target[@]}"
+    [[ ${#new[@]} -eq 0 ]] || record packages "${new[@]}"
+}
+
+# install_release <version> <url> <sums_url> <tar member> <command> [version argv...]
+# Skips the download when the command already reports the pinned version;
+# matching the bare number ignores a leading v. The asset's suffix says how it
+# installs: a .deb through apt, a .tar.gz by its one member, anything else as
+# the binary itself.
+install_release() {
+    local version="$1" url="$2" sums_url="$3" member="$4" asset="${2##*/}" tmp
+    shift 4
+    [[ "$asset" == *.deb ]] || record files "/usr/local/bin/$1"
+    if command -v "$1" >/dev/null 2>&1 && "$@" 2>&1 | grep -qF -- "${version#v}"; then
+        echo ">> $1 ${version} already installed"
+        return
+    fi
+    echo ">> Installing $1 ${version} from its upstream release"
+    tmp="$(mktemp -d)"
+    chmod 0755 "$tmp"
+    fetch_verified "$url" "$sums_url" "$asset" "$tmp/$asset"
+    case "$asset" in
+        *.deb)
+            apt_install -f "$tmp/$asset" "$1"
+            ;;
+        *.tar.gz)
+            tar -xzf "$tmp/$asset" -C "$tmp" "$member"
+            install -m 0755 "$tmp/$member" "/usr/local/bin/$1"
+            ;;
+        *)
+            install -m 0755 "$tmp/$asset" "/usr/local/bin/$1"
+            ;;
+    esac
+    rm -rf "$tmp"
+}
+
 echo ">> Updating apt cache"
 apt-get update
 
-echo ">> Installing base tooling (curl, ca-certificates, gnupg, python3-venv, git, make, rsync, jq, openssl, sudo, ssh)"
 # arp-scan: the talos role finds maintenance-mode nodes by MAC on the LAN.
-apt-get install -y \
+# age decrypts the SOPS files, with sops below.
+echo ">> Installing base tooling from apt"
+apt_install \
     ca-certificates curl gnupg \
     python3 python3-pip python3-venv \
-    git make rsync arp-scan jq openssl sudo openssh-client
+    git make rsync arp-scan jq openssl sudo openssh-client age
 
 # The PXE and Talos plays become root on localhost without -K (docs/setup.md).
 # The file name has no dot: sudo skips any sudoers.d file whose name has one.
@@ -59,140 +138,46 @@ echo "${TARGET_USER} ALL=(ALL) NOPASSWD: ALL" > "$SUDOERS_TMP"
 visudo -cqf "$SUDOERS_TMP"
 install -m 0440 "$SUDOERS_TMP" /etc/sudoers.d/homelab-operator
 rm -f "$SUDOERS_TMP"
+record files /etc/sudoers.d/homelab-operator
 
-# Skip a download when the installed binary reports the pinned version.
-# Matching the bare number ignores a leading v; argv mirrors verify() below.
-have_version() {
-    local want="${1#v}"
-    shift
-    command -v "$1" >/dev/null 2>&1 || return 1
-    "$@" 2>&1 | grep -qF -- "$want"
-}
+# None of these is packaged for Debian or Ubuntu, so each comes from its
+# upstream release, checked against that release's checksum file.
 
-# age + sops decrypt the per-host secrets under
-# ansible/inventory/host_vars/*.sops.yaml at apply time, via the
-# community.sops.load_vars pre-task in each playbook.
-# age is in apt; sops isn't packaged for Debian/Ubuntu, so pull the
-# upstream binary. Bump SOPS_VERSION when operator workstations move.
-echo ">> Installing age (encrypted host_vars decryption)"
-apt-get install -y age
+# sops decrypts the *.sops.yaml files at apply time (community.sops.load_vars).
+rel="https://github.com/getsops/sops/releases/download/${SOPS_VERSION}"
+install_release "$SOPS_VERSION" "${rel}/sops-${SOPS_VERSION}.linux.${ARCH}" \
+    "${rel}/sops-${SOPS_VERSION}.checksums.txt" "" sops --version
 
-# renovate: datasource=github-releases depName=getsops/sops
-SOPS_VERSION="v3.13.3"
-SOPS_ARCH="$(dpkg --print-architecture)"
-if have_version "$SOPS_VERSION" sops --version; then
-    echo ">> sops ${SOPS_VERSION} already installed"
-else
-    echo ">> Installing sops ${SOPS_VERSION} from upstream release"
-    SOPS_REL="https://github.com/getsops/sops/releases/download/${SOPS_VERSION}"
-    fetch_verified "${SOPS_REL}/sops-${SOPS_VERSION}.linux.${SOPS_ARCH}" \
-        "${SOPS_REL}/sops-${SOPS_VERSION}.checksums.txt" \
-        "sops-${SOPS_VERSION}.linux.${SOPS_ARCH}" /usr/local/bin/sops
-fi
+rel="https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}"
+install_release "$TOFU_VERSION" "${rel}/tofu_${TOFU_VERSION}_${ARCH}.deb" \
+    "${rel}/tofu_${TOFU_VERSION}_SHA256SUMS" "" tofu --version
 
-# tofu isn't in apt for Debian/Ubuntu; pull the upstream .deb release.
-# Bump TOFU_VERSION when operator workstations move.
-# renovate: datasource=github-releases depName=opentofu/opentofu extractVersion=^v(?<version>.+)$
-TOFU_VERSION="1.13.13"
-TOFU_ARCH="$(dpkg --print-architecture)"
-if have_version "$TOFU_VERSION" tofu --version; then
-    echo ">> OpenTofu ${TOFU_VERSION} already installed"
-else
-    echo ">> Installing OpenTofu ${TOFU_VERSION} from upstream .deb release"
-    TOFU_DEB="$(mktemp --suffix=.deb)"
-    TOFU_REL="https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}"
-    fetch_verified "${TOFU_REL}/tofu_${TOFU_VERSION}_${TOFU_ARCH}.deb" \
-        "${TOFU_REL}/tofu_${TOFU_VERSION}_SHA256SUMS" \
-        "tofu_${TOFU_VERSION}_${TOFU_ARCH}.deb" "$TOFU_DEB"
-    apt-get install -y "$TOFU_DEB"
-    rm -f "$TOFU_DEB"
-fi
+# talosctl drives the Talos nodes (ansible/roles/talos); kubectl the cluster.
+rel="https://github.com/siderolabs/talos/releases/download/${TALOS_VERSION}"
+install_release "$TALOS_VERSION" "${rel}/talosctl-linux-${ARCH}" \
+    "${rel}/sha256sum.txt" "" talosctl version --client
 
-# talosctl drives Talos config generation, apply, bootstrap, and kubeconfig
-# retrieval (ansible/roles/talos). kubectl talks to the resulting cluster.
-# Neither is packaged for Debian/Ubuntu; pull the upstream release binaries.
-# Versions come from repo-root versions.env — the single source shared with
-# Ansible and OpenTofu. Bump there, not here.
-# shellcheck disable=SC1091
-. "${SCRIPT_DIR}/versions.env"
-TALOSCTL_VERSION="${TALOS_VERSION}"
-KUBECTL_VERSION="${KUBERNETES_VERSION}"
-case "$(dpkg --print-architecture)" in
-    amd64) GOARCH="amd64" ;;
-    arm64) GOARCH="arm64" ;;
-    *) echo "Unsupported arch for talosctl/kubectl: $(dpkg --print-architecture)" >&2; exit 1 ;;
-esac
+url="https://dl.k8s.io/release/${KUBERNETES_VERSION}/bin/linux/${ARCH}/kubectl"
+install_release "$KUBERNETES_VERSION" "$url" "${url}.sha256" "" kubectl version --client
 
-if have_version "$TALOSCTL_VERSION" talosctl version --client; then
-    echo ">> talosctl ${TALOSCTL_VERSION} already installed"
-else
-    echo ">> Installing talosctl ${TALOSCTL_VERSION} from upstream release"
-    TALOS_REL="https://github.com/siderolabs/talos/releases/download/${TALOSCTL_VERSION}"
-    fetch_verified "${TALOS_REL}/talosctl-linux-${GOARCH}" "${TALOS_REL}/sha256sum.txt" \
-        "talosctl-linux-${GOARCH}" /usr/local/bin/talosctl
-fi
+# flux regenerates each gotk-components.yaml on a version bump
+# (kubernetes/Makefile). The release file names carry no v.
+rel="https://github.com/fluxcd/flux2/releases/download/${FLUX_VERSION}"
+install_release "$FLUX_VERSION" "${rel}/flux_${FLUX_VERSION#v}_linux_${ARCH}.tar.gz" \
+    "${rel}/flux_${FLUX_VERSION#v}_checksums.txt" flux flux --version
 
-if have_version "$KUBECTL_VERSION" kubectl version --client; then
-    echo ">> kubectl ${KUBECTL_VERSION} already installed"
-else
-    echo ">> Installing kubectl ${KUBECTL_VERSION} from upstream release"
-    KUBECTL_URL="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${GOARCH}/kubectl"
-    fetch_verified "$KUBECTL_URL" "${KUBECTL_URL}.sha256" kubectl /usr/local/bin/kubectl
-fi
-
-# flux regenerates kubernetes/clusters/homelab/flux-system/gotk-components.yaml on version bumps
-# and drives day-2 GitOps operations (kubernetes/Makefile). The release tarball
-# is not v-prefixed and holds a single `flux` binary.
-if have_version "$FLUX_VERSION" flux --version; then
-    echo ">> flux ${FLUX_VERSION} already installed"
-else
-    echo ">> Installing flux ${FLUX_VERSION} from upstream release"
-    FLUX_REL="https://github.com/fluxcd/flux2/releases/download/${FLUX_VERSION}"
-    FLUX_TGZ="flux_${FLUX_VERSION#v}_linux_${GOARCH}.tar.gz"
-    fetch_verified "${FLUX_REL}/${FLUX_TGZ}" "${FLUX_REL}/flux_${FLUX_VERSION#v}_checksums.txt" \
-        "$FLUX_TGZ" "/tmp/${FLUX_TGZ}"
-    tar -xzf "/tmp/${FLUX_TGZ}" -C /usr/local/bin flux
-    rm -f "/tmp/${FLUX_TGZ}"
-fi
-
-# helm seeds Cilium once, right after `talosctl bootstrap` (ansible/roles/talos
-# tasks/cni.yaml) — Flux owns it afterwards, see docs/design/cilium-bootstrap.md.
-# Pinned here like sops/tofu: nothing else consumes the version. Helm 4 needs
-# kubernetes.core >= 6.5.0 (ansible/collections/requirements.yaml). The tarball
-# nests the binary under linux-<arch>/.
-# renovate: datasource=github-releases depName=helm/helm
-HELM_VERSION="v4.3.3"
-if have_version "$HELM_VERSION" helm version; then
-    echo ">> helm ${HELM_VERSION} already installed"
-else
-    echo ">> Installing helm ${HELM_VERSION} from upstream release"
-    HELM_TGZ="helm-${HELM_VERSION}-linux-${GOARCH}.tar.gz"
-    fetch_verified "https://get.helm.sh/${HELM_TGZ}" "https://get.helm.sh/${HELM_TGZ}.sha256sum" \
-        "$HELM_TGZ" "/tmp/${HELM_TGZ}"
-    tar -xzf "/tmp/${HELM_TGZ}" -C /usr/local/bin --strip-components=1 "linux-${GOARCH}/helm"
-    rm -f "/tmp/${HELM_TGZ}"
-fi
+# helm seeds Cilium once, right after `talosctl bootstrap`
+# (docs/design/cilium-bootstrap.md).
+url="https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz"
+install_release "$HELM_VERSION" "$url" "${url}.sha256sum" "linux-${ARCH}/helm" helm version
 
 # hcloud-upload-image uploads skylab's Talos snapshot to Hetzner
 # (`make -C opentofu skylab-image`, docs/design/skylab-provisioning.md).
-# Pinned here like helm: nothing else consumes the version.
-HCLOUD_UPLOAD_IMAGE_VERSION="v1.5.0"
-case "$GOARCH" in
-    amd64) HUI_ARCH="x86_64" ;;
-    arm64) HUI_ARCH="arm64" ;;
-esac
-if have_version "$HCLOUD_UPLOAD_IMAGE_VERSION" hcloud-upload-image --version; then
-    echo ">> hcloud-upload-image ${HCLOUD_UPLOAD_IMAGE_VERSION} already installed"
-else
-    echo ">> Installing hcloud-upload-image ${HCLOUD_UPLOAD_IMAGE_VERSION} from upstream release"
-    HUI_REL="https://github.com/apricote/hcloud-upload-image/releases/download/${HCLOUD_UPLOAD_IMAGE_VERSION}"
-    HUI_TGZ="hcloud-upload-image_Linux_${HUI_ARCH}.tar.gz"
-    fetch_verified "${HUI_REL}/${HUI_TGZ}" \
-        "${HUI_REL}/hcloud-upload-image_${HCLOUD_UPLOAD_IMAGE_VERSION#v}_checksums.txt" \
-        "$HUI_TGZ" "/tmp/${HUI_TGZ}"
-    tar -xzf "/tmp/${HUI_TGZ}" -C /usr/local/bin hcloud-upload-image
-    rm -f "/tmp/${HUI_TGZ}"
-fi
+rel="https://github.com/apricote/hcloud-upload-image/releases/download/${HCLOUD_UPLOAD_IMAGE_VERSION}"
+install_release "$HCLOUD_UPLOAD_IMAGE_VERSION" \
+    "${rel}/hcloud-upload-image_Linux_${ARCH/amd64/x86_64}.tar.gz" \
+    "${rel}/hcloud-upload-image_${HCLOUD_UPLOAD_IMAGE_VERSION#v}_checksums.txt" \
+    hcloud-upload-image hcloud-upload-image --version
 
 echo ">> Installing Docker apt key + repo (${DOCKER_REPO_DISTRO}/${CODENAME})"
 install -m 0755 -d /etc/apt/keyrings
@@ -200,60 +185,33 @@ curl -fsSL "https://download.docker.com/linux/${DOCKER_REPO_DISTRO}/gpg" \
     -o /etc/apt/keyrings/docker.asc
 chmod a+r /etc/apt/keyrings/docker.asc
 cat >/etc/apt/sources.list.d/docker.list <<EOF
-deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${DOCKER_REPO_DISTRO} ${CODENAME} stable
+deb [arch=${ARCH} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${DOCKER_REPO_DISTRO} ${CODENAME} stable
 EOF
+record files /etc/apt/keyrings/docker.asc /etc/apt/sources.list.d/docker.list
 apt-get update
 
 echo ">> Installing Docker engine + compose plugin"
-apt-get install -y \
+apt_install \
     docker-ce docker-ce-cli containerd.io \
     docker-buildx-plugin docker-compose-plugin
 
 echo ">> Enabling docker daemon"
 systemctl enable --now docker
 
-echo ">> Adding ${TARGET_USER} to docker group"
-usermod -aG docker "$TARGET_USER"
+if ! id -nG "$TARGET_USER" | tr ' ' '\n' | grep -qx docker; then
+    echo ">> Adding ${TARGET_USER} to docker group"
+    usermod -aG docker "$TARGET_USER"
+    record docker-users "$TARGET_USER"
+fi
 
 echo
 echo ">> Verifying install"
 fail=0
-verify() {
-    # $1: command name to test for. $2 (optional): version-printing argv.
-    local cmd="$1"
-    shift
-    if ! command -v "$cmd" >/dev/null 2>&1; then
-        echo "  MISSING: $cmd" >&2
-        fail=1
-        return
-    fi
-    if [[ $# -eq 0 ]]; then
-        echo "  ok: $("$cmd" --version 2>&1 | head -n1)"
-    else
-        echo "  ok: $("$cmd" "$@" 2>&1 | head -n1)"
-    fi
-}
-verify docker
-docker compose version >/dev/null 2>&1 \
-    && echo "  ok: $(docker compose version 2>&1 | head -n1)" \
-    || { echo "  MISSING: docker compose plugin" >&2; fail=1; }
-verify sops
-verify tofu
-verify talosctl version --client
-verify kubectl version --client
-verify flux --version
-verify helm version
-verify hcloud-upload-image --version
-verify age
-verify python3
-verify git
-verify make
-verify jq
-verify openssl version
-verify sudo
-verify ssh -V
-verify rsync
-verify arp-scan
+for cmd in docker age python3 git make jq openssl sudo ssh rsync arp-scan \
+    sops tofu talosctl kubectl flux helm hcloud-upload-image; do
+    command -v "$cmd" >/dev/null 2>&1 || { echo "  MISSING: $cmd" >&2; fail=1; }
+done
+docker compose version >/dev/null 2>&1 || { echo "  MISSING: docker compose plugin" >&2; fail=1; }
 
 # Python 3.13+ matches ansible/Makefile's PYTHON_MIN_VERSION floor.
 if python3 -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 13) else 1)' 2>/dev/null; then

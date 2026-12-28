@@ -39,7 +39,7 @@ jobs:
         run: |
           go install "filippo.io/age/cmd/age-keygen@${AGE_VERSION}"
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-          v=$(sed -n 's/^SOPS_VERSION="\(.*\)"$/\1/p' install.sh)
+          v=$(sed -n 's/^SOPS_VERSION=//p' versions.env)
           base="https://github.com/getsops/sops/releases/download/${v}"
           curl -fsSLO "$base/sops-${v}.linux.amd64"
           curl -fsSL "$base/sops-${v}.checksums.txt" | grep " sops-${v}.linux.amd64$" | sha256sum --check

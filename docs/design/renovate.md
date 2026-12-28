@@ -6,7 +6,7 @@ release. Every merge is manual.
 
 ## Problem
 
-Versions live in many places: `versions.env`, `install.sh`, Ansible role
+Versions live in many places: `versions.env`, Ansible role
 defaults, Compose files, OpenTofu `versions.tf`, Kubernetes manifests and
 HelmReleases. Nothing reports when one falls behind, so bumps happen only
 when something breaks.
@@ -122,7 +122,7 @@ when something breaks.
 
 - **Annotated pins.** A pin that no built-in manager reads carries a
   `# renovate: datasource=… depName=…` comment on the line above it:
-  `versions.env`, the `install.sh` tool versions, and the Pi netboot
+  `versions.env` (the `install.sh` tool versions included), the Pi netboot
   `uboot_version` and `rpi_firmware_version`, the operator's
   `operator_tailscale_version` (Tailscale's apt repository, because a GitHub
   release can have no apt package), and
