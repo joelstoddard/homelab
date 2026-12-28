@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""Lint every kubernetes/clusters/* tree without a key, a token or a cluster.
+
+    scripts/lint-kubernetes [repo-root]
+
+One function per guard. Every guard runs and every failure is printed, then exit 1 if
+any failed. Needs PyYAML (the Ansible venv has it) and kubectl. The pins come from
+repo-root versions.env.
+"""
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+
+import yaml
+
+
+VERSION_KEYS = ("FLUX_VERSION", "CILIUM_VERSION", "ALLOY_CHART_VERSION")
+COMPONENTS = "flux-system/gotk-components.yaml"
+SYNC = "flux-system/gotk-sync.yaml"
+CILIUM_SOURCE = "cilium/app/ocirepository.yaml"
+# Home-only guards name the home tree, and skylab's the skylab tree.
+HOME = "clusters/homelab"
+SKYLAB = "clusters/skylab"
+ALLOY_CONFIG = f"{HOME}/alloy/app/config"
+ALLOY_RELEASES = (
+    f"{HOME}/alloy/app/alloy/helmrelease.yaml",
+    f"{HOME}/alloy/app/alloy-cluster/helmrelease.yaml",
+    f"{HOME}/alloy/app/alloy-events/helmrelease.yaml",
+    f"{HOME}/host-monitoring/app/alloy-gateway/helmrelease.yaml",
+    f"{HOME}/host-monitoring/app/alloy-talos/helmrelease.yaml",
+    f"{SKYLAB}/alloy/app/helmrelease.yaml",
+)
+TALOS_LOGS_SERVICE = f"{HOME}/host-monitoring/app/alloy-talos/service-talos-logs.yaml"
+INGEST_SERVICES = (
+    f"{HOME}/host-monitoring/app/alloy-gateway/service-syslog.yaml",
+    f"{HOME}/host-monitoring/app/graphite-exporter.yaml",
+)
+# The only routes skylab reaches over the tailnet (docs/design/skylab-monitoring.md).
+INGEST_ROUTES = f"{HOME}/monitoring/app/ingest/ingressroutes.yaml"
+RESTIC_ROUTE = f"{HOME}/restic-server/app/ingressroute.yaml"
+TRAEFIK_VALUES = f"{HOME}/traefik/app/values.yaml"
+GRAFANA_VALUES = f"{HOME}/monitoring/app/grafana/values.yaml"
+GLANCE_CONFIG = f"{HOME}/glance/app/config/glance.yml"
+GLANCE_ICONS = f"{HOME}/glance/app/icons"
+# A listed layer must carry a default-deny egress policy once it exists (docs/design/skylab-security.md).
+SKYLAB_EGRESS_LAYERS = ("joelst", "metachat", "forgejo", "cloudflared", "alloy", "traefik", "authelia",
+                        "kube-state-metrics", "backup")
+METADATA_RANGE = "169.254.0.0/16"
+
+NO_NODEPORT = "  allocateLoadBalancerNodePorts: false"
+NAMES_INGEST = re.compile(r'^\s*-\s*"?ingest"?\s*$|router\.entrypoints:.*[ ,"]ingest([,"]|$)', re.ASCII)
+ENTRY_POINT_END = re.compile(r"^  [a-z]*:$")
+KUBE_COMPONENTS = re.compile(r'^prometheus\.relabel "kube_components" {')
+GRAFANA_IMAGE = "image: docker.io/grafana/grafana:"
+ICON = r"^\s*-?\s*icon:\s*(auto-invert\s+)?"
+CDN_ICON = re.compile(f"{ICON}(di|mdi|si|sh):", re.ASCII)
+ASSET_ICON = re.compile(f"{ICON}/assets/", re.ASCII)
+FLUX_PATH = re.compile(r"^\s+path:", re.ASCII)
+
+
+class Failure(Exception):
+    """A guard's failure: what is wrong, then why it matters."""
+
+
+def read_lines(path):
+    # Only a newline ends a line, as in grep and sed; str.splitlines also splits on form feeds.
+    with open(path, encoding="utf-8", errors="surrogateescape", newline="") as f:
+        return f.read().removesuffix("\n").split("\n")
+
+
+def sed_range(lines, start, end):
+    """Return the lines `sed -n '/start/,/end/p'` prints."""
+    printed, inside = [], False
+    for line in lines:
+        if inside:
+            printed.append(line)
+            inside = not end.search(line)
+        elif start.search(line):
+            printed.append(line)
+            inside = True
+    return printed
+
+
+def kustomize(directory):
+    """Return the manifests `kubectl kustomize` renders; the tests replace this."""
+    done = subprocess.run(["kubectl", "kustomize", directory], capture_output=True, text=True)
+    if done.returncode:
+        raise Failure(f"kubectl kustomize {directory}: {done.stderr.strip()}")
+    return done.stdout
+
+
+def rendered(directory):
+    return [doc for doc in yaml.safe_load_all(kustomize(directory)) if isinstance(doc, dict)]
+
+
+def files_under(top, suffixes):
+    return sorted(os.path.join(directory, name) for directory, _, names in os.walk(top)
+                  for name in names if name.endswith(suffixes))
+
+
+def flux_components_version(tree, version):
+    # The header is the only place the generated file records its version.
+    path = f"{tree}/{COMPONENTS}"
+    if f"# Flux Version: {version}" not in read_lines(path):
+        raise Failure(f"{path} is not at {version}; run 'make generate'.")
+    return f"{path} at {version}"
+
+
+def cilium_chart_version(tree, version):
+    # The talos role seeds from CILIUM_VERSION, and Flux must adopt that chart, not upgrade or
+    # roll it back (docs/design/cilium-bootstrap.md).
+    path = f"{tree}/{CILIUM_SOURCE}"
+    if f'    tag: "{version}"' not in read_lines(path):
+        raise Failure(f"{path} is not at {version}; bump versions.env and the tag together.")
+    return f"{path} at {version}"
+
+
+def alloy_chart_versions(version):
+    for path in ALLOY_RELEASES:
+        if f'      version: "{version}"' not in read_lines(path):
+            raise Failure(f"{path} is not at chart {version}; every Alloy release and versions.env bump together.")
+    return f"every Alloy HelmRelease at chart {version}"
+
+
+def talos_logs_service():
+    lines = read_lines(TALOS_LOGS_SERVICE)
+    ranges = "  loadBalancerSourceRanges: ${TALOS_NODE_SOURCE_RANGES:=[127.0.0.1/32]}"
+    if ranges not in lines or NO_NODEPORT not in lines:
+        raise Failure(f"{TALOS_LOGS_SERVICE} must keep its deny-by-default source ranges and no NodePort, "
+                      "or the LAN can send Talos log lines.")
+    return "talos-logs admits only the nodes"
+
+
+def ingest_services():
+    for path in INGEST_SERVICES:
+        if NO_NODEPORT not in read_lines(path):
+            raise Failure(f"{path} must not allocate NodePorts, or its receiver listens on every node address too.")
+    return "syslog and graphite listen only on the ingest address"
+
+
+def ingest_routes_problem():
+    other = [f"{path}:{number}:{line}"
+             for path in files_under(HOME, "") if path not in (INGEST_ROUTES, RESTIC_ROUTE)
+             for number, line in enumerate(read_lines(path), 1) if NAMES_INGEST.search(line)]
+    if other or read_lines(INGEST_ROUTES).count("    - ingest") != 2 or read_lines(RESTIC_ROUTE).count("    - ingest") != 1:
+        found = "\n".join(other)
+        return (f"only the two routes in {INGEST_ROUTES} and the one in {RESTIC_ROUTE} may name the ingest entry point:\n"
+                f"{found}\nskylab reaches every route on it over the tailnet.")
+
+
+def default_entry_points_problem():
+    lines = read_lines(TRAEFIK_VALUES)
+    ports = (sed_range(lines, re.compile("^  web:"), ENTRY_POINT_END)
+             + sed_range(lines, re.compile("^  websecure:"), ENTRY_POINT_END))
+    if ports.count("    asDefault: true") != 2:
+        return (f"{TRAEFIK_VALUES} must set asDefault: true on web and websecure.\n"
+                "without a default entry point, a route that names none joins ingest.")
+
+
+def ingest_entry_point():
+    problems = [problem for problem in (ingest_routes_problem(), default_entry_points_problem()) if problem]
+    if problems:
+        raise Failure("\n".join(problems))
+    return "only the two write routes are on the ingest entry point"
+
+
+def kube_components_rules():
+    node, cluster = (
+        "\n".join(sed_range(read_lines(f"{ALLOY_CONFIG}/{name}"), KUBE_COMPONENTS, re.compile("^}"))).rstrip("\n")
+        for name in ("config.alloy", "cluster.alloy"))
+    if not node or node != cluster:
+        raise Failure("kube_components differs between config.alloy and cluster.alloy; "
+                      "kubelet and the control plane drop the same families.")
+    return "kube_components drop rules identical in config.alloy and cluster.alloy"
+
+
+def grafana_image_tags():
+    chart, in_image = [], False
+    for line in read_lines(GRAFANA_VALUES):
+        if line.startswith("image:"):
+            in_image = True
+            continue
+        if line and line[0] != " ":
+            in_image = False
+        if in_image and line.startswith("  tag:"):
+            chart.append((line.split() + [""])[1])
+    chart = "\n".join(chart).rstrip("\n")
+    installer = "\n".join(line.lstrip(" ").removeprefix(GRAFANA_IMAGE) for line in read_lines(GRAFANA_VALUES)
+                          if line.lstrip(" ").startswith(GRAFANA_IMAGE)).rstrip("\n")
+    if not chart or chart != installer:
+        raise Failure(f"{GRAFANA_VALUES}: image.tag ({chart}) and the plugin installer's tag ({installer}) differ; "
+                      "the plugin must install from Grafana's own image.")
+    return "Grafana and its plugin installer share one image tag"
+
+
+def glance_icons():
+    lines = read_lines(GLANCE_CONFIG)
+    cdn = "\n".join(f"{number}:{line}" for number, line in enumerate(lines, 1) if CDN_ICON.search(line))
+    if cdn:
+        raise Failure(f"{GLANCE_CONFIG} loads an icon from a CDN:\n{cdn}\n"
+                      f'add the SVG to {GLANCE_ICONS} and name /assets/<file>; see docs/design/glance.md, "Icons".')
+    listed = read_lines(f"{GLANCE_ICONS}/kustomization.yaml")
+    for asset in (word for line in lines if ASSET_ICON.search(line) for word in ASSET_ICON.sub("", line).split()):
+        if not os.path.isfile(f"{GLANCE_ICONS}/{asset}") or f"      - {asset}" not in listed:
+            raise Failure(f"{GLANCE_CONFIG} names /assets/{asset}, which is not a file listed in "
+                          f"{GLANCE_ICONS}/kustomization.yaml.")
+    return "every Glance icon is served from the glance-icons ConfigMap"
+
+
+def no_stray_manifest():
+    # Both sync objects are flux-system/flux-system, so a manifest Flux's generated root picks up
+    # at kubernetes/ applies one cluster's sync onto the other and prunes it.
+    stray = []
+    for directory, subdirectories, names in os.walk("."):
+        if directory == "./clusters":
+            subdirectories.clear()
+        stray += [f"{directory}/{name}" for name in names if name.endswith((".yaml", ".yml", ".json"))]
+    if stray:
+        raise Failure(f"manifest outside a cluster tree: {' '.join(sorted(stray))}\n"
+                      "Flux generates a root for a path with no kustomization.yaml and would apply it.")
+    return "kubernetes/ holds no kustomization.yaml and no manifest outside clusters/*/"
+
+
+def build_directories(tree):
+    # A root build only reaches each layer's Flux Kustomization CR, so every */app is built too.
+    return [tree, *sorted(glob.glob(f"{tree}/*/app"))]
+
+
+def kustomize_builds(directory):
+    kustomize(directory)
+    return f"kubectl kustomize {directory} builds"
+
+
+def skylab_nodeport_bind():
+    path = f"{SKYLAB}/cilium/app/values.yaml"
+    lines = read_lines(path)
+    block = sed_range(lines, re.compile("^nodePort:"), re.compile("^[^ #]"))
+    addresses = [line for line in block if line.startswith("  addresses:")]
+    if sum(line.startswith("nodePort:") for line in lines) != 1 or addresses != ['  addresses: ["127.0.0.0/8"]']:
+        raise Failure(f'{path} must set nodePort.addresses to exactly ["127.0.0.0/8"].\n'
+                      "it keeps every NodePort off skylab's public address, where Cilium answers before the Talos firewall.")
+    return "skylab's Cilium binds NodePorts to 127.0.0.0/8 only"
+
+
+def denies_metadata(doc):
+    spec = doc.get("spec") or {}
+    return (doc.get("kind") == "CiliumClusterwideNetworkPolicy" and spec.get("endpointSelector") == {}
+            and any(target.get("cidr") == METADATA_RANGE
+                    for rule in spec.get("egressDeny") or [] for target in rule.get("toCIDRSet") or []))
+
+
+def skylab_metadata_deny():
+    applied = "  - cilium-policies/ks.yaml" in read_lines(f"{SKYLAB}/kustomization.yaml")
+    if not applied or not any(denies_metadata(doc) for doc in rendered(f"{SKYLAB}/cilium-policies/app")):
+        raise Failure("skylab has no Flux-applied CiliumClusterwideNetworkPolicy denying every endpoint egress to "
+                      f"{METADATA_RANGE}.\n"
+                      "it keeps pods from reading the machine config, cluster CA keys included, off the metadata service.")
+    return "skylab's metadata-service deny is applied by Flux"
+
+
+def denies_egress_by_default(doc, namespace):
+    spec = doc.get("spec") or {}
+    return (doc.get("kind") == "CiliumNetworkPolicy" and (doc.get("metadata") or {}).get("namespace") == namespace
+            and spec.get("endpointSelector") == {} and bool(spec.get("egress"))
+            and (spec.get("enableDefaultDeny") or {}).get("egress") is not False)
+
+
+def skylab_egress_policy(layer):
+    if not os.path.isdir(f"{SKYLAB}/{layer}"):
+        return None
+    if not any(denies_egress_by_default(doc, layer) for doc in rendered(f"{SKYLAB}/{layer}/app")):
+        raise Failure(f"{SKYLAB}/{layer} has no default-deny egress CiliumNetworkPolicy over its whole namespace.\n"
+                      "it keeps the app off the tailnet, the metadata service and every port it does not need.")
+    return f"skylab's {layer} carries a default-deny egress policy"
+
+
+def skylab_no_published_service():
+    for directory in build_directories(SKYLAB):
+        for doc in rendered(directory):
+            if doc.get("kind") == "Service" and (doc.get("spec") or {}).get("type") in ("NodePort", "LoadBalancer"):
+                raise Failure(f"{directory} declares a NodePort or LoadBalancer Service.\n"
+                              "skylab publishes nothing through a Service: "
+                              "cloudflared dials out and coturn is on hostNetwork.")
+    return f"no NodePort or LoadBalancer Service under {SKYLAB}"
+
+
+def flux_paths(tree):
+    # Both sync objects are flux-system/flux-system, so a path that leaves its own tree applies
+    # one cluster's sync onto the other and prunes it.
+    inside = re.compile(rf"path: \./kubernetes/{re.escape(tree)}(/|$)")
+    sync = f"{tree}/{SYNC}"
+    outside = [f"{path}:{line}" for path in (*sorted(glob.glob(f"{tree}/*/ks.yaml")), sync)
+               for line in read_lines(path) if FLUX_PATH.search(line) and not inside.search(line)]
+    if outside:
+        found = "\n".join(outside)
+        raise Failure(f"Flux path outside ./kubernetes/{tree}:\n{found}")
+    if not any(re.search(rf"^\s+path: \./kubernetes/{re.escape(tree)}$", line, re.ASCII) for line in read_lines(sync)):
+        raise Failure(f"{sync} does not sync ./kubernetes/{tree}.")
+    return f"every Flux path in {tree} stays inside ./kubernetes/{tree}"
+
+
+def secrets_use_string_data():
+    raw = [path for path in files_under(".", ".sops.yaml") if any(line.startswith("data:") for line in read_lines(path))]
+    if raw:
+        found = "\n".join(raw)
+        raise Failure(f"Secret uses data: (needs base64):{found}\n"
+                      "use stringData:, which takes raw values; a raw value under data: fails the Flux apply.")
+    return "every *.sops.yaml Secret uses stringData"
+
+
+def json_parses():
+    for path in files_under("clusters", ".json"):
+        try:
+            with open(path) as f:
+                json.load(f)
+        except ValueError:
+            raise Failure(f"{path} is not valid JSON.") from None
+    return "every *.json parses"
+
+
+def read_versions(path):
+    with open(path) as f:
+        pins = dict(line.strip().split("=", 1) for line in f if "=" in line and not line.startswith("#"))
+    missing = [key for key in VERSION_KEYS if not pins.get(key)]
+    if missing:
+        sys.exit(f"lint-kubernetes: {', '.join(missing)} missing from {path}.")
+    return pins
+
+
+def checks(trees, pins):
+    """Return every (guard, arguments) pair, in the order its lines print."""
+    per_tree = [check for tree in trees for check in (
+        (flux_components_version, (tree, pins["FLUX_VERSION"])), (cilium_chart_version, (tree, pins["CILIUM_VERSION"])))]
+    return [
+        *per_tree,
+        (alloy_chart_versions, (pins["ALLOY_CHART_VERSION"],)),
+        (talos_logs_service, ()),
+        (ingest_services, ()),
+        (ingest_entry_point, ()),
+        (kube_components_rules, ()),
+        (grafana_image_tags, ()),
+        (glance_icons, ()),
+        (no_stray_manifest, ()),
+        *((kustomize_builds, (directory,)) for tree in trees for directory in build_directories(tree)),
+        (skylab_nodeport_bind, ()),
+        (skylab_metadata_deny, ()),
+        *((skylab_egress_policy, (layer,)) for layer in SKYLAB_EGRESS_LAYERS),
+        (skylab_no_published_service, ()),
+        *((flux_paths, (tree,)) for tree in trees),
+        (secrets_use_string_data, ()),
+        (json_parses, ()),
+    ]
+
+
+def repo_root(argv):
+    return argv[0] if argv else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def main(argv):
+    if len(argv) > 1:
+        sys.exit(__doc__)
+    root = repo_root(argv)
+    pins = read_versions(os.path.join(root, "versions.env"))
+    os.chdir(os.path.join(root, "kubernetes"))
+    trees = sorted(path for path in glob.glob("clusters/*") if os.path.isdir(path))
+    if not trees:
+        print("no clusters/* tree found.", file=sys.stderr)
+        return 1
+    failed = 0
+    for guard, arguments in checks(trees, pins):
+        try:
+            passed = guard(*arguments)
+        except (Failure, OSError, yaml.YAMLError) as problem:
+            print(problem, file=sys.stderr)
+            failed += 1
+        else:
+            if passed:
+                print(f">> {passed}", flush=True)
+    if failed:
+        print(f"lint-kubernetes: {failed} failed.", file=sys.stderr)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
