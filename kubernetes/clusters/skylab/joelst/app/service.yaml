@@ -1,5 +1,5 @@
-# The tunnel's origin, joelst.joelst.svc.cluster.local:8080
-# (opentofu/resources/cloudflare/hostnames.tf).
+# The backend of the public IngressRoute beside it, reached through skylab
+# Traefik's public entry point (docs/design/skylab-traefik.md).
 apiVersion: v1
 kind: Service
 metadata:
