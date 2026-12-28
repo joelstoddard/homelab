@@ -76,7 +76,7 @@ Three secret inputs (all SOPS-encrypted, committed):
 - `opentofu/resources/<dir>/secrets.env` — *optional* per-resource
   dotenv with `export TF_VAR_*=…` lines scoped to one resource (e.g.
   `pihole-config/secrets.env` carries the Pi-hole pair's client set).
-  Eval-sourced inside the `run_tofu` loop only when that resource is
+  Eval-sourced by `opentofu/scripts/run-tofu.sh` only when that resource is
   iterated.
 - `ansible/inventory/group_vars/proxmox.sops.yaml` — the
   `root@pam!terraform` API token, minted by

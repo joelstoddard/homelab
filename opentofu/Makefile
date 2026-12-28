@@ -9,7 +9,7 @@ ANSIBLE_TOKEN_FILE  := ../ansible/inventory/group_vars/proxmox.sops.yaml
 DNS_VARS_FILE       := ../ansible/inventory/group_vars/dns.sops.yaml
 OPENTOFU_SECRETS    := secrets.sops.yaml
 # Single source of truth for the Talos version and schematics (shared with
-# ansible + install.sh). Sourced in run_tofu and exported as
+# ansible + install.sh). Sourced in scripts/run-tofu.sh and exported as
 # TF_VAR_talos_version / TF_VAR_talos_schematic_id /
 # TF_VAR_talos_skylab_schematic_id; skylab-image sources it too.
 VERSIONS_ENV        := $(abspath ../versions.env)
@@ -68,7 +68,7 @@ check-secrets:
 	@# Per-resource secrets — each resources/<dir>/secrets.env (if present)
 	@# is a SOPS-encrypted dotenv with `TF_VAR_*=…` lines scoped to that
 	@# single resource. Verify each decrypts cleanly. The Makefile
-	@# eval-sources them at apply time (see `define run_tofu`).
+	@# eval-sources them at apply time (scripts/run-tofu.sh).
 	@for d in $(RESOURCE_DIRS); do \
 		case $$d in resources/skylab|resources/cloudflare|resources/proxmox-storage) \
 			[ -f $$d/secrets.env ] || { \
@@ -82,73 +82,9 @@ check-secrets:
 
 build: check-secrets
 
-# Run `tofu $(1) $(2)` in every resource dir with shared env exported once.
-#
-# Per-resource secrets.env files are eval-sourced under `set -a`: an eval'd
-# bare `FOO=bar` sets a shell variable, not an exported one, so tofu — a child
-# process — would never see it. Without this, a required TF_VAR errors out and
-# a defaulted one silently falls back to its default.
-#
-# Each dir runs in a subshell so one resource's secrets can't leak into the
-# next one's tofu run; the shared TF_VARs above are exported before the loop
-# and so are inherited by every subshell.
-#
-# `plan` carries -detailed-exitcode, where 2 means "changes present" and 1
-# means error. Collect a 2 and continue, so one dir with drift cannot hide the
-# dirs behind it.
-#
-# `apply` retries once on the bpg/proxmox provider's "Provider produced
-# inconsistent final plan": when the Talos ISO does not exist yet, the VM
-# attributes that depend on its id are unknown at plan time and the provider
-# rejects its own final plan after creating the ISO. The second apply, with
-# the ISO in state, is clean — observed on all four NUCs. Keeps `make
-# homelab` hands-off on a fresh node.
+# Runs `tofu $(1) $(2)` in every resource dir: scripts/run-tofu.sh.
 define run_tofu
-	@set -e; \
-	if [ -z "$(strip $(RESOURCE_DIRS))" ]; then \
-		echo "no resource dirs under resources/; nothing to do."; \
-		exit 0; \
-	fi; \
-	export TF_ENCRYPTION="$$(./scripts/build-tf-encryption.sh)"; \
-	export TF_VAR_proxmox_api_token="$$(sops -d --extract '["proxmox_api_token"]' $(ANSIBLE_TOKEN_FILE))"; \
-	export TF_VAR_netbox_url="$$NETBOX_API"; \
-	export TF_VAR_netbox_token="$$NETBOX_TOKEN"; \
-	export TF_VAR_netbox_headers="$${NETBOX_HEADERS:-}"; \
-	[ -n "$$TF_VAR_netbox_headers" ] || TF_VAR_netbox_headers='{}'; \
-	export TF_VAR_talos_version="$$(. $(VERSIONS_ENV) && echo $$TALOS_VERSION)"; \
-	export TF_VAR_talos_schematic_id="$$(. $(VERSIONS_ENV) && echo $$TALOS_SCHEMATIC_ID)"; \
-	export TF_VAR_talos_skylab_schematic_id="$$(. $(VERSIONS_ENV) && echo $$TALOS_SKYLAB_SCHEMATIC_ID)"; \
-	worst=0; \
-	for d in $(RESOURCE_DIRS); do \
-		echo ">> tofu $(1) in $$d"; \
-		rc=0; \
-		( \
-			if [ "$$d" = resources/pihole-config ]; then \
-				TF_VAR_pihole_web_password="$$(sops -d --extract '["dns_pihole_web_password"]' $(DNS_VARS_FILE))"; \
-				export TF_VAR_pihole_web_password; \
-			fi; \
-			if [ -f $$d/secrets.env ]; then \
-				set -a; eval "$$(sops -d $$d/secrets.env)"; set +a; \
-			fi; \
-			log=$$(mktemp); trap 'rm -f "$$log" "$$log.rc"' EXIT; \
-			start=$$(($$(date +%s) * 1000)); \
-			{ tofu -chdir=$$d $(1) $(2) 2>&1; echo $$? > "$$log.rc"; } | tee "$$log"; \
-			rc=$$(cat "$$log.rc"); \
-			if [ "$$rc" -ne 0 ] && [ "$(1)" = apply ] && grep -q "inconsistent final plan" "$$log"; then \
-				echo ">> bpg/proxmox planned VM attributes off a not-yet-created ISO id; re-applying $$d once"; \
-				{ tofu -chdir=$$d $(1) $(2) 2>&1; echo $$? > "$$log.rc"; } | tee -a "$$log"; \
-				rc=$$(cat "$$log.rc"); \
-			fi; \
-			if [ "$(1)" = apply ]; then ../scripts/annotate-tofu $$d "$$log" $$start; fi; \
-			exit $$rc \
-		) || rc=$$?; \
-		if [ "$$rc" -eq 2 ] && [ "$(1)" = plan ]; then \
-			worst=2; \
-		elif [ "$$rc" -ne 0 ]; then \
-			exit $$rc; \
-		fi; \
-	done; \
-	exit $$worst
+	@RESOURCE_DIRS="$(strip $(RESOURCE_DIRS))" ./scripts/run-tofu.sh $(1) $(2)
 endef
 
 # init is idempotent and quick once providers are cached, so every real
