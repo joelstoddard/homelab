@@ -121,7 +121,7 @@ defaults that hide the control-plane components.
         run, a no-op run or a run that changed only `localhost` leaves no
         mark: `localhost` is the operator, so its changes are noise on a
         fleet dashboard.
-     2. **OpenTofu:** `run_tofu apply` passes each root's log to
+     2. **OpenTofu:** `opentofu/scripts/run-tofu.sh` passes each root's log to
         `scripts/annotate-tofu`, which reads the last "Apply complete!"
         line (the provider retry appends to the same log) and marks only a
         root with a non-zero count, tagged `tofu` and `root:<name>`.
