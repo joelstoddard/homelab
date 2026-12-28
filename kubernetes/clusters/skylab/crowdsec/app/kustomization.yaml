@@ -14,6 +14,7 @@ configMapGenerator:
     files:
       - values.yaml
       - parser-traefik-public.yaml
+      - notification-loki.yaml
 generatorOptions:
   disableNameSuffixHash: true
   labels:

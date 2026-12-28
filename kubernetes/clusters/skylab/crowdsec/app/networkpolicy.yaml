@@ -1,6 +1,7 @@
 # Default-deny egress: kube-dns; the API server, for the registration Job's
 # credential Secret; the internet on 443 (Central API, hub, GeoIP database);
-# and the agent to LAPI. docs/design/skylab-security.md, "Pod egress".
+# the agent to LAPI; and LAPI's alerts to Alloy's receiver.
+# docs/design/skylab-security.md, "Pod egress".
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -31,6 +32,14 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: alloy
+            app.kubernetes.io/name: alloy
+      toPorts:
+        - ports:
+            - port: "3500"
               protocol: TCP
     - toCIDRSet:
         - cidr: 0.0.0.0/0

@@ -1,5 +1,5 @@
-# Chart version pinned here only. The parser is its own file, placed into the
-# chart's s02-enrich parsers by targetPath.
+# Chart version pinned here only. The parser and the notification are their
+# own files, placed into the chart's config by targetPath.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -28,3 +28,7 @@ spec:
       name: crowdsec-values
       valuesKey: parser-traefik-public.yaml
       targetPath: config.parsers.s02-enrich.00-homelab-traefik-public\.yaml
+    - kind: ConfigMap
+      name: crowdsec-values
+      valuesKey: notification-loki.yaml
+      targetPath: config.notifications.loki\.yaml

@@ -12,6 +12,8 @@ config:
     decisions:
       - type: ban
         duration: 4h
+    notifications:
+      - loki
     on_success: break
     ---
     name: default_range_remediation
@@ -20,6 +22,8 @@ config:
     decisions:
       - type: ban
         duration: 4h
+    notifications:
+      - loki
     on_success: break
 lapi:
   # emptyDir: a restart drops local decisions; repeat abuse raises them again
