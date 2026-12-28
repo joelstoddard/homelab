@@ -59,9 +59,16 @@ Traefik access log (node file) → CrowdSec agent → LAPI → decisions → bou
    `scenario`, `decision`, `duration`.
 8. **Visitors stay on skylab.** Traefik logs `CF-Connecting-IP`, which
    CrowdSec needs. Skylab Alloy blanks it in every pod line before the push.
+   `public` keeps Traefik's default of untrusted forwarded headers: trusted,
+   Traefik would log cloudflared's `X-Forwarded-For`, the visitor, as
+   `ClientHost`, which is not blanked. The apps therefore see Traefik's own
+   `X-Forwarded-Proto: http`: metachat builds its URLs from `PUBLIC_ORIGIN`,
+   and joelst's `www` redirect must stay on `https`, which the rollout
+   checks.
 9. **Metrics.** LAPI and the agent carry the scrape annotations;
-   `job="crowdsec"`. The `CrowdSec not running on skylab` alert fires when
-   no `cs_info` series arrives for 15 minutes.
+   `job="crowdsec"`. One alert per component fires when its `cs_info`
+   series is missing for 15 minutes: without the agent nothing is judged,
+   and without LAPI no new ban is made.
 
 ## Failure modes
 
@@ -94,9 +101,12 @@ names: start it with `CROWDSEC_BYPASS_DB_VOLUME_CHECK=true` and
 `COLLECTIONS=crowdsecurity/traefik`, copy the parser into
 `/etc/crowdsec/parsers/s02-enrich/00-homelab-traefik-public.yaml`, and run
 `cscli explain --type traefik --file <line>` on three JSON access-log lines
-with documentation addresses (`203.0.113.0/24`) in `request_Cf-Connecting-Ip`:
+with documentation addresses (`203.0.113.0/24`) in `request_Cf-Connecting-Ip`.
+Take each line's shape from a live Traefik pod (`kubectl logs`), never from
+memory: Traefik writes `entryPointName` with a lowercase `e`, and a guessed
+key passes the check while every real line is whitelisted.
 
-1. `"EntryPointName":"public"`: `source_ip` becomes the header's address,
+1. `"entryPointName":"public"`: `source_ip` becomes the header's address,
    `geoip-enrich` runs, and `/.env` reaches `http-probing` and
    `http-sensitive-files`.
 2. `"websecure"` and `"authz"`: `homelab/traefik-public-only` whitelists the
