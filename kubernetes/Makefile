@@ -85,7 +85,7 @@ help:
 	@echo "  lint      - Every clusters/* tree: gotk-components.yaml matches FLUX_VERSION, the Cilium"
 	@echo "              OCIRepository matches CILIUM_VERSION, kubectl kustomize builds each root and"
 	@echo "              every */app, every Flux path stays in its own tree, kubernetes/ holds no"
-	@echo "              manifest, every *.sops.yaml is encrypted, every *.json parses, and every"
+	@echo "              manifest, the root lint-sops passes, every *.json parses, and every"
 	@echo "              PIHOLE_PASSWORD copy matches its source and the address keys of cluster-secrets"
 	@echo "              match NetBox (need the age key, NETBOX_API and NETBOX_TOKEN), only the write routes on the ingest entry point, and skylab's NodePort bind, metadata deny, app egress policies and"
 	@echo "              no NodePort/LB Service."
@@ -122,8 +122,8 @@ build:
 # its own tree, or a manifest Flux's generated root would pick up at
 # kubernetes/, applies one cluster's sync onto the other and prunes it.
 #
-# The SOPS guard is the only thing standing between a missed `sops` pass and a
-# permanent leak. Nothing downstream catches one: kustomize-controller's
+# The SOPS guard, the root Makefile's lint-sops, is the only thing standing
+# between a missed `sops` pass and a permanent leak. Nothing downstream catches one: kustomize-controller's
 # decryptor skips any resource carrying no SOPS metadata, so a plaintext
 # Secret applies cleanly and the layer goes green — while its real values sit
 # in this public repo's history, which no later commit can revoke.
@@ -258,14 +258,7 @@ lint-offline:
 			echo "$$t/flux-system/gotk-sync.yaml does not sync ./kubernetes/$$t." >&2; exit 1; }; \
 		echo ">> every Flux path in $$t stays inside ./kubernetes/$$t"; \
 	done
-	@plaintext=; for f in $$(find . -name '*.sops.yaml'); do \
-		grep -q 'ENC\[' $$f || plaintext="$$plaintext $$f"; \
-	done; \
-	[ -z "$$plaintext" ] || { \
-		echo "plaintext (no ENC[ marker):$$plaintext" >&2; \
-		echo "run 'sops <file>' on each before committing; this repo is public and its history cannot be revoked." >&2; \
-		exit 1; }
-	@echo ">> every *.sops.yaml is encrypted"
+	@$(MAKE) -C .. lint-sops
 	@raw=$$(grep -l '^data:' $$(find . -name '*.sops.yaml')); \
 	[ -z "$$raw" ] || { \
 		echo "Secret uses data: (needs base64):$$raw" >&2; \
