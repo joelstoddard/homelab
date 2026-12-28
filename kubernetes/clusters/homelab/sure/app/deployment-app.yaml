@@ -35,7 +35,7 @@ spec:
       # emptyDir is; TMPDIR points at this 0700 one (docs/design/sure.md).
       initContainers:
         - name: tmpdir
-          image: ghcr.io/we-promise/sure:0.7.6-hotfix.2@sha256:08f4fb26cedd0e5743792178ee744c1ea8b3ccd8cd9da1941ffc3ba7ef16ae6c
+          image: ghcr.io/we-promise/sure:0.7.7-hotfix.1@sha256:e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67
           command: ["mkdir", "-p", "-m", "0700", "/rails/tmp/sys"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -47,7 +47,7 @@ spec:
               mountPath: /rails/tmp
       containers:
         - name: web
-          image: ghcr.io/we-promise/sure:0.7.6-hotfix.2@sha256:08f4fb26cedd0e5743792178ee744c1ea8b3ccd8cd9da1941ffc3ba7ef16ae6c
+          image: ghcr.io/we-promise/sure:0.7.7-hotfix.1@sha256:e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67
           env: &env
             - name: TMPDIR
               value: /rails/tmp/sys
@@ -135,7 +135,7 @@ spec:
               cpu: "1"
               memory: 1Gi
         - name: worker
-          image: ghcr.io/we-promise/sure:0.7.6-hotfix.2@sha256:08f4fb26cedd0e5743792178ee744c1ea8b3ccd8cd9da1941ffc3ba7ef16ae6c
+          image: ghcr.io/we-promise/sure:0.7.7-hotfix.1@sha256:e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67
           command: ["bundle", "exec", "sidekiq"]
           env: *env
           securityContext: *containersecurity
