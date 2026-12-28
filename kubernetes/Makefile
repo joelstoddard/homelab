@@ -130,6 +130,8 @@ build:
 #
 # lint-offline is every check that needs no age key, so CI can run it.
 lint-offline:
+	@awk '/^[A-Z_]+_VERSION=/ && prev !~ /^# renovate: / { print FILENAME ": " $$0 " has no \"# renovate:\" comment on the line above, so nothing bumps it."; bad=1 } { prev=$$0 } END { exit bad }' $(VERSIONS_ENV) >&2
+	@echo ">> every versions.env version is annotated for Renovate"
 	@[ -n "$(TREES)" ] || { echo "no clusters/* tree found." >&2; exit 1; }
 	@for t in $(TREES); do \
 		grep -q '^# Flux Version: $(FLUX_VERSION)$$' $$t/$(COMPONENTS) || { \
