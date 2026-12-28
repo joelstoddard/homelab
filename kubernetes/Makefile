@@ -73,7 +73,7 @@ SKYLAB_TREE          := clusters/skylab
 SKYLAB_EGRESS_LAYERS := joelst metachat forgejo cloudflared alloy traefik authelia kube-state-metrics backup
 PROBE_NS             := skylab-probe
 PROBE_CURL_IMAGE     := curlimages/curl:8.23.0
-PROBE_HTTPD_IMAGE    := busybox:1.37.0
+PROBE_HTTPD_IMAGE    := busybox:1.38.0
 
 default: apply
 
