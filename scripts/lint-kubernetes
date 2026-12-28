@@ -50,7 +50,7 @@ GLANCE_CONFIG = f"{HOME}/glance/app/config/glance.yml"
 GLANCE_ICONS = f"{HOME}/glance/app/icons"
 # A listed layer must carry a default-deny egress policy once it exists (docs/design/skylab-security.md).
 SKYLAB_EGRESS_LAYERS = ("joelst", "metachat", "forgejo", "cloudflared", "alloy", "traefik", "authelia",
-                        "kube-state-metrics", "backup")
+                        "kube-state-metrics", "backup", "netbox")
 METADATA_RANGE = "169.254.0.0/16"
 # The tunnel's entry point (docs/design/skylab-traefik.md).
 SKYLAB_TRAEFIK_VALUES = f"{SKYLAB}/traefik/app/values.yaml"

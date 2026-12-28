@@ -1,0 +1,180 @@
+# Mirror: fetch NetBox Cloud's backup, restore it beside the live database,
+# prepare it and swap it in. Primary: dump the live database. It ends before the
+# 01:00 backup that carries the dump home. docs/design/netbox-mirror.md
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nightly
+  labels:
+    app.kubernetes.io/name: nightly
+spec:
+  schedule: "0 0 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 2700
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: nightly
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: fetch
+              image: docker.io/netboxcommunity/netbox:v4.7.8-5.1.2@sha256:47211a3e66519a48262ad8260457cc9b873d1d64bbf841922c5d77296c75e716
+              command: ["python", "/job/fetch.py"]
+              envFrom:
+                - configMapRef:
+                    name: netbox-env
+                - secretRef:
+                    name: netbox-cloud
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: scripts
+                  mountPath: /job
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+                - name: data
+                  mountPath: /dumps
+                  subPath: dumps
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+            - name: restore
+              image: docker.io/library/postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+              command: ["sh", "/job/restore.sh"]
+              envFrom:
+                - configMapRef:
+                    name: netbox-env
+              env:
+                - name: PGHOST
+                  value: postgres
+                - name: PGUSER
+                  value: netbox
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: netbox
+                      key: DB_PASSWORD
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: scripts
+                  mountPath: /job
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+                - name: data
+                  mountPath: /dumps
+                  subPath: dumps
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+            - name: prepare
+              image: docker.io/netboxcommunity/netbox:v4.7.8-5.1.2@sha256:47211a3e66519a48262ad8260457cc9b873d1d64bbf841922c5d77296c75e716
+              command: ["python", "/job/prepare.py"]
+              envFrom:
+                - configMapRef:
+                    name: netbox-env
+                - secretRef:
+                    name: netbox
+                - secretRef:
+                    name: netbox-import
+              env:
+                - name: DB_NAME
+                  value: netbox_next
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: scripts
+                  mountPath: /job
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+                - name: config
+                  mountPath: /etc/netbox/config/plugins.py
+                  subPath: plugins.py
+                  readOnly: true
+                - name: config
+                  mountPath: /etc/netbox/config/mirror.py
+                  subPath: mirror.py
+                  readOnly: true
+                - name: data
+                  mountPath: /plugins
+                  subPath: plugins
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 256Mi
+                limits:
+                  memory: 768Mi
+          containers:
+            - name: swap
+              image: docker.io/netboxcommunity/netbox:v4.7.8-5.1.2@sha256:47211a3e66519a48262ad8260457cc9b873d1d64bbf841922c5d77296c75e716
+              command: ["python", "/job/swap.py"]
+              envFrom:
+                - configMapRef:
+                    name: netbox-env
+                - secretRef:
+                    name: netbox
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: scripts
+                  mountPath: /job
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+                - name: data
+                  mountPath: /dumps
+                  subPath: dumps
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+          volumes:
+            - name: scripts
+              configMap:
+                name: netbox-scripts
+            - name: config
+              configMap:
+                name: netbox-config
+            - name: data
+              persistentVolumeClaim:
+                claimName: netbox
+            - name: tmp
+              emptyDir: {}

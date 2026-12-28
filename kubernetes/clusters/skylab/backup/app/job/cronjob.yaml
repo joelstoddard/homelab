@@ -68,6 +68,7 @@ spec:
               args:
                 - >-
                   restic backup --host skylab --exclude-file /staging/excludes
+                  --exclude /application-data/netbox/postgres
                   /application-data /staging/databases
                   && test ! -e /staging/failed
               env:
