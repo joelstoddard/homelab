@@ -54,7 +54,7 @@ TS_ROUTES_FILE     := $(HOME_TREE)/tailscale/app/deployment.yaml
 # Skylab's probes (docs/design/skylab-security.md).
 PROBE_NS             := skylab-probe
 PROBE_CURL_IMAGE     := curlimages/curl:8.23.0
-PROBE_HTTPD_IMAGE    := busybox:1.37.0
+PROBE_HTTPD_IMAGE    := busybox:1.38.0
 
 default: apply
 
