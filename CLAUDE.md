@@ -246,7 +246,7 @@ the directory without it. See `docs/design/skylab-provisioning.md`. The same
 gate covers skylab's DNS-only `turn` record (`cloudflare/cloudflare`), which
 points at the primary IP.
 `resources/cloudflare/` is ungated: the remotely managed Cloudflare Tunnel
-(routes straight to in-cluster Services, ending in `http_status:404`), the
+(every route to skylab Traefik's `public` entry point, ending in `http_status:404`), the
 token data source as a sensitive output, and one proxied record per hostname
 in `hostnames.tf`, each marked `comment = "opentofu"`. Zones and IDs are in
 `secrets.env`, and the Makefile refuses to run the directory without it. Never move a proxied
@@ -281,13 +281,16 @@ LB-IPAM pool or L2, `nodePort.addresses: ["127.0.0.0/8"]`),
 `cilium-policies` (the metadata-service deny), `cluster-secrets`,
 `cert-manager`, `cert-manager-issuers` (one DNS-01 `ClusterIssuer`,
 `cnameStrategy: Follow`, its token scoped to the challenge zone alone),
-`cloudflared`, `traefik` (the tailnet entry point: Tailscale Serve
+`cloudflared`, `traefik` (the tailnet entry point and the tunnel's: Tailscale Serve
 forwards 443 to its `websecure` NodePort 30444 and 8443 to its `authz`
 NodePort 30445 (forward-auth checks, forwarded headers kept) on loopback, TLS ends there
 with one certificate per name, routes are `IngressRoute`s beside each app's
 certificate; its Service's ClusterIP is pinned to 10.96.0.200, which in-cluster
 OIDC clients name for `auth.${DOMAIN}` through `hostAliases`, and the pin
-landing on an existing Service needs that Service deleted once,
+landing on an existing Service needs that Service deleted once; the
+`public` entry point, plain HTTP on the ClusterIP Service `traefik-internal`
+only, admitting only cloudflared, carries every tunnel hostname as an
+`IngressRoute`, and Alloy blanks the `CF-Connecting-IP` its access log keeps,
 `docs/design/skylab-traefik.md`), `authelia` (the identity provider at
 `https://auth.${DOMAIN}`, tailnet and LAN only: one replica, `Recreate`, plain
 manifests, SQLite on a static `local` PV over `application-data/authelia`,

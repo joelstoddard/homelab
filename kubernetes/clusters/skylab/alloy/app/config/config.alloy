@@ -364,8 +364,8 @@ loki.process "pod_logs" {
 
 	stage.cri { }
 
-	// Visitors' addresses stay on skylab: CrowdSec reads them from the node's
-	// file, and only its alerts reach Loki with one (docs/design/crowdsec.md).
+	// Visitors' addresses stay on skylab: Traefik logs CF-Connecting-IP for
+	// CrowdSec, which reads the node's file (docs/design/skylab-traefik.md).
 	stage.replace {
 		expression = "(?i)\"request_CF-Connecting-IP\":\"([^\"]*)\""
 		replace    = ""

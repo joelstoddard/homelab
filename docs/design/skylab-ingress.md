@@ -56,19 +56,20 @@ In `resources/cloudflare/`:
 1. `cloudflare_zero_trust_tunnel_cloudflared` with `config_src = "cloudflare"`
    (remotely managed).
 2. `cloudflare_zero_trust_tunnel_cloudflared_config`. Each ingress rule maps a
-   hostname to the app's Service, for example
-   `http://<svc>.<ns>.svc.cluster.local:<port>`. The migration design sets the
-   namespaces and ports. The list ends with `{ service = "http_status:404" }`.
+   hostname to Traefik's `public` entry point,
+   `http://traefik-internal.traefik.svc.cluster.local:80`, which routes by
+   `Host` to the app. The list ends with `{ service = "http_status:404" }`.
 3. `data "cloudflare_zero_trust_tunnel_cloudflared_token"`, exposed as a
    sensitive output.
 4. One proxied `cloudflare_dns_record` per hostname: `type = "CNAME"`,
    `content = "${tunnel.id}.cfargotunnel.com"`, `proxied = true`, `ttl = 1`.
    `name` is the full FQDN.
 
-The routes point at the Services directly: the tunnel terminates TLS at
-Cloudflare. Skylab's Traefik serves the tailnet path, and a tunnel route moves
-to it when its service needs a Middleware (`docs/design/skylab-traefik.md`). Each hostname, its record and its route sit in the same file and
-change in the same PR. Tofu knows the Service names, which are stable and not
+The tunnel terminates TLS at Cloudflare. Every route goes through Traefik,
+so a Middleware on the `public` entry point covers every public service
+(`docs/design/skylab-traefik.md`). Each hostname, its record and its tunnel
+route sit in the same file and change in the same PR as the app's
+`IngressRoute`. Tofu knows Traefik's Service name, which is stable and not
 secret.
 
 The origins serve plain HTTP. The hop from cloudflared to the pod stays in
@@ -175,7 +176,7 @@ through a pipe from `tofu output -raw` into `sops --encrypt`, so nobody reads
 the value. It is redone only when the token is refreshed. Refreshing it lets
 existing connectors keep serving.
 
-### Only cloudflared reaches the apps
+### Only the tunnel reaches the apps
 
 metachat must read `CF-Connecting-IP` for its per-IP limits (migration
 design). That header is trustworthy only when nothing else can reach the
@@ -184,8 +185,11 @@ with ingress allowed from:
 
 | App | Sources |
 |---|---|
-| joelst | pods in `cloudflared` |
-| metachat | pods in `cloudflared` |
+| joelst | pods in `cloudflared`; Traefik's pods |
+| metachat | pods in `cloudflared`; Traefik's pods |
+
+Traefik's own policy admits only cloudflared on its `public` entry point,
+which carries every tunnel route (`docs/design/skylab-traefik.md`).
 
 Kubelet probes come from the host, and Cilium admits host traffic by default.
 This is checked at build: the pods report Ready with the policy in place.

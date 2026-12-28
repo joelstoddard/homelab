@@ -147,13 +147,16 @@ files, Authelia's included, and it holds the restic passwords. Its compromise
 reaches no other home service, and cannot delete a backup
 (`docs/design/backups.md`).
 
-Inside the cluster, `cloudflared` also allows the joelst and metachat pods
-on 8080/tcp, its tunnel origins, and `forgejo` allows its own pods (the
+Inside the cluster, `cloudflared` also allows Traefik's pods on 8200/tcp,
+the `public` entry point every tunnel route targets, and the joelst and
+metachat pods on 8080/tcp; `traefik` allows those two apps on 8080/tcp; and
+`forgejo` allows its own pods (the
 reconciler calls the Forgejo API) and Traefik's pods on 8443/tcp (the OIDC
 back-channel to Authelia).
 
-Ingress stays as `skylab-migration.md` has it: a NetworkPolicy admits only
-cloudflared into joelst and metachat. The `forgejo` NetworkPolicy admits
+Ingress to joelst and metachat admits cloudflared and Traefik's pods, and
+Traefik admits only cloudflared on `public`, so `CF-Connecting-IP` reaches
+the apps only from the tunnel (`skylab-migration.md`, "Client IP"). The `forgejo` NetworkPolicy admits
 Traefik's pods, which carry every tailnet request, the host (the kubelet's
 probes), the reconciler's pods, and the `alloy` pod, which scrapes
 `/metrics`.
@@ -181,6 +184,9 @@ and points here for the list.
 4. No manifest under `kubernetes/clusters/skylab/` declares `type: NodePort`
    or `type: LoadBalancer`. Chart-created Services, Traefik's included, are
    invisible offline; check 1 covers them.
+5. Traefik's `public` entry point is exposed on the ClusterIP Service
+   `traefik-internal` only, with no `nodePort`, and is not a default entry
+   point, so no tailnet route joins the tunnel's path.
 
 Each failure message names what the setting protects.
 

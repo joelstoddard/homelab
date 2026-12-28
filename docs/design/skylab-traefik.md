@@ -1,7 +1,8 @@
 # Traefik on skylab
 
-Skylab's one entry point for the services tailnet members reach. Its routes
-are Forgejo and Authelia (`docs/design/authelia.md`).
+Skylab's one entry point: for the services tailnet members reach, Forgejo and
+Authelia (`docs/design/authelia.md`), and for the public sites the Cloudflare
+Tunnel carries.
 
 ## Problem
 
@@ -9,9 +10,9 @@ are Forgejo and Authelia (`docs/design/authelia.md`).
    config passes TCP 443 to a single address, so a second tailnet service
    cannot share 443 without something that routes by name.
 2. **A public service without its own login needs forward-auth.** The
-   Cloudflare Tunnel routes straight to Services and cannot ask an identity
-   provider before each request. A proxy on skylab can, for the tailnet path
-   now and the tunnel path later.
+   Cloudflare Tunnel routes to one Service per hostname and cannot ask an
+   identity provider, or a bouncer, before each request. A proxy on skylab
+   can, for both paths.
 
 Tailscale Services (one tailnet address per service) solves the first
 problem and not the second, so a proxy is the entry point for both paths.
@@ -56,11 +57,26 @@ tailnet client → <name>.${DOMAIN} (Bind9 → skylab's tailnet address)
    keeps `X-Forwarded-*` headers, which `websecure` strips, and routes only
    Authelia's `/api/authz/` API: home Traefik's forward-auth checks
    (`docs/design/authelia.md`, "The home path").
-7. **The tunnel stays direct.** cloudflared reaches `joelst` and
-   `metachat` without Traefik. A tunnel hostname moves to Traefik when its
-   service needs a Middleware.
+7. **A third entry point, `public`**, for the Cloudflare Tunnel: plain HTTP
+   on port 8200, exposed only on the ClusterIP Service `traefik-internal`
+   (port 80), never on the NodePort Service, and not a default, so no
+   tailnet route joins it (lint-enforced). Traefik admits only cloudflared's
+   pods on it, so the `CF-Connecting-IP` it carries is Cloudflare's own.
+   Each public hostname is an `IngressRoute` on `public` in its app's
+   namespace, with no TLS: Cloudflare terminates it.
+8. **The access log** is JSON on stdout with query strings dropped and one
+   header kept, `CF-Connecting-IP`, the visitor. Skylab Alloy ships every
+   pod log home and blanks that header's value first, so a visitor's
+   address never reaches home Loki.
+
+```
+visitor → Cloudflare edge → tunnel → cloudflared
+  → traefik-internal:80 → Traefik public (route by Host) → the app's Service
+```
 
 ## Adding a route
+
+### A tailnet route
 
 1. A `Certificate` for `<name>.${DOMAIN}` in the app's layer, and its
    `_acme-challenge` CNAME in `opentofu/resources/cloudflare/acme.tf`.
@@ -70,3 +86,13 @@ tailnet client → <name>.${DOMAIN} (Bind9 → skylab's tailnet address)
    admits Traefik.
 4. A Bind9 record for the name at skylab's tailnet address, the `forgejo`
    record's pattern (`ansible/roles/dns/README.md`).
+
+### A public route
+
+1. An `IngressRoute` on `public` only, in the app's namespace, matching the
+   hostname, with no `tls`.
+2. Traefik's egress policy gains the app's port; the app's ingress policy
+   admits Traefik.
+3. The hostname in `local.hostnames` in
+   `opentofu/resources/cloudflare/hostnames.tf`, whose tunnel route and
+   proxied record target `traefik-internal` (`docs/design/skylab-ingress.md`).
