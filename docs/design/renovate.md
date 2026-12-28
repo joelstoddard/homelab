@@ -86,6 +86,14 @@ when something breaks.
   (`docs/netbooting-pis.md`, "One Pi loops"). Test a new pair on every Pi,
   one at a time, through its serial folder.
 
+- **PostGIS 3.6 is held.** Dawarich's extension is 3.5.4, and PostGIS
+  released 3.5.4 after 3.6.1, the newest 3.6 image. That image has no
+  `postgis--3.5.4--*.sql` script, so `postgis_extensions_upgrade()` fails
+  and the 3.6 library runs under 3.5.4 SQL definitions. Lift the
+  `allowedVersions` rule when `SELECT source, target FROM
+  pg_extension_update_paths('postgis') WHERE source = '3.5.4' AND path IS NOT
+  NULL;` returns a 3.6 target in the new image.
+
 - **PostgreSQL majors are manual.** A new PostgreSQL major refuses the
   previous major's data directory, so the per-app databases (Spliit, Sure,
   and Dawarich's PostGIS) would crash on a merged major bump. Immich's image
