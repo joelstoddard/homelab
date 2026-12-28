@@ -53,7 +53,7 @@ NETBOX_MAPPING     := $(HOME_TREE)/cluster-secrets/netbox.json
 TS_ROUTES_FILE     := $(HOME_TREE)/tailscale/app/deployment.yaml
 # Skylab's probes (docs/design/skylab-security.md).
 PROBE_NS             := skylab-probe
-PROBE_CURL_IMAGE     := curlimages/curl:8.23.0
+PROBE_CURL_IMAGE     := curlimages/curl:8.24.0
 PROBE_HTTPD_IMAGE    := busybox:1.38.0
 
 default: apply
