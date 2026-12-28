@@ -5,7 +5,6 @@ from os import environ
 MAINTENANCE_MODE = environ.get("NETBOX_ROLE") != "primary"
 BANNER_MAINTENANCE = "Read-only mirror of NetBox Cloud, replaced every night."
 
-REMOTE_AUTH_ENABLED = True
 REMOTE_AUTH_BACKEND = "social_core.backends.open_id_connect.OpenIdConnectAuth"
 SOCIAL_AUTH_OIDC_OIDC_ENDPOINT = environ["OIDC_ISSUER"]
 SOCIAL_AUTH_OIDC_KEY = "netbox"
