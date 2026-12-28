@@ -55,6 +55,7 @@ METADATA_RANGE = "169.254.0.0/16"
 # The tunnel's entry point (docs/design/skylab-traefik.md).
 SKYLAB_TRAEFIK_VALUES = f"{SKYLAB}/traefik/app/values.yaml"
 PORT_END = re.compile(r"^  [a-z]*:$|^[^ #]")
+BOUNCER = "traefik-crowdsec-bouncer@kubernetescrd"
 
 NO_NODEPORT = "  allocateLoadBalancerNodePorts: false"
 NAMES_INGEST = re.compile(r'^\s*-\s*"?ingest"?\s*$|router\.entrypoints:.*[ ,"]ingest([,"]|$)', re.ASCII)
@@ -304,10 +305,13 @@ def skylab_public_entry_point():
             or any(line.strip().startswith("nodePort:") for line in block)):
         raise Failure(f"{SKYLAB_TRAEFIK_VALUES}: public must be exposed on the internal Service only, with no nodePort.\n"
                       "the default Service is a NodePort, which Tailscale Serve or a host process could reach.")
+    if f"        - {BOUNCER}" not in sed_range(block, re.compile("^      middlewares:$"), re.compile("^ {0,6}[a-zA-Z]")):
+        raise Failure(f"{SKYLAB_TRAEFIK_VALUES}: public must carry {BOUNCER} under http.middlewares.\n"
+                      "every public route is judged by CrowdSec only through the entry point's middleware.")
     if "    asDefault: true" in block:
         raise Failure(f"{SKYLAB_TRAEFIK_VALUES}: public must not be a default entry point.\n"
                       "a tailnet route would join the public path.")
-    return "skylab's public entry point is internal-only and not a default"
+    return "skylab's public entry point is internal-only, not a default, and carries the bouncer"
 
 
 def skylab_no_published_service():
