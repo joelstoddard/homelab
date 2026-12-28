@@ -10,4 +10,5 @@ resources:
   - turn-secret.sops.yaml
   - deployment.yaml
   - service.yaml
+  - ingressroute.yaml
   - coturn.yaml

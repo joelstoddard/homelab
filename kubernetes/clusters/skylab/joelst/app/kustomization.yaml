@@ -7,3 +7,4 @@ resources:
   - pull-secret.sops.yaml
   - deployment.yaml
   - service.yaml
+  - ingressroute.yaml

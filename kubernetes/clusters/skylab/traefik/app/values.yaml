@@ -8,6 +8,11 @@ service:
     # Pinned in the static band so in-cluster OIDC clients can alias the
     # issuer's name to it (docs/design/skylab-traefik.md).
     clusterIP: 10.96.0.200
+  # traefik-internal: the tunnel's target, never a NodePort.
+  additionalServices:
+    internal:
+      spec:
+        type: ClusterIP
 ports:
   # No plain-HTTP listener reaches the node.
   web:
@@ -31,6 +36,16 @@ ports:
         enabled: true
     forwardedHeaders:
       insecure: true
+  # The Cloudflare Tunnel's entry point: cloudflared reaches it on
+  # traefik-internal port 80, plain HTTP, and its policy admits nothing else
+  # (docs/design/skylab-traefik.md).
+  public:
+    port: 8200
+    expose:
+      default: false
+      internal: true
+    exposedPort: 80
+    protocol: TCP
 providers:
   # IngressRoutes only, each in its app's namespace beside its certificate.
   kubernetesIngress:
@@ -38,3 +53,14 @@ providers:
 ingressRoute:
   dashboard:
     enabled: false
+# JSON to stdout, the home settings. CF-Connecting-IP is kept for CrowdSec,
+# which reads the node's log file; Alloy blanks it before Loki.
+accessLog:
+  enabled: true
+  format: json
+  fields:
+    queryParameters:
+      defaultMode: drop
+    headers:
+      names:
+        CF-Connecting-IP: keep

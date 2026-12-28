@@ -18,7 +18,8 @@ spec:
             - port: "53"
               protocol: TCP
 ---
-# Only cloudflared reaches the site (docs/design/skylab-ingress.md), and
+# Only the tunnel reaches the site: cloudflared, and Traefik's public entry
+# point, which admits only cloudflared (docs/design/skylab-ingress.md); and
 # Alloy's probe.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -31,6 +32,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: cloudflared
             app.kubernetes.io/name: cloudflared
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
       toPorts:
         - ports:
             - port: "8080"

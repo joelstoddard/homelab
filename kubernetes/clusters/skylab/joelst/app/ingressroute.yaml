@@ -1,0 +1,15 @@
+# The tunnel's route to the site, on skylab Traefik's public entry point only
+# (docs/design/skylab-traefik.md). nginx redirects www to the apex by Host.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: joelst
+spec:
+  entryPoints:
+    - public
+  routes:
+    - match: Host(`${JOELST_ZONE}`) || Host(`www.${JOELST_ZONE}`)
+      kind: Rule
+      services:
+        - name: joelst
+          port: 8080

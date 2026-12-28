@@ -118,6 +118,10 @@ GOOD = {
     f"kubernetes/{SKYLAB}/cilium/app/ocirepository.yaml": 'spec:\n  ref:\n    tag: "1.0.0"\n',
     f"kubernetes/{SKYLAB}/cilium/app/values.yaml": (
         '# comment\nnodePort:\n  addresses: ["127.0.0.0/8"]\n\nsecurityContext:\n  privileged: false\n'),
+    f"kubernetes/{SKYLAB}/traefik/app/values.yaml": (
+        "ports:\n  websecure:\n    asDefault: true\n    nodePort: 30444\n"
+        "  public:\n    port: 8200\n    expose:\n      default: false\n      internal: true\n"
+        "    exposedPort: 80\nproviders:\n  kubernetesIngress:\n    enabled: false\n"),
     f"kubernetes/{SKYLAB}/cilium-policies/ks.yaml": f"spec:\n  path: ./kubernetes/{SKYLAB}/cilium-policies/app\n",
     f"kubernetes/{SKYLAB}/cilium-policies/app/kustomization.yaml": "resources: []\n",
     f"kubernetes/{SKYLAB}/joelst/ks.yaml": f"spec:\n  path: ./kubernetes/{SKYLAB}/joelst/app\n",
@@ -129,6 +133,7 @@ GOOD_RENDERS = {
     f"{SKYLAB}/cilium-policies/app": METADATA_DENY,
     f"{SKYLAB}/joelst/app": egress_policy("joelst"),
     f"{SKYLAB}/alloy/app": egress_policy("alloy"),
+    f"{SKYLAB}/traefik/app": egress_policy("traefik"),
 }
 
 
@@ -407,7 +412,7 @@ class KustomizeBuilds(TreeCase):
         self.write(f"{SKYLAB}/joelst-site/app/kustomization.yaml", "resources: []\n")
         self.assertEqual(lk.build_directories(SKYLAB), [
             SKYLAB, f"{SKYLAB}/alloy/app", f"{SKYLAB}/cilium-policies/app", f"{SKYLAB}/cilium/app",
-            f"{SKYLAB}/joelst-site/app", f"{SKYLAB}/joelst/app"])
+            f"{SKYLAB}/joelst-site/app", f"{SKYLAB}/joelst/app", f"{SKYLAB}/traefik/app"])
 
 
 class Kustomize(unittest.TestCase):
@@ -447,6 +452,39 @@ class SkylabNodeportBind(TreeCase):
     def test_a_second_nodeport_key_fails(self):
         self.edit(self.PATH, "securityContext:\n", "nodePort:\n  enabled: true\nsecurityContext:\n")
         self.assertIn("must set nodePort.addresses", self.failure(lk.skylab_nodeport_bind))
+
+
+class SkylabPublicEntryPoint(TreeCase):
+    PATH = f"{SKYLAB}/traefik/app/values.yaml"
+    INTERNAL = "    expose:\n      default: false\n      internal: true\n"
+
+    def test_an_internal_only_public_port_passes(self):
+        self.assertEqual(lk.skylab_public_entry_point(), "skylab's public entry point is internal-only and not a default")
+
+    def test_a_missing_public_port_fails(self):
+        self.edit(self.PATH, "  public:\n", "  other:\n")
+        self.assertIn(f"{self.PATH} must define a public entry point", self.failure(lk.skylab_public_entry_point))
+
+    def test_a_public_port_exposed_on_the_default_service_fails(self):
+        self.edit(self.PATH, "      default: false\n", "      default: true\n")
+        message = self.failure(lk.skylab_public_entry_point)
+        self.assertIn("public must be exposed on the internal Service only", message)
+        self.assertIn("the default Service is a NodePort", message)
+
+    def test_a_public_port_with_a_nodeport_fails(self):
+        self.edit(self.PATH, "    exposedPort: 80\n", "    exposedPort: 80\n    nodePort: 30446\n")
+        self.assertIn("public must be exposed on the internal Service only", self.failure(lk.skylab_public_entry_point))
+
+    def test_a_default_public_port_fails(self):
+        self.edit(self.PATH, "    port: 8200\n", "    port: 8200\n    asDefault: true\n")
+        message = self.failure(lk.skylab_public_entry_point)
+        self.assertIn("public must not be a default entry point", message)
+        self.assertIn("a tailnet route would join the public path", message)
+
+    def test_settings_after_the_ports_block_do_not_count(self):
+        self.edit(self.PATH, self.INTERNAL, "")
+        self.edit(self.PATH, "providers:\n", "providers:\n" + self.INTERNAL)
+        self.assertIn("public must be exposed on the internal Service only", self.failure(lk.skylab_public_entry_point))
 
 
 class SkylabMetadataDeny(TreeCase):
@@ -627,11 +665,14 @@ class Main(TreeCase):
             f">> kubectl kustomize {SKYLAB}/cilium-policies/app builds",
             f">> kubectl kustomize {SKYLAB}/cilium/app builds",
             f">> kubectl kustomize {SKYLAB}/joelst/app builds",
+            f">> kubectl kustomize {SKYLAB}/traefik/app builds",
             ">> skylab's Cilium binds NodePorts to 127.0.0.0/8 only",
             ">> skylab's metadata-service deny is applied by Flux",
             ">> skylab's joelst carries a default-deny egress policy",
             ">> skylab's alloy carries a default-deny egress policy",
+            ">> skylab's traefik carries a default-deny egress policy",
             f">> no NodePort or LoadBalancer Service under {SKYLAB}",
+            ">> skylab's public entry point is internal-only and not a default",
             f">> every Flux path in {HOME} stays inside ./kubernetes/{HOME}",
             f">> every Flux path in {SKYLAB} stays inside ./kubernetes/{SKYLAB}",
             ">> every *.sops.yaml Secret uses stringData",

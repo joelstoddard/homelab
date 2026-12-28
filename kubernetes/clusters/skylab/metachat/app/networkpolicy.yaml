@@ -19,8 +19,9 @@ spec:
             - port: "53"
               protocol: TCP
 ---
-# Only cloudflared and the Alloy scrape reach the server, so no app can forge
-# CF-Connecting-IP (docs/design/skylab-migration.md, "Client IP").
+# Only cloudflared, Traefik (which admits only cloudflared on public) and the
+# Alloy scrape reach the server, so no app can forge CF-Connecting-IP
+# (docs/design/skylab-migration.md, "Client IP").
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -33,6 +34,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: cloudflared
             app.kubernetes.io/name: cloudflared
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: alloy
             app.kubernetes.io/name: alloy

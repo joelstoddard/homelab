@@ -12,6 +12,7 @@ spec:
   dependsOn:
     - name: cilium-policies
     - name: cloudflared
+    - name: traefik
     - name: cluster-secrets
   sourceRef:
     kind: GitRepository
