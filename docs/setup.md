@@ -48,14 +48,18 @@ clone does the same.
 - From apt: `age`, `python3` + `python3-venv` + `python3-pip` (3.13+
   required for `ansible-core 2.22`), `git`, `make`, `rsync`, `arp-scan`,
   `jq`, `openssl`, `sudo`, `openssh-client`.
-- From upstream releases, at the versions pinned in `versions.env` and
-  `install.sh`: `sops`, `tofu`, `talosctl`, `kubectl`, `flux`, `helm`,
-  `hcloud-upload-image`. Each download is checked against its release's
+- From upstream releases, at the versions pinned in `versions.env`: `sops`,
+  `tofu`, `talosctl`, `kubectl`, `flux`, `helm`, `hcloud-upload-image`. Each download is checked against its release's
   SHA-256 checksum file (`scripts/lib/fetch-verified.sh`); a mismatch
   stops the script and installs nothing.
 - `/etc/sudoers.d/homelab-operator`: passwordless sudo for `<user>`,
   because the PXE and Talos plays become root on localhost without
   asking for a password.
+
+It records what it added under `/var/lib/homelab-operator`: the files it
+wrote, the apt packages it named that the host did not already have, and the
+docker group membership. `sudo ./uninstall.sh` undoes exactly that record and
+lets apt autoremove the dependencies, so a package the host had before stays. It asks before it deletes `/var/lib/docker`.
 
 It also adds the user to the `docker` group. **You need a fresh login
 session** for that to take effect.

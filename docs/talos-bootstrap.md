@@ -36,7 +36,7 @@ reads that file:
 | `ansible/roles/00-pxe/defaults` | `lookup('file', …)` via `role_path` |
 | `opentofu/` | `Makefile` sources it → `TF_VAR_talos_version`, `TF_VAR_talos_schematic_id` |
 | `kubernetes/` | `Makefile` sources it → `FLUX_VERSION` / `CILIUM_VERSION` drift guards in `lint` |
-| `install.sh` | sources it → `talosctl`, `kubectl`, `flux` versions |
+| `install.sh` | sources it → the version of every tool it downloads |
 
 The two Image Factory schematic IDs live there too (`TALOS_SCHEMATIC_ID`,
 `TALOS_PI_SCHEMATIC_ID`).

@@ -78,8 +78,7 @@ and agents Ready" — the LB-IPAM pool needs exactly that.
 - Removing `cilium/` from `kubernetes/clusters/homelab/kustomization.yaml` (or the
   HelmRelease) on `main` prunes the CNI: every pod loses networking, Flux's
   included. Same class of footgun as pruning `flux-system`.
-- `helm` joins `install.sh` (pinned there, like `sops` and `tofu`, because
-  nothing else consumes it); `kubernetes.core` is pinned `>= 6.5.0`, the
+- `install.sh` installs `helm` at `HELM_VERSION` from `versions.env`; `kubernetes.core` is pinned `>= 6.5.0`, the
   first release that normalises Helm 4's renamed flags. Neither module needs
   the python `kubernetes` client — both shell out to `helm`.
 - `hostDNS.forwardKubeDNSToHost` stays at its default: the documented
