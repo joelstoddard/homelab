@@ -172,7 +172,7 @@ other people's devices. Longhorn's guards *integrity*: that UI can delete
 volumes.
 
 **The rule is scoped to services with no login of their own**, and more of them
-clear that bar than not. Jellyfin, SearXNG, Home Assistant, the four \*arr
+clear that bar than not. Jellyfin, Navidrome, SearXNG, Home Assistant, the four \*arr
 applications and qBittorrent all authenticate themselves, so their routes carry
 `default-headers` alone. `forward-auth` fronts the Traefik dashboard, Longhorn,
 Glance, IT-Tools, BentoPDF, changedetection.io and Uptime Kuma, whose own login
