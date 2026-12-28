@@ -168,7 +168,8 @@ and points here for the list.
 
 ### Regression guards
 
-`make -C kubernetes lint`, offline, over the skylab tree:
+`make -C kubernetes lint`, offline, over the skylab tree (functions of
+`scripts/lint-kubernetes`):
 
 1. Skylab's Cilium values set `nodePort.addresses` to exactly
    `["127.0.0.0/8"]`.
