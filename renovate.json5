@@ -213,6 +213,12 @@
       prBodyNotes: ['After a PostGIS version change, run `SELECT postgis_extensions_upgrade();` in the Dawarich database.'],
     },
     {
+      description: 'PostGIS 3.6.1 has no upgrade script from extension 3.5.4, released after it; hold 3.6 until an image ships that path (docs/design/renovate.md)',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['docker.io/imresamu/postgis'],
+      allowedVersions: '!/^\\d+-3\\.6-alpine$/',
+    },
+    {
       description: 'Immich PostgreSQL tags are <PostgreSQL major>-vectorchord<version>; the default versioning never moves VectorChord',
       matchDatasources: ['docker'],
       matchPackageNames: ['ghcr.io/immich-app/postgres'],
