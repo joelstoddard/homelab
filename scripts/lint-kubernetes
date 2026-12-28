@@ -52,6 +52,9 @@ GLANCE_ICONS = f"{HOME}/glance/app/icons"
 SKYLAB_EGRESS_LAYERS = ("joelst", "metachat", "forgejo", "cloudflared", "alloy", "traefik", "authelia",
                         "kube-state-metrics", "backup")
 METADATA_RANGE = "169.254.0.0/16"
+# The tunnel's entry point (docs/design/skylab-traefik.md).
+SKYLAB_TRAEFIK_VALUES = f"{SKYLAB}/traefik/app/values.yaml"
+PORT_END = re.compile(r"^  [a-z]*:$|^[^ #]")
 
 NO_NODEPORT = "  allocateLoadBalancerNodePorts: false"
 NAMES_INGEST = re.compile(r'^\s*-\s*"?ingest"?\s*$|router\.entrypoints:.*[ ,"]ingest([,"]|$)', re.ASCII)
@@ -291,6 +294,22 @@ def skylab_egress_policy(layer):
     return f"skylab's {layer} carries a default-deny egress policy"
 
 
+def skylab_public_entry_point():
+    lines = read_lines(SKYLAB_TRAEFIK_VALUES)
+    block = sed_range(lines, re.compile("^  public:$"), PORT_END)[1:-1]
+    if not block:
+        raise Failure(f"{SKYLAB_TRAEFIK_VALUES} must define a public entry point under ports.")
+    expose = sed_range(block, re.compile("^    expose:$"), re.compile("^    [a-zA-Z]"))
+    if ("      default: false" not in expose or "      internal: true" not in expose
+            or any(line.strip().startswith("nodePort:") for line in block)):
+        raise Failure(f"{SKYLAB_TRAEFIK_VALUES}: public must be exposed on the internal Service only, with no nodePort.\n"
+                      "the default Service is a NodePort, which Tailscale Serve or a host process could reach.")
+    if "    asDefault: true" in block:
+        raise Failure(f"{SKYLAB_TRAEFIK_VALUES}: public must not be a default entry point.\n"
+                      "a tailnet route would join the public path.")
+    return "skylab's public entry point is internal-only and not a default"
+
+
 def skylab_no_published_service():
     for directory in build_directories(SKYLAB):
         for doc in rendered(directory):
@@ -364,6 +383,7 @@ def checks(trees, pins):
         (skylab_metadata_deny, ()),
         *((skylab_egress_policy, (layer,)) for layer in SKYLAB_EGRESS_LAYERS),
         (skylab_no_published_service, ()),
+        (skylab_public_entry_point, ()),
         *((flux_paths, (tree,)) for tree in trees),
         (secrets_use_string_data, ()),
         (json_parses, ()),
