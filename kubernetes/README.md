@@ -639,7 +639,7 @@ kubectl --context homelab -n searxng exec deploy/valkey -- valkey-cli keys '*'  
 `media/` is the shared namespace for everything that reads or writes the media
 library: one read-write `PersistentVolume` over the export on `voyager`, one
 claim, and every application deploying into it. Today it holds that volume,
-Jellyfin on `jellyfin.<domain>`, Navidrome, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr,
+Jellyfin on `jellyfin.<domain>`, Navidrome on `navidrome.<domain>`, Prowlarr, Sonarr, Radarr, Lidarr, Bazarr,
 Seerr, Houndarr, SABnzbd and Recyclarr — the torrent client lives next door in
 `media-downloads/`, reaching the internet through that namespace's VPN
 egress. Seven have a metrics exporter —

@@ -65,6 +65,9 @@ default, `never`, which this depends on.
 most of `Soundcloud`, share one unknown album. Search, artists and playlists
 find them.
 
+**A file or folder whose name starts with a dot is skipped**, with no log line.
+A title such as `...Example` needs its copy renamed.
+
 ## Access
 
 **Its own login, no Authelia.** Subsonic apps cannot follow a login redirect.
@@ -77,6 +80,9 @@ them could sign in as any user.
 `ND_ENABLEINSIGHTSCOLLECTOR`). Artist pictures and descriptions are on, so
 artist and album names from the library reach Deezer and ListenBrainz;
 `ND_ENABLEEXTERNALSERVICES=false` stops that.
+
+**The route excludes `/metrics`**, which has no password. Alloy scrapes the pod
+directly.
 
 ### First start
 
@@ -104,4 +110,5 @@ the volume from backup.
 Navidrome serves Prometheus metrics on its web port, scraped through the pod
 annotations and shown on `Services/navidrome.json`: `db_model_totals` (tracks,
 albums, artists) and `media_scan_last`. The totals include tracks marked
-missing, so neither metric shows an empty share.
+missing, so neither metric shows an empty share. The slow-response alerts
+exclude Navidrome, because streams and downloads are long by design.

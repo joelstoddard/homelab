@@ -119,3 +119,22 @@ spec:
     - name: http
       port: 4533
       targetPort: http
+---
+# No auth middleware: Navidrome has its own login, and a Subsonic app cannot
+# follow Authelia's redirect. /metrics has no password, so it stays in-cluster.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: navidrome
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`navidrome.${DOMAIN}`) && !PathPrefix(`/metrics`)
+      middlewares:
+        - name: default-headers
+          namespace: traefik
+      services:
+        - name: navidrome
+          port: 4533
