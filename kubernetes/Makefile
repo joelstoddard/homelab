@@ -35,12 +35,12 @@ AGE_KEY_EXTRA_FILE ?=
 VERSIONS_ENV   := $(abspath ../versions.env)
 FLUX_VERSION   := $(shell . $(VERSIONS_ENV) && echo $$FLUX_VERSION)
 CILIUM_VERSION := $(shell . $(VERSIONS_ENV) && echo $$CILIUM_VERSION)
-ALLOY_VERSION  := $(shell . $(VERSIONS_ENV) && echo $$ALLOY_CHART_VERSION)
 COMPONENTS     := flux-system/gotk-components.yaml
-CILIUM_SOURCE  := cilium/app/ocirepository.yaml
+# The offline guards need PyYAML, which the Ansible venv holds. Not named
+# PYTHON: ansible/Makefile gives that name to the interpreter a venv is built from.
+LINT_PYTHON    ?= ../ansible/.venv/bin/python3
 # Home-only checks name the home tree, whatever CLUSTER is.
 HOME_TREE      := clusters/homelab
-ALLOY_CONFIG   := $(HOME_TREE)/alloy/app/config
 # The Pi-hole web password's source, and the copies Flux needs, one per layer.
 DNS_VARS_FILE      := ../ansible/inventory/group_vars/dns.sops.yaml
 PIHOLE_PASSWORD_COPIES := $(HOME_TREE)/nebula-sync/app/secret.sops.yaml \
@@ -51,26 +51,7 @@ CLUSTER_SECRETS    := $(HOME_TREE)/cluster-secrets/app/secrets.sops.yaml
 # Which NetBox object each address key of cluster-secrets copies.
 NETBOX_MAPPING     := $(HOME_TREE)/cluster-secrets/netbox.json
 TS_ROUTES_FILE     := $(HOME_TREE)/tailscale/app/deployment.yaml
-TALOS_LOGS_SERVICE := $(HOME_TREE)/host-monitoring/app/alloy-talos/service-talos-logs.yaml
-INGEST_SERVICES    := $(HOME_TREE)/host-monitoring/app/alloy-gateway/service-syslog.yaml \
-                      $(HOME_TREE)/host-monitoring/app/graphite-exporter.yaml
-ALLOY_RELEASES := $(HOME_TREE)/alloy/app/alloy/helmrelease.yaml \
-                  $(HOME_TREE)/alloy/app/alloy-cluster/helmrelease.yaml \
-                  $(HOME_TREE)/alloy/app/alloy-events/helmrelease.yaml \
-                  $(HOME_TREE)/host-monitoring/app/alloy-gateway/helmrelease.yaml \
-                  $(HOME_TREE)/host-monitoring/app/alloy-talos/helmrelease.yaml \
-                  clusters/skylab/alloy/app/helmrelease.yaml
-# The only routes skylab reaches over the tailnet (docs/design/skylab-monitoring.md).
-INGEST_ROUTES  := $(HOME_TREE)/monitoring/app/ingest/ingressroutes.yaml
-RESTIC_ROUTE   := $(HOME_TREE)/restic-server/app/ingressroute.yaml
-TRAEFIK_VALUES := $(HOME_TREE)/traefik/app/values.yaml
-GRAFANA_VALUES := $(HOME_TREE)/monitoring/app/grafana/values.yaml
-GLANCE_CONFIG  := $(HOME_TREE)/glance/app/config/glance.yml
-GLANCE_ICONS   := $(HOME_TREE)/glance/app/icons
-# Skylab's security guards and probes (docs/design/skylab-security.md). A
-# listed layer must carry a default-deny egress policy once it exists.
-SKYLAB_TREE          := clusters/skylab
-SKYLAB_EGRESS_LAYERS := joelst metachat forgejo cloudflared alloy traefik authelia kube-state-metrics backup
+# Skylab's probes (docs/design/skylab-security.md).
 PROBE_NS             := skylab-probe
 PROBE_CURL_IMAGE     := curlimages/curl:8.23.0
 PROBE_HTTPD_IMAGE    := busybox:1.37.0
@@ -89,7 +70,8 @@ help:
 	@echo "              PIHOLE_PASSWORD copy matches its source and the address keys of cluster-secrets"
 	@echo "              match NetBox (need the age key, NETBOX_API and NETBOX_TOKEN), only the write routes on the ingest entry point, and skylab's NodePort bind, metadata deny, app egress policies and"
 	@echo "              no NodePort/LB Service."
-	@echo "  lint-offline - lint without the age-key and NetBox comparisons. CI runs it."
+	@echo "  lint-offline - lint without the age-key and NetBox comparisons: scripts/lint-kubernetes under"
+	@echo "              LINT_PYTHON (the Ansible venv's python3, for PyYAML), then lint-sops. CI runs it."
 	@echo "  generate-secrets - Write the cluster-secrets address keys that differ from NetBox."
 	@echo "  check     - Server-side dry run of CLUSTER's flux-system/ (client-side before the first install)."
 	@echo "  apply     - components -> sops-age secret -> sync, on CLUSTER. Idempotent. Default."
@@ -108,167 +90,21 @@ build:
 		echo "kube context '$(KUBE_CONTEXT)' not found; run 'make -C ../ansible kubeconfig'." >&2; \
 		exit 1; }
 
-# The header is the only place the generated file records its version;
-# a versions.env bump without `make generate` fails here. Likewise the Cilium
-# OCIRepository tag: the talos role seeds from CILIUM_VERSION and Flux must
-# converge on the same chart, not upgrade or roll it back on adoption (the
-# adoption still restarts the pods once — Flux's digest-suffixed chart
-# version changes a label — see docs/design/cilium-bootstrap.md).
-#
-# A root build only reaches each layer's Flux Kustomization CR; the manifests
-# it points at (*/app) are built separately.
-#
-# Both sync objects are flux-system/flux-system, so a Flux path that leaves
-# its own tree, or a manifest Flux's generated root would pick up at
-# kubernetes/, applies one cluster's sync onto the other and prunes it.
+# lint-offline is every check that needs no age key, so CI can run it. The
+# guards are scripts/lint-kubernetes, one tested function each; every one runs
+# and every failure is printed.
 #
 # The SOPS guard, the root Makefile's lint-sops, is the only thing standing
 # between a missed `sops` pass and a permanent leak. Nothing downstream catches one: kustomize-controller's
 # decryptor skips any resource carrying no SOPS metadata, so a plaintext
 # Secret applies cleanly and the layer goes green — while its real values sit
 # in this public repo's history, which no later commit can revoke.
-#
-# lint-offline is every check that needs no age key, so CI can run it.
 lint-offline:
-	@[ -n "$(TREES)" ] || { echo "no clusters/* tree found." >&2; exit 1; }
-	@for t in $(TREES); do \
-		grep -q '^# Flux Version: $(FLUX_VERSION)$$' $$t/$(COMPONENTS) || { \
-			echo "$$t/$(COMPONENTS) is not at $(FLUX_VERSION); run 'make generate'." >&2; \
-			exit 1; }; \
-		echo ">> $$t/$(COMPONENTS) at $(FLUX_VERSION)"; \
-		grep -q '^    tag: "$(CILIUM_VERSION)"$$' $$t/$(CILIUM_SOURCE) || { \
-			echo "$$t/$(CILIUM_SOURCE) is not at $(CILIUM_VERSION); bump versions.env and the tag together." >&2; \
-			exit 1; }; \
-		echo ">> $$t/$(CILIUM_SOURCE) at $(CILIUM_VERSION)"; \
-	done
-	@for f in $(ALLOY_RELEASES); do \
-		grep -q '^      version: "$(ALLOY_VERSION)"$$' $$f || { \
-			echo "$$f is not at chart $(ALLOY_VERSION); every Alloy release and versions.env bump together." >&2; \
-			exit 1; }; \
-	done
-	@echo ">> every Alloy HelmRelease at chart $(ALLOY_VERSION)"
-	@grep -q '^  loadBalancerSourceRanges: $${TALOS_NODE_SOURCE_RANGES:=\[127\.0\.0\.1/32\]}$$' $(TALOS_LOGS_SERVICE) && \
-	grep -q '^  allocateLoadBalancerNodePorts: false$$' $(TALOS_LOGS_SERVICE) || { \
-		echo "$(TALOS_LOGS_SERVICE) must keep its deny-by-default source ranges and no NodePort, or the LAN can send Talos log lines." >&2; \
+	@command -v $(LINT_PYTHON) >/dev/null 2>&1 || { \
+		echo "$(LINT_PYTHON) not found; run 'make -C ../ansible venv', or pass LINT_PYTHON=<a python3 with PyYAML>." >&2; \
 		exit 1; }
-	@echo ">> talos-logs admits only the nodes"
-	@for f in $(INGEST_SERVICES); do \
-		grep -q '^  allocateLoadBalancerNodePorts: false$$' $$f || { \
-			echo "$$f must not allocate NodePorts, or its receiver listens on every node address too." >&2; \
-			exit 1; }; \
-	done
-	@echo ">> syslog and graphite listen only on the ingest address"
-	@other=$$(grep -rnE '^[[:space:]]*-[[:space:]]*"?ingest"?[[:space:]]*$$|router\.entrypoints:.*[ ,"]ingest([,"]|$$)' $(HOME_TREE) | grep -v -e '^$(INGEST_ROUTES):' -e '^$(RESTIC_ROUTE):'); \
-	[ -z "$$other" ] && [ "$$(grep -c '^    - ingest$$' $(INGEST_ROUTES))" = 2 ] \
-		&& [ "$$(grep -c '^    - ingest$$' $(RESTIC_ROUTE))" = 1 ] || { \
-		echo "only the two routes in $(INGEST_ROUTES) and the one in $(RESTIC_ROUTE) may name the ingest entry point:" >&2; echo "$$other" >&2; \
-		echo "skylab reaches every route on it over the tailnet." >&2; \
-		exit 1; }
-	@[ "$$(sed -n '/^  web:/,/^  [a-z]*:$$/p; /^  websecure:/,/^  [a-z]*:$$/p' $(TRAEFIK_VALUES) | grep -c '^    asDefault: true$$')" = 2 ] || { \
-		echo "$(TRAEFIK_VALUES) must set asDefault: true on web and websecure." >&2; \
-		echo "without a default entry point, a route that names none joins ingest." >&2; \
-		exit 1; }
-	@echo ">> only the two write routes are on the ingest entry point"
-	@a=$$(sed -n '/^prometheus\.relabel "kube_components" {/,/^}/p' $(ALLOY_CONFIG)/config.alloy); \
-	b=$$(sed -n '/^prometheus\.relabel "kube_components" {/,/^}/p' $(ALLOY_CONFIG)/cluster.alloy); \
-	[ -n "$$a" ] && [ "$$a" = "$$b" ] || { \
-		echo "kube_components differs between config.alloy and cluster.alloy; kubelet and the control plane drop the same families." >&2; \
-		exit 1; }
-	@echo ">> kube_components drop rules identical in config.alloy and cluster.alloy"
-	@a=$$(awk '/^image:/{f=1; next} /^[^ ]/{f=0} f && /^  tag:/{print $$2}' $(GRAFANA_VALUES)); \
-	b=$$(sed -n 's|^ *image: docker.io/grafana/grafana:||p' $(GRAFANA_VALUES)); \
-	[ -n "$$a" ] && [ "$$a" = "$$b" ] || { \
-		echo "$(GRAFANA_VALUES): image.tag ($$a) and the plugin installer's tag ($$b) differ; the plugin must install from Grafana's own image." >&2; \
-		exit 1; }
-	@echo ">> Grafana and its plugin installer share one image tag"
-	@cdn=$$(grep -nE '^[[:space:]]*-?[[:space:]]*icon:[[:space:]]*(auto-invert[[:space:]]+)?(di|mdi|si|sh):' $(GLANCE_CONFIG)); \
-	[ -z "$$cdn" ] || { \
-		echo "$(GLANCE_CONFIG) loads an icon from a CDN:" >&2; echo "$$cdn" >&2; \
-		echo "add the SVG to $(GLANCE_ICONS) and name /assets/<file>; see docs/design/glance.md, \"Icons\"." >&2; \
-		exit 1; }; \
-	for a in $$(sed -nE 's#^[[:space:]]*-?[[:space:]]*icon:[[:space:]]*(auto-invert[[:space:]]+)?/assets/##p' $(GLANCE_CONFIG)); do \
-		[ -f $(GLANCE_ICONS)/$$a ] && grep -qx "      - $$a" $(GLANCE_ICONS)/kustomization.yaml || { \
-			echo "$(GLANCE_CONFIG) names /assets/$$a, which is not a file listed in $(GLANCE_ICONS)/kustomization.yaml." >&2; \
-			exit 1; }; \
-	done
-	@echo ">> every Glance icon is served from the glance-icons ConfigMap"
-	@stray=$$(find . -path './clusters/*/*' -prune -o -type f \( -name '*.yaml' -o -name '*.yml' -o -name '*.json' \) -print); \
-	[ -z "$$stray" ] || { \
-		echo "manifest outside a cluster tree:" $$stray >&2; \
-		echo "Flux generates a root for a path with no kustomization.yaml and would apply it." >&2; \
-		exit 1; }
-	@echo ">> kubernetes/ holds no kustomization.yaml and no manifest outside clusters/*/"
-	@for t in $(TREES); do \
-		kubectl kustomize $$t >/dev/null && echo ">> kubectl kustomize $$t builds" || exit 1; \
-		for d in $$t/*/app; do kubectl kustomize $$d >/dev/null && echo ">> kubectl kustomize $$d builds" || exit 1; done; \
-	done
-	@f=$(SKYLAB_TREE)/cilium/app/values.yaml; \
-	a=$$(sed -n '/^nodePort:/,/^[^ #]/p' $$f | grep '^  addresses:'); \
-	[ "$$(grep -c '^nodePort:' $$f)" = 1 ] && [ "$$a" = '  addresses: ["127.0.0.0/8"]' ] || { \
-		echo "$$f must set nodePort.addresses to exactly [\"127.0.0.0/8\"]." >&2; \
-		echo "it keeps every NodePort off skylab's public address, where Cilium answers before the Talos firewall." >&2; \
-		exit 1; }
-	@echo ">> skylab's Cilium binds NodePorts to 127.0.0.0/8 only"
-	@grep -qx '  - cilium-policies/ks.yaml' $(SKYLAB_TREE)/kustomization.yaml \
-	&& kubectl kustomize $(SKYLAB_TREE)/cilium-policies/app | awk ' \
-		function flush() { if (kind == "CiliumClusterwideNetworkPolicy" && all && deny) ok = 1; kind = ""; all = 0; deny = 0 } \
-		/^---$$/ { flush(); next } \
-		/^kind: / { kind = $$2 } \
-		/^  [A-Za-z]/ { sec = $$1 } \
-		/^  endpointSelector: \{\}$$/ { all = 1 } \
-		sec == "egressDeny:" && /cidr: 169\.254\.0\.0\/16$$/ { deny = 1 } \
-		END { flush(); exit !ok }' || { \
-		echo "skylab has no Flux-applied CiliumClusterwideNetworkPolicy denying every endpoint egress to 169.254.0.0/16." >&2; \
-		echo "it keeps pods from reading the machine config, cluster CA keys included, off the metadata service." >&2; \
-		exit 1; }
-	@echo ">> skylab's metadata-service deny is applied by Flux"
-	@for l in $(SKYLAB_EGRESS_LAYERS); do \
-		[ -d $(SKYLAB_TREE)/$$l ] || continue; \
-		kubectl kustomize $(SKYLAB_TREE)/$$l/app | awk -v ns=$$l ' \
-			function flush() { if (kind == "CiliumNetworkPolicy" && inns && all && eg && !off) ok = 1; kind = ""; inns = 0; all = 0; eg = 0; off = 0 } \
-			/^---$$/ { flush(); next } \
-			/^kind: / { kind = $$2 } \
-			/^  [A-Za-z]/ { sec = $$1 } \
-			$$0 == "  namespace: " ns { inns = 1 } \
-			/^  endpointSelector: \{\}$$/ { all = 1 } \
-			/^  egress:$$/ { eg = 1 } \
-			sec == "enableDefaultDeny:" && /^    egress: false$$/ { off = 1 } \
-			END { flush(); exit !ok }' || { \
-			echo "$(SKYLAB_TREE)/$$l has no default-deny egress CiliumNetworkPolicy over its whole namespace." >&2; \
-			echo "it keeps the app off the tailnet, the metadata service and every port it does not need." >&2; \
-			exit 1; }; \
-		echo ">> skylab's $$l carries a default-deny egress policy"; \
-	done
-	@for d in $(SKYLAB_TREE) $(SKYLAB_TREE)/*/app; do \
-		kubectl kustomize $$d | awk ' \
-			/^---$$/ { kind = ""; next } \
-			/^kind: / { kind = $$2 } \
-			kind == "Service" && /^  type: "?(NodePort|LoadBalancer)"?$$/ { bad = 1 } \
-			END { exit bad }' || { \
-			echo "$$d declares a NodePort or LoadBalancer Service." >&2; \
-			echo "skylab publishes nothing through a Service: cloudflared dials out and coturn is on hostNetwork." >&2; \
-			exit 1; }; \
-	done
-	@echo ">> no NodePort or LoadBalancer Service under $(SKYLAB_TREE)"
-	@for t in $(TREES); do \
-		bad=$$(grep -HE '^[[:space:]]+path:' $$t/*/ks.yaml $$t/flux-system/gotk-sync.yaml | grep -Ev "path: \./kubernetes/$$t(/|$$)"); \
-		[ -z "$$bad" ] || { \
-			echo "Flux path outside ./kubernetes/$$t:" >&2; echo "$$bad" >&2; exit 1; }; \
-		grep -Eq "^[[:space:]]+path: \./kubernetes/$$t$$" $$t/flux-system/gotk-sync.yaml || { \
-			echo "$$t/flux-system/gotk-sync.yaml does not sync ./kubernetes/$$t." >&2; exit 1; }; \
-		echo ">> every Flux path in $$t stays inside ./kubernetes/$$t"; \
-	done
+	@$(LINT_PYTHON) ../scripts/lint-kubernetes
 	@$(MAKE) -C .. lint-sops
-	@raw=$$(grep -l '^data:' $$(find . -name '*.sops.yaml')); \
-	[ -z "$$raw" ] || { \
-		echo "Secret uses data: (needs base64):$$raw" >&2; \
-		echo "use stringData:, which takes raw values; a raw value under data: fails the Flux apply." >&2; \
-		exit 1; }
-	@echo ">> every *.sops.yaml Secret uses stringData"
-	@for f in $$(find clusters -name '*.json'); do \
-		python3 -m json.tool $$f >/dev/null || { echo "$$f is not valid JSON." >&2; exit 1; }; \
-	done
-	@echo ">> every *.json parses"
 
 lint: lint-offline
 	@b=$$(sops -d --extract '["dns_pihole_web_password"]' $(DNS_VARS_FILE)) || exit 1; \
