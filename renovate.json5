@@ -210,7 +210,10 @@
       matchDatasources: ['docker'],
       matchPackageNames: ['docker.io/imresamu/postgis'],
       versioning: 'regex:^(?<major>\\d+)-(?<minor>\\d+)\\.(?<patch>\\d+)-alpine$',
-      prBodyNotes: ['After a PostGIS version change, run `SELECT postgis_extensions_upgrade();` in the Dawarich database.'],
+      prBodyNotes: [
+        'Before merging a PostGIS version change, check that the new image can upgrade the running extension. Read its version with `SELECT extversion FROM pg_extension WHERE extname = \'postgis\';` in the Dawarich database, then list the versions the new image upgrades from: `docker run --rm --entrypoint sh <new image> -c \'ls $(pg_config --sharedir)/extension/postgis--*--ANY.sql\'`. If the running version is not in the list, do not merge.',
+        'After merging, run `SELECT postgis_extensions_upgrade();` in the Dawarich database.',
+      ],
     },
     {
       description: 'PostGIS 3.6.1 has no upgrade script from extension 3.5.4, released after it; hold 3.6 until an image ships that path (docs/design/renovate.md)',
