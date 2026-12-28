@@ -35,9 +35,17 @@ when something breaks.
 - **Every cluster tree.** The `flux` and `kubernetes` managers match
   `kubernetes/clusters/*/**`, so a new tree is covered without a config
   change. One bump reaches every cluster on merge
-  (`docs/design/skylab-flux.md`). Private images need a registry credential
-  in the app, which belongs with the first private image
-  ([Build skylab from its designs](https://github.com/joelstoddard/homelab/issues/359)).
+  (`docs/design/skylab-flux.md`).
+
+- **Private images use a token held by the app.** `ghcr.io/joelstoddard/joelst`
+  and `ghcr.io/joelstoddard/metachat` are private packages. A `hostRules` entry
+  logs in to `ghcr.io` with the secret `GHCR_READ_TOKEN`, a classic GitHub
+  token with only the `read:packages` scope, because GitHub's registry accepts
+  no fine-grained token. It is a repository secret at developer.mend.io, under
+  the repository's Settings, Credentials. The secret must exist before the
+  entry is on `main`: a reference to a missing secret stops every Renovate run
+  on the repository. An expired token fails only `ghcr.io` lookups, which the
+  Dependency Dashboard reports.
 
 - **Paired versions share one PR.** `make -C kubernetes lint` fails when
   `versions.env` and its partner files disagree, so each pair is one group:
@@ -45,13 +53,18 @@ when something breaks.
   | Group | Files |
   |-------|-------|
   | `cilium` | `CILIUM_VERSION`, each tree's `cilium/app/ocirepository.yaml` tag |
-  | `alloy chart` | `ALLOY_CHART_VERSION`, the four Alloy HelmReleases |
+  | `alloy chart` | `ALLOY_CHART_VERSION`, every Alloy HelmRelease, `alloy_version` (apt) |
   | `flux` | `FLUX_VERSION`, each tree's `flux-system/gotk-components.yaml` |
 
   The `flux` manager regenerates `gotk-components.yaml` whole; the
   `kubernetes` manager is disabled on that file, so its controller images
   never bump one at a time. If a Flux PR arrives without the regenerated
   file, its note says to run `make -C kubernetes generate` on the branch.
+
+  `alloy_version` is the chart's appVersion. The `alloy-apt` custom datasource
+  reads the appVersions from the chart repository's index and not from
+  Grafana's apt repository, so the hosts are never offered a version ahead of
+  the cluster's chart.
 
   Grafana's `image.tag` and its plugin installer's image are a pair too,
   in one file. A custom manager reads the tag as `docker.io/grafana/grafana`,
@@ -81,14 +94,29 @@ when something breaks.
   minor and digest updates only. A major upgrade is a `pg_dumpall` from the
   old pod, a fresh volume, and a restore into the new one.
 
-- **Jellyfin's build-stamped tags have their own versioning.** The image is
-  pinned to a tag that names one build, `<version>.<date>-<time>`, and not to
-  the plain version tag, which upstream can point at a new build. Renovate's
-  default Docker versioning reads the text after the hyphen as a variant that
-  must stay the same, so it finds no update and reports nothing. A `regex`
-  versioning rule reads the date and time as part of the version. It matches
-  only that shape: release candidates, single-architecture tags and nightly
-  builds are never offered.
+- **Tags with a changing suffix have their own versioning.** Renovate's
+  default Docker versioning reads the text after the first hyphen as a variant
+  that must stay the same. A suffix that changes with each build therefore
+  hides every update, and nothing reports it. A `regex` versioning rule covers
+  each image of this kind:
+
+  | Image | Tag | Compared |
+  |-------|-----|----------|
+  | LinuxServer | `5.1.3-ls273`, `4.0.20.3014-ls325`, `5.2.3_v2.0.14-ls476` | version, then build; qBittorrent's libtorrent version is ignored |
+  | SearXNG | `2026.9.17-274b63b67` | date; builds of one day are equal |
+  | Sure | `0.7.6-hotfix.2` | version, then hotfix; alpha and rc tags never match |
+  | PostGIS | `17-3.5-alpine` | PostgreSQL major, then PostGIS version |
+  | Immich PostgreSQL | `19-vectorchord1.5.0` | PostgreSQL major, then VectorChord version |
+  | Jellyfin | `12.4.20261026-211555` | version, then build date and time |
+
+  A new image needs a check of its tag shape: the Dependency Dashboard lists
+  such a pin as detected and never shows an update. LinuxServer can restart
+  its build counter; updates then resume at the next application version.
+
+- **Jellyfin is pinned to a build.** The tag names one build,
+  `<version>.<date>-<time>`, and not the plain version, which upstream can
+  point at a new build. The versioning rule matches only that shape: release
+  candidates, single-architecture tags and nightly builds are never offered.
 
 - **Workflow actions stay SHA-pinned.** `config:recommended` updates each
   `uses: …@<sha> # vX.Y.Z` pin's digest and version comment together. The
@@ -128,8 +156,21 @@ when something breaks.
   release can have no apt package), and
   CI's `AGE_VERSION` in `.github/workflows/lint.yaml`. One custom manager reads them all; it allows
   indentation before the pinned name, because the workflow's pin is a step
-  `env:` key. Two more custom managers read the digest-pinned `dns_lancache_image`
-  and the Grafana NetBox plugin version in the Grafana values.
+  `env:` key. `make -C kubernetes lint-offline` fails when a `*_VERSION` in
+  `versions.env` has no annotation.
+
+- **Pins with their own custom manager.** The digest-pinned
+  `dns_lancache_image`, the Grafana NetBox plugin, `alloy_version`, the
+  Debian LXC template, the `make -C kubernetes probe` images, Voyager's
+  `smartctl_exporter` in its runbook (`docs/design/host-monitoring.md`), and
+  the Renovate image below.
+
+- **Two checksums stay manual.** Renovate bumps the version of the Debian LXC
+  template and of Voyager's `smartctl_exporter`, and the PR note says to set
+  the checksum by hand. The template's SHA-512 must come from Proxmox's
+  GPG-signed aplinfo index: download.proxmox.com has no valid HTTPS, so a
+  checksum that Renovate fetched would prove nothing. A PR merged with the old
+  checksum fails at the download.
 
 - **The Grafana plugin version comes from the Grafana.com catalog.** The
   installer init container downloads from the catalog, and a version that
@@ -140,8 +181,7 @@ when something breaks.
   versions the catalog marks `active`.
 
 - **PR notes carry the manual steps.**
-  1. Alloy chart: set `alloy_version` (apt, `ansible/roles/alloy`) to the
-     chart's appVersion.
+  1. Alloy chart: roll the hosts with `make -C ansible apply TAGS=alloy`.
   2. Longhorn: re-run the multi-arch image check in `docs/design/longhorn.md`.
   3. OpenTofu providers: run `tofu init -upgrade` if a lock file is unchanged.
 
@@ -149,16 +189,17 @@ when something breaks.
 
 | Pin | Why |
 |-----|-----|
-| `alloy_version` (apt) | Follows the chart's appVersion; Renovate cannot map one to the other. |
-| Debian LXC template URL + sha512 | The checksum comes from the GPG-signed aplinfo index, which Renovate cannot verify. |
 | `TALOS_SCHEMATIC_ID`, `TALOS_PI_SCHEMATIC_ID` | Image Factory build IDs, not versions (`docs/design/talos-image-schematics.md`). |
+| `debian_version`, `proxmox_repo_distribution` | Debian codenames. A new one is an operating system migration, not a bump. |
+| Vendored Grafana dashboards | Copied content; `vendor.py` fetches a newer revision. |
+
 ## Validating a config change
 
 Run from the repo root (Renovate needs Node 24, so use its image):
 
 ```bash
 docker run --rm -v "$PWD:/usr/src/app" -w /usr/src/app \
-  --entrypoint renovate-config-validator ghcr.io/renovatebot/renovate:44.238.0 --strict
+  --entrypoint renovate-config-validator ghcr.io/renovatebot/renovate:45 --strict
 ```
 
 A local dry run shows what Renovate extracts and which branch each update

@@ -18,6 +18,9 @@ import yaml
 
 
 VERSION_KEYS = ("FLUX_VERSION", "CILIUM_VERSION", "ALLOY_CHART_VERSION")
+# Guards run from kubernetes/.
+VERSIONS_ENV = "../versions.env"
+VERSION_PIN = re.compile(r"^[A-Z_]+_VERSION=")
 COMPONENTS = "flux-system/gotk-components.yaml"
 SYNC = "flux-system/gotk-sync.yaml"
 CILIUM_SOURCE = "cilium/app/ocirepository.yaml"
@@ -99,6 +102,17 @@ def rendered(directory):
 def files_under(top, suffixes):
     return sorted(os.path.join(directory, name) for directory, _, names in os.walk(top)
                   for name in names if name.endswith(suffixes))
+
+
+def versions_annotated():
+    lines = read_lines(VERSIONS_ENV)
+    bare = [line for above, line in zip([""] + lines, lines)
+            if VERSION_PIN.match(line) and not above.startswith("# renovate: ")]
+    if bare:
+        raise Failure("\n".join(
+            f'{VERSIONS_ENV}: {line} has no "# renovate:" comment on the line above, so nothing bumps it.'
+            for line in bare))
+    return "every versions.env version is annotated for Renovate"
 
 
 def flux_components_version(tree, version):
@@ -335,6 +349,7 @@ def checks(trees, pins):
     per_tree = [check for tree in trees for check in (
         (flux_components_version, (tree, pins["FLUX_VERSION"])), (cilium_chart_version, (tree, pins["CILIUM_VERSION"])))]
     return [
+        (versions_annotated, ()),
         *per_tree,
         (alloy_chart_versions, (pins["ALLOY_CHART_VERSION"],)),
         (talos_logs_service, ()),

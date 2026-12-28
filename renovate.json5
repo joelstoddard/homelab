@@ -11,6 +11,16 @@
   // Every update opens as soon as Renovate sees it: no schedule, no PR caps.
   prHourlyLimit: 0,
   prConcurrentLimit: 0,
+  // Reads the private joelst and metachat packages. The secret is in the Mend
+  // portal; without it every run fails: docs/design/renovate.md.
+  hostRules: [
+    {
+      matchHost: 'ghcr.io',
+      hostType: 'docker',
+      username: 'joelstoddard',
+      password: '{{ secrets.GHCR_READ_TOKEN }}',
+    },
+  ],
   flux: {
     managerFilePatterns: ['/^kubernetes/clusters/.+\\.ya?ml$/'],
   },
@@ -22,6 +32,16 @@
     'grafana-plugins': {
       defaultRegistryUrlTemplate: 'https://grafana.com/api/plugins/{{packageName}}/versions',
       transformTemplates: ['{"releases": [items[status = "active"].{"version": version, "releaseTimestamp": createdAt}]}'],
+    },
+    // The hosts' Alloy follows the chart's appVersion; "-1" is Grafana's apt revision.
+    'alloy-apt': {
+      defaultRegistryUrlTemplate: 'https://grafana.github.io/helm-charts/index.yaml',
+      format: 'yaml',
+      transformTemplates: ['{"releases": [$distinct(entries.alloy.appVersion).{"version": $substringAfter($, "v") & "-1"}]}'],
+    },
+    'proxmox-lxc-templates': {
+      defaultRegistryUrlTemplate: 'http://download.proxmox.com/images/system/',
+      format: 'html',
     },
   },
   customManagers: [
@@ -63,6 +83,56 @@
       depNameTemplate: 'docker.io/grafana/grafana',
       datasourceTemplate: 'docker',
     },
+    {
+      description: "Alloy's apt version on the hosts",
+      customType: 'regex',
+      managerFilePatterns: ['/^ansible/roles/alloy/defaults/main\\.yaml$/'],
+      matchStrings: ['alloy_version: "(?<currentValue>[^"]+)"'],
+      depNameTemplate: 'alloy',
+      datasourceTemplate: 'custom.alloy-apt',
+      versioningTemplate: 'deb',
+    },
+    {
+      description: 'Debian LXC template, named once in the URL and once in the file name',
+      customType: 'regex',
+      managerFilePatterns: ['/^opentofu/resources/[^/]+/variables\\.tf$/'],
+      matchStrings: [
+        'images/system/debian-13-standard_(?<currentValue>[^_"]+)_amd64',
+        '"debian-13-standard_(?<currentValue>[^_"]+)_amd64',
+      ],
+      depNameTemplate: 'debian-13-standard',
+      datasourceTemplate: 'custom.proxmox-lxc-templates',
+      extractVersionTemplate: '^debian-13-standard_(?<version>[^_]+)_amd64\\.tar\\.zst$',
+      versioningTemplate: 'deb',
+    },
+    {
+      description: 'Images that make -C kubernetes probe runs',
+      customType: 'regex',
+      managerFilePatterns: ['/^kubernetes/Makefile$/'],
+      matchStrings: ['PROBE_[A-Z]+_IMAGE\\s*:= (?<depName>[^:\\s]+):(?<currentValue>\\S+)'],
+      datasourceTemplate: 'docker',
+    },
+    {
+      description: "Voyager's smartctl_exporter, installed by hand from the runbook",
+      customType: 'regex',
+      managerFilePatterns: ['/^docs/design/host-monitoring\\.md$/'],
+      matchStrings: [
+        '`smartctl_exporter` v(?<currentValue>\\d+\\.\\d+\\.\\d+)',
+        'smartctl_exporter/releases/download/v(?<currentValue>[^/]+)/',
+        '/smartctl_exporter-(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.freebsd',
+        ' smartctl_exporter-(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.freebsd',
+      ],
+      depNameTemplate: 'prometheus-community/smartctl_exporter',
+      datasourceTemplate: 'github-releases',
+      extractVersionTemplate: '^v(?<version>.+)$',
+    },
+    {
+      description: 'Renovate image that validates this file',
+      customType: 'regex',
+      managerFilePatterns: ['/^docs/design/renovate\\.md$/'],
+      matchStrings: ['(?<depName>ghcr\\.io/renovatebot/renovate):(?<currentValue>\\d+)'],
+      datasourceTemplate: 'docker',
+    },
   ],
   packageRules: [
     {
@@ -71,12 +141,12 @@
       groupName: 'cilium',
     },
     {
-      description: "versions.env and every Alloy HelmRelease, skylab's included, must match (make -C kubernetes lint)",
-      matchDatasources: ['helm'],
+      description: "versions.env and every Alloy HelmRelease, skylab's included, must match (make -C kubernetes lint); alloy_version is their appVersion",
+      matchDatasources: ['helm', 'custom.alloy-apt'],
       matchPackageNames: ['alloy'],
       groupName: 'alloy chart',
       prBodyNotes: [
-        'Set `alloy_version` in `ansible/roles/alloy/defaults/main.yaml` to this chart\'s appVersion (`apt-cache madison alloy`), then `make -C ansible apply TAGS=alloy`.',
+        'After merging, run `make -C ansible apply TAGS=alloy`: `alloy_version` changes no host by itself.',
         'Re-vendor the `Alloy/` dashboards at this chart\'s appVersion tag: `docs/design/observability.md`, "Alloy mixin dashboards".',
       ],
     },
@@ -110,6 +180,52 @@
       matchDatasources: ['docker'],
       matchPackageNames: ['docker.io/jellyfin/jellyfin'],
       versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?:\\.(?<patch>\\d{1,3}))?\\.(?<build>\\d{8})-(?<revision>\\d{6})$',
+    },
+    {
+      description: 'LinuxServer tags end in a build number, 5.1.3-ls273; the default versioning reads -ls273 as a variant and never finds an update',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['lscr.io/linuxserver/bazarr', 'lscr.io/linuxserver/qbittorrent', 'lscr.io/linuxserver/sabnzbd'],
+      versioning: 'regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:_v[\\d.]+)?-ls(?<build>\\d+)$',
+    },
+    {
+      description: 'As above, for the applications with a four-part version, 4.0.20.3014-ls325',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['lscr.io/linuxserver/{lidarr,prowlarr,radarr,sonarr}'],
+      versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)-ls(?<revision>\\d+)$',
+    },
+    {
+      description: 'SearXNG tags are a date and a commit, 2026.9.17-274b63b67; only the date orders them',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['docker.io/searxng/searxng'],
+      versioning: 'regex:^(?<major>\\d{4})\\.(?<minor>\\d{1,2})\\.(?<patch>\\d{1,2})-[0-9a-f]+$',
+    },
+    {
+      description: 'Sure hotfixes, 0.7.6-hotfix.2, sort after their release; alpha and rc tags are never offered',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['ghcr.io/we-promise/sure'],
+      versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-hotfix\\.(?<build>\\d+))?$',
+    },
+    {
+      description: 'PostGIS tags are <PostgreSQL major>-<PostGIS version>; the default versioning never moves PostGIS',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['docker.io/imresamu/postgis'],
+      versioning: 'regex:^(?<major>\\d+)-(?<minor>\\d+)\\.(?<patch>\\d+)-alpine$',
+      prBodyNotes: ['After a PostGIS version change, run `SELECT postgis_extensions_upgrade();` in the Dawarich database.'],
+    },
+    {
+      description: 'Immich PostgreSQL tags are <PostgreSQL major>-vectorchord<version>; the default versioning never moves VectorChord',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['ghcr.io/immich-app/postgres'],
+      versioning: 'regex:^(?<major>\\d+)-vectorchord(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$',
+      prBodyNotes: ['Check that the running Immich release supports this VectorChord version before merging.'],
+    },
+    {
+      matchDatasources: ['custom.proxmox-lxc-templates'],
+      prBodyNotes: ['Set `template_checksum` in each changed file to the SHA-512 from the GPG-signed aplinfo index before merging (docs/design/renovate.md). With the old checksum the download fails.'],
+    },
+    {
+      matchPackageNames: ['prometheus-community/smartctl_exporter'],
+      prBodyNotes: ['Set the SHA-256 in the runbook from the release\'s `sha256sums.txt`, then follow the runbook on Voyager: merging installs nothing.'],
     },
     {
       matchPackageNames: ['siderolabs/talos', 'kubernetes/kubernetes'],

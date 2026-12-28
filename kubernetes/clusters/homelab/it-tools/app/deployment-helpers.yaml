@@ -29,7 +29,7 @@ spec:
             value: "0 2147483647"
       containers:
         - name: network-utils
-          image: docker.io/sharevb/network-utils-ws:e659e68e2e37fd86d0f63a33cf6f312a22e0b24a@sha256:90990f76448ea1157bc7f93b6bc8b2680c55af73ae22899f217b95dc67a5b8f1
+          image: docker.io/sharevb/network-utils-ws:latest@sha256:90990f76448ea1157bc7f93b6bc8b2680c55af73ae22899f217b95dc67a5b8f1
           ports:
             - name: http
               containerPort: 8000
@@ -90,7 +90,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: htmltopdf
-          image: docker.io/sharevb/puppeteer-htmltopdf:d0aa9fc70ea2337d83bbffc75f75c700dcc7e171@sha256:b0b7450369046000bd8c9e2efdd5e49ff84780223397b0175fe4136b8e6cff83
+          image: docker.io/sharevb/puppeteer-htmltopdf:latest@sha256:b0b7450369046000bd8c9e2efdd5e49ff84780223397b0175fe4136b8e6cff83
           env:
             - name: HOME
               value: /tmp
@@ -215,7 +215,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tcp-udp-bridge
-          image: docker.io/sharevb/ws-tcp-udp-bridge:3e565cbb273d4811d39274612adb6aa4e77e2db4@sha256:2992e0c5682c4059f8863cf5dd95507db95ccd28745a7a5516f03bca39567816
+          image: docker.io/sharevb/ws-tcp-udp-bridge:latest@sha256:2992e0c5682c4059f8863cf5dd95507db95ccd28745a7a5516f03bca39567816
           ports:
             - name: ws
               containerPort: 8080

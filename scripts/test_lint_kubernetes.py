@@ -69,7 +69,10 @@ spec:
 # A tree every guard passes, as {path under the repo root: text}.
 GOOD = {
     "versions.env": (
-        "# renovate: datasource=x depName=y\nFLUX_VERSION=v1.2.3\nCILIUM_VERSION=1.0.0\nALLOY_CHART_VERSION=2.0.0\n"),
+        "# renovate: datasource=x depName=y\nFLUX_VERSION=v1.2.3\n"
+        "# renovate: datasource=x depName=y\nCILIUM_VERSION=1.0.0\n"
+        "# A schematic is no version.\nTALOS_SCHEMATIC_ID=abc\n"
+        "# renovate: datasource=x depName=y\nALLOY_CHART_VERSION=2.0.0\n"),
     "kubernetes/README.md": "# not a manifest\n",
     f"kubernetes/{HOME}/kustomization.yaml": "resources:\n  - cilium/ks.yaml\n",
     f"kubernetes/{HOME}/flux-system/gotk-components.yaml": "---\n# Flux Version: v1.2.3\n",
@@ -208,6 +211,24 @@ class CiliumChartVersion(TreeCase):
         self.edit(f"{HOME}/cilium/app/ocirepository.yaml", '"1.0.0"', "1.0.0")
         self.assertIn(f"{HOME}/cilium/app/ocirepository.yaml is not at 1.0.0",
                       self.failure(lk.cilium_chart_version, HOME, "1.0.0"))
+
+
+class VersionsAnnotated(TreeCase):
+    def test_every_annotated_version_passes(self):
+        self.assertEqual(lk.versions_annotated(), "every versions.env version is annotated for Renovate")
+
+    def test_a_version_under_another_comment_fails_and_is_named(self):
+        path = os.path.join(self.root, "versions.env")
+        self.edit(path, "# renovate: datasource=x depName=y\nCILIUM_VERSION", "# Cilium CNI chart.\nCILIUM_VERSION")
+        self.assertEqual(
+            self.failure(lk.versions_annotated),
+            '../versions.env: CILIUM_VERSION=1.0.0 has no "# renovate:" comment on the line above, so nothing bumps it.')
+
+    def test_every_bare_version_is_reported(self):
+        self.write(os.path.join(self.root, "versions.env"), "FLUX_VERSION=v1\n\nHELM_VERSION=v4\n")
+        message = self.failure(lk.versions_annotated)
+        self.assertIn("FLUX_VERSION=v1 has no", message)
+        self.assertIn("HELM_VERSION=v4 has no", message)
 
 
 class AlloyChartVersions(TreeCase):
@@ -579,6 +600,7 @@ class Main(TreeCase):
         code, out, err = self.run_main(self.root)
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), [
+            ">> every versions.env version is annotated for Renovate",
             f">> {HOME}/flux-system/gotk-components.yaml at v1.2.3",
             f">> {HOME}/cilium/app/ocirepository.yaml at 1.0.0",
             f">> {SKYLAB}/flux-system/gotk-components.yaml at v1.2.3",
