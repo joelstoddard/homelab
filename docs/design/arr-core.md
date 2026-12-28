@@ -71,6 +71,27 @@ outage can wedge on the `hard` mount — which on Talos has no escape hatch
 (`docs/design/jellyfin.md`). Sonarr, Radarr and Lidarr create the hardlinks
 and therefore need the export root at `/media`.
 
+## Indexer limits
+
+altHUB allows 100 API requests in a day and answers 429, "Request limit
+reached", after that. Feed checks alone exceed it: Sonarr and Lidarr poll every
+15 minutes and Radarr every 30, which is 240 requests a day for each indexer.
+Two Prowlarr settings on altHUB keep the requests for searches:
+
+- **Sync profile `Search only`:** RSS off, automatic and interactive search on.
+  New releases come from the other indexers' feeds, and Houndarr
+  (`docs/design/houndarr.md`) searches for what those miss.
+- **Query limit 90, unit Day:** Prowlarr counts a rolling 24 hours and refuses
+  the application itself, so altHUB never has to.
+
+Both live in Prowlarr's database, not in git. A new indexer with a daily limit
+needs the same two settings, set from the limit its account page states.
+
+altHUB also limits how many addresses one account uses at a time ("IP slot
+limit exceeded"). It sees two: Prowlarr searches through the VPN, while the
+applications download each NZB from the home address, because Prowlarr forces
+Redirect for Usenet indexers. A burst of downloads can trip it.
+
 ## Traps
 
 - **A wrong API-key variable name fails silently.** The application neither
@@ -148,7 +169,8 @@ deliberately do not carry:
    app restarts. The API key uses no session. Lidarr needs 3.1.6 or later for
    the key field.
 7. Add those three to Prowlarr under Settings → Apps, each with its own key
-   from `arr-apikeys`, then sync the indexers.
+   from `arr-apikeys`, then sync the indexers. Set altHUB's profile and query
+   limit first ("Indexer limits").
 8. Confirm the first **torrent** import hardlinks rather than copies: the
    completed file's link count under `/media/downloads` rises to 2. This check
    applies to qBittorrent only; a Usenet import moves the file instead and
