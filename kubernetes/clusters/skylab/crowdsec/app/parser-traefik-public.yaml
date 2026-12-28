@@ -5,7 +5,7 @@
 # (docs/design/crowdsec.md).
 name: homelab/traefik-public-client
 description: "The client of a public request is CF-Connecting-IP"
-filter: "evt.Unmarshaled.traefik != nil && evt.Unmarshaled.traefik.EntryPointName == 'public' && evt.Unmarshaled.traefik['request_Cf-Connecting-Ip'] != nil"
+filter: "evt.Unmarshaled.traefik != nil && evt.Unmarshaled.traefik.entryPointName == 'public' && evt.Unmarshaled.traefik['request_Cf-Connecting-Ip'] != nil"
 statics:
   - meta: source_ip
     expression: "evt.Unmarshaled.traefik['request_Cf-Connecting-Ip']"
@@ -16,4 +16,4 @@ filter: "evt.Unmarshaled.traefik != nil"
 whitelist:
   reason: "not Traefik's public entry point"
   expression:
-    - "evt.Unmarshaled.traefik.EntryPointName != 'public'"
+    - "evt.Unmarshaled.traefik.entryPointName != 'public'"
