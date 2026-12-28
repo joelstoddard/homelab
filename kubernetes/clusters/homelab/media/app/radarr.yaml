@@ -24,7 +24,7 @@ spec:
         kubernetes.io/arch: amd64
       containers:
         - name: radarr
-          image: lscr.io/linuxserver/radarr:6.4.4.10685-ls317
+          image: lscr.io/linuxserver/radarr:6.4.4.10685-ls327
           env:
             - name: PUID
               value: "1000"
