@@ -61,6 +61,9 @@ configMapGenerator:
   - name: dashboard-authelia
     files: [Security/authelia.json]
     options: {annotations: {grafana_folder: Security}}
+  - name: dashboard-crowdsec
+    files: [Security/crowdsec.json]
+    options: {annotations: {grafana_folder: Security}}
   - name: dashboard-security-overview
     files: [Security/overview.json]
     options: {annotations: {grafana_folder: Security}}
