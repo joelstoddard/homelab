@@ -9,6 +9,7 @@ source =
     kubernetes/clusters/homelab/monitoring/app/proxmox-annotations
     kubernetes/clusters/skylab/backup/app/job
     kubernetes/clusters/skylab/forgejo/app/reconciler
+    kubernetes/clusters/skylab/netbox/app/job
     scripts
 omit =
     */test_*.py
