@@ -737,12 +737,12 @@ kubectl --context homelab -n media exec deploy/jellyfin -- ls /media
 
 ## Media egress
 
-`media-egress/` (`dependsOn: cilium, media-downloads`) is two cluster-scoped
+`media-egress/` (`dependsOn: cilium, media-downloads`) is cluster-scoped
 `CiliumClusterwideNetworkPolicy` resources gating the label
 `egress.homelab/via: media-egress` — the whole enrolment step for any pod, in any
 namespace, that needs the SOCKS5 proxy the `media-egress` Deployment exposes on
 `:1055` (`media-egress-socks5.media-downloads.svc.cluster.local`). Its own
-layer because both CRs are cluster-scoped, the same reason
+layer because its CRs are cluster-scoped, the same reason
 `cert-manager-issuers` sets no namespace. Prowlarr (`media/`) is the first
 consumer outside `media-downloads` itself. Rationale, and why the label
 enforces reachability without configuring an app's own proxy setting:
@@ -759,7 +759,7 @@ Consequences:
   with its own WAN egress is a bypass this policy does not close.
 - **`media-egress-socks5-restrict` protects the listener, which takes no
   credentials.** It denies port-1055 ingress from anything not carrying the
-  label, plus the `world`, `host` and `remote-node` entities.
+  label, and denies no entity, because the kubelet's probes come from one.
   `enableDefaultDeny: {ingress: false}` on it is load-bearing: without that
   override Cilium's own default would put the `media-egress` pod itself into
   default-deny ingress and break the kubelet's probes and Alloy's `:9002`
@@ -1326,7 +1326,7 @@ merge lands on `main`. `make -C kubernetes` afterwards is still a no-op.
   reclaims with `Delete`), taking Jellyfin's users and watch history. The
   library volume is `Retain` and holds no data of its own, so the library on
   `voyager` survives any mistake made here.
-- **Pruning `media-egress/` is the quietest footgun here.** It removes both
+- **Pruning `media-egress/` is the quietest footgun here.** It removes its
   `CiliumClusterwideNetworkPolicy` objects: the SOCKS5 proxy becomes reachable
   by every pod in the cluster and qBittorrent's and Prowlarr's egress
   lockdown both disappear — and nothing breaks, so nothing signals it

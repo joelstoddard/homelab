@@ -13,7 +13,7 @@ pod's one long-running application container, holds no capability of its own.
 
 qBittorrent and Prowlarr (`media`) both carry the label
 `egress.homelab/via: media-egress` and reach the internet only through the SOCKS5
-listener: a `CiliumClusterwideNetworkPolicy` in `kubernetes/clusters/homelab/media-egress/`
+listener, with one exception for Prowlarr ("altHUB is direct"): a `CiliumClusterwideNetworkPolicy` in `kubernetes/clusters/homelab/media-egress/`
 denies either pod any other egress. Neither shares the `media-egress` pod's own network
 namespace, so the kernel-enforced kill switch that protects the tunnel does
 not extend to them — they get a different, equally kernel-enforced guarantee
@@ -144,7 +144,8 @@ to use the proxy. qBittorrent needs its own SOCKS5 proxy set under Options →
 Connection, and Prowlarr needs the same under Settings → General → Proxy: the
 *global* proxy, deliberately, rather than a per-indexer setting, so there is no
 per-indexer tag to forget — every indexer query and every one of Prowlarr's
-own vendor calls goes through it or is denied outright. An unconfigured
+own vendor calls goes through it or is denied outright, altHUB's excepted
+("altHUB is direct"). An unconfigured
 qBittorrent or Prowlarr fails the same way: no error, no warning, just a
 tracker or indexer that never hears from it. What the label buys is the
 failure mode: the companion
@@ -194,7 +195,7 @@ default, and `udp=true` without the egress range buys nothing. Confirm at
 bring-up (below) that a datagram actually round-trips, not merely that the
 association is granted.
 
-The other policy in the layer, `media-egress-socks5-restrict`, protects the listener
+Another policy in the layer, `media-egress-socks5-restrict`, protects the listener
 itself. It takes no credentials, so without this policy it is an open proxy
 onto the VPN for the whole cluster; the policy denies port-1055 ingress from
 anything not carrying the label. It denies no entity, for the reason below.
@@ -207,13 +208,34 @@ Deleting that one field re-arms both silently: the policy still looks
 correct, and the symptom shows up as the `media-egress` pod going unready.
 
 SABnzbd is deliberately outside all of this: Usenet needs no VPN, so it is the
-one download path in the media stack left unlabelled and untouched by either
-policy.
+one download path in the media stack left unlabelled and untouched by any
+of these policies.
 
 Verified live before Prowlarr was wired to it: the SOCKS5 listener binds and
 a client dialing through it egresses via the pinned exit node, proving the
 listener and the exit node both work. It said nothing about where hostname
 lookups happen; see the DNS trap below for that.
+
+### altHUB is direct
+
+Prowlarr reaches one indexer, altHUB, without the proxy. altHUB refuses an
+account that uses a second address ("IP slot limit exceeded"), and Prowlarr
+forces Redirect for Usenet indexers, so the \*arr applications download every
+NZB from the home address. Searches through the VPN are the second address:
+one search and one download are enough for a 403, after which Sonarr pauses
+altHUB altogether. Two halves make the exception, and neither works alone:
+
+1. `media-egress-althub` admits Prowlarr to `api.althub.co.za` on 443, by
+   `toFQDNs`. Its dns rule sends all of Prowlarr's lookups through Cilium's DNS
+   proxy.
+2. `api.althub.co.za` in Prowlarr's `proxyBypassFilter`, which is database
+   state. Without it altHUB sees the VPN address again, with no other symptom
+   than the 403s.
+
+altHUB is behind Cloudflare, so the admitted addresses also serve other sites.
+What keeps Prowlarr's other traffic on the VPN is its global proxy; for those
+few addresses the policy does not back it up. A `serverNames` rule would, but a
+pod it selects hangs at network setup (#869).
 
 ## FlareSolverr
 
@@ -465,8 +487,9 @@ handler into a liveness restart.
   and presents it as `Unable to complete application test, cannot connect to
   …` against the \*arr application. That points at the application, not at the
   proxy, which is what makes this the trap most likely to cost time: the fix is
-  `proxyBypassFilter` set to `*.svc.cluster.local,*.cluster.local,localhost`,
-  and it only takes effect on restart.
+  `proxyBypassFilter` set to
+  `*.svc.cluster.local,*.cluster.local,localhost,api.althub.co.za`, and it only
+  takes effect on restart.
 - **`iprules` is what closes the return-path trap.**
   With a TUN device, an exit node's `0.0.0.0/0` in route table 52 catches the
   pod's own *new outbound* connections to cluster destinations too — DNS to
@@ -536,7 +559,7 @@ handler into a liveness restart.
 - **The egress policy covers indexer traffic and Prowlarr's own calls to its
   vendor alike, which is why the proxy setting is global.** `media-egress-clients`
   admits DNS, the SOCKS5 endpoint and, for Prowlarr, the rest of the `media`
-  namespace — nothing else. A tag-scoped, per-indexer proxy would leave
+  namespace and altHUB ("altHUB is direct") — nothing else. A tag-scoped, per-indexer proxy would leave
   Prowlarr's own update and health checks against its vendor's endpoints on a
   separate code path, denied with nothing to route them; the global proxy
   under Settings → General covers both, which is why bring-up set it there
@@ -628,7 +651,8 @@ Verified 2026-09-26:
      `media-egress-socks5.media-downloads.svc.cluster.local`, port 1055 — the
      global proxy, not a per-indexer setting (see "Egress by label"). Also set
      `proxyBypassFilter` (above, "Traps") before relying on any application
-     test that names another `.svc` host.
+     test that names another `.svc` host, with `api.althub.co.za` in it
+     ("altHUB is direct").
    - **qBittorrent**: Options → Connection → Proxy Server. SOCKS5, same host
      and port, with *Use proxy for peer connections* enabled — the one
      setting that decides whether peer traffic leaves through the tunnel —
@@ -649,13 +673,7 @@ Verified 2026-09-26:
    `media-egress-socks5-restrict` ingress deny: zero restarts, and Prometheus
    reports `up=1` for its `:9002` scrape — the host-identity path the
    `enableDefaultDeny` trap above warns about stayed intact.
-7. altHUB, a private Usenet indexer, reached the internet through the exit
-   node without incident. Some indexers reject known VPN or hosting-range
-   addresses outright; a `toFQDNs` exception carved out of
-   `media-egress-clients` would let one indexer's traffic bypass the proxy and
-   dial out directly, for exactly that case. None has needed it, so it stays a
-   contingency rather than something built.
-8. **UDP ASSOCIATE, end to end.** A labelled pod negotiates an association on
+7. **UDP ASSOCIATE, end to end.** A labelled pod negotiates an association on
    `:1055`, sends a DNS query and a DHT ping through the relay port `gost`
    hands back, and gets both answers. Granting the association proves nothing
    on its own — that half succeeds over the TCP control connection whatever
