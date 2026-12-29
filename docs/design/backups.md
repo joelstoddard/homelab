@@ -178,7 +178,8 @@ In `monitoring/app/alerting/rules-backups.yaml`, sent to ntfy:
 2. No Longhorn run has fully succeeded for 50 hours, or the job is gone. One
    failing volume fails the run although the others are backed up, so look in
    Longhorn's UI for the volume.
-3. The same for skylab's backup.
+3. The same for skylab's backup, and for the NetBox mirror's nightly job, which
+   writes the dump that the backup carries.
 4. The same for the `prune` job, whose `check` finds a damaged repository.
 5. A volume in scope has existed for 2 days and has no backup. A restored
    archive that is still there after 2 days raises it too: delete it.

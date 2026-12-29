@@ -72,33 +72,6 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
-        - name: exporter
-          image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615
-          env:
-            - name: DATA_SOURCE_URI
-              value: 127.0.0.1:5432/netbox?sslmode=disable
-            - name: DATA_SOURCE_USER
-              value: netbox
-            - name: DATA_SOURCE_PASS
-              valueFrom:
-                secretKeyRef:
-                  name: netbox
-                  key: DB_PASSWORD
-          ports:
-            - name: metrics
-              containerPort: 9187
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-          resources:
-            requests:
-              cpu: 5m
-              memory: 16Mi
-            limits:
-              cpu: 100m
-              memory: 64Mi
       volumes:
         - name: data
           persistentVolumeClaim:

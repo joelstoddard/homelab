@@ -51,6 +51,14 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: netbox
+            app.kubernetes.io/name: netbox
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-state-metrics
             app.kubernetes.io/name: kube-state-metrics
       toPorts:
