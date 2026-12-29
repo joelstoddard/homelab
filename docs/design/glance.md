@@ -130,12 +130,13 @@ Skylab, the public cluster, has two groups side by side.
    proves the site serves, not that the app works. Measured from a pod in
    this namespace: 200 for both.
 2. **Skylab (tailnet)** is `app/stats/skylab.yml`, a `custom-api` widget in
-   the monitor's own markup for Forgejo, Authelia and skylab's Traefik. This
+   the monitor's own markup for Forgejo, Authelia, the NetBox mirror and
+   skylab's Traefik. This
    pod cannot reach the tailnet, so each status is `up{cluster="skylab"}`
    for its job, and "No data" means the push from skylab stopped. Traefik on
    skylab has no dashboard of its own, so its link opens the Grafana Traefik
    dashboard with `cluster=skylab`. Glance's template functions have no list
-   or dict, so the three rows are written out.
+   or dict, so the four rows are written out.
 
 ## Bookmarks carry no status
 

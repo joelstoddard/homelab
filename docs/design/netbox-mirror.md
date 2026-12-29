@@ -40,6 +40,8 @@ At 00:00 UTC the `nightly` CronJob:
 A failure before the swap leaves yesterday's data in service. restic takes
 `dumps/netbox.dump` to Voyager at 01:00 (`docs/design/backups.md`) and leaves
 `postgres/` out, because a copy of a live data directory is not a backup.
+Grafana alerts when the job has not completed for 50 hours, and Glance shows
+whether NetBox answers.
 
 The API key can list, request and retrieve backups. It must not have the
 Restore permission, which could overwrite NetBox Cloud.
