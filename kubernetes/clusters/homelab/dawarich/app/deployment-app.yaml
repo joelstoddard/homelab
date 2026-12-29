@@ -35,7 +35,7 @@ spec:
       # emptyDir is; TMPDIR points at this 0700 one (docs/design/sure.md).
       initContainers:
         - name: tmpdir
-          image: docker.io/freikin/dawarich:1.26.5@sha256:6432398a52e483930f6bdde02875ca8742e9be6973f9b65365f376fa2395c635
+          image: docker.io/freikin/dawarich:1.26.6@sha256:6e2e6211595dc6c093c89395292fc850206ad88b569bbeb85806679ff3817c18
           command: ["mkdir", "-p", "-m", "0700", "/var/app/tmp/sys"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -47,7 +47,7 @@ spec:
               mountPath: /var/app/tmp
       containers:
         - name: dawarich
-          image: docker.io/freikin/dawarich:1.26.5@sha256:6432398a52e483930f6bdde02875ca8742e9be6973f9b65365f376fa2395c635
+          image: docker.io/freikin/dawarich:1.26.6@sha256:6e2e6211595dc6c093c89395292fc850206ad88b569bbeb85806679ff3817c18
           command: ["web-entrypoint.sh"]
           args: ["bin/rails", "server", "-p", "3000", "-b", "::"]
           env:
