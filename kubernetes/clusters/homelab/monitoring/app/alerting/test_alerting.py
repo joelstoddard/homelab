@@ -49,6 +49,7 @@ EXPECTED_UIDS = {
     "infra-backup-longhorn-missed",
     "infra-backup-archive-missed",
     "infra-backup-skylab-missed",
+    "infra-netbox-mirror-missed",
     "infra-backup-check-missed",
     "infra-backup-volume-missing",
 }
@@ -131,7 +132,8 @@ class Rules(unittest.TestCase):
         for r in immediate:
             self.assertEqual(r["execErrState"], "KeepLast", r["uid"])
 
-    BACKUP_NIGHTLY = ("infra-backup-longhorn-missed", "infra-backup-skylab-missed", "infra-backup-check-missed")
+    BACKUP_NIGHTLY = ("infra-backup-longhorn-missed", "infra-backup-skylab-missed", "infra-backup-check-missed",
+                      "infra-netbox-mirror-missed")
     BACKUP_MISSED = BACKUP_NIGHTLY + ("infra-backup-archive-missed",)
 
     def test_backup_missed_rules_alert_on_nodata(self):
@@ -160,6 +162,10 @@ class Rules(unittest.TestCase):
     def test_skylab_backup_rule_watches_skylab(self):
         # Both clusters call the CronJob "backup"; without the label one hides the other.
         self.assertIn('cluster="skylab"', rule("infra-backup-skylab-missed")["data"][0]["model"]["expr"])
+
+    def test_netbox_mirror_rule_watches_its_job(self):
+        expr = rule("infra-netbox-mirror-missed")["data"][0]["model"]["expr"]
+        self.assertIn('cluster="skylab", namespace="netbox", cronjob="nightly"', expr)
 
     def test_backup_target_rule_reads_the_condition_label(self):
         # The metric is 1 in the unavailable state too; only the label tells them apart.
