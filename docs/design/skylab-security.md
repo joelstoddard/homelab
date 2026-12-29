@@ -144,7 +144,8 @@ local files (`docs/design/authelia.md`).
 
 `netbox` denies everything by default. NetBox itself reaches kube-dns, its
 database and cache, Traefik (the OIDC back-channel) and PyPI's two names on
-443/tcp; the nightly job reaches NetBox Cloud's names in place of PyPI
+443/tcp; the nightly job reaches NetBox Cloud's names and Amazon S3, where
+its downloads are, in place of PyPI
 (`docs/design/netbox-mirror.md`).
 
 `backup` allows kube-dns and the ingest device's tailnet address on 443/tcp.

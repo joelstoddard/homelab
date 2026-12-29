@@ -88,6 +88,7 @@ spec:
             - port: "8080"
               protocol: TCP
 ---
+# NetBox Cloud's API, and the S3 bucket its download links point to.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -108,9 +109,11 @@ spec:
           rules:
             dns:
               - matchPattern: "*.netboxlabs.com"
+              - matchPattern: "*.s3.amazonaws.com"
               - matchPattern: "**.cluster.local"
     - toFQDNs:
         - matchPattern: "*.netboxlabs.com"
+        - matchPattern: "*.s3.amazonaws.com"
       toPorts:
         - ports:
             - port: "443"

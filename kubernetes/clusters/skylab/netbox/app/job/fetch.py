@@ -2,21 +2,20 @@
 
 API: https://netboxlabs.com/docs/cloud/cloud-api/api-reference-backups/
 """
-import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime
 
 API = "https://api.netboxlabs.com"
 DEADLINE = 1200
 POLL = 10
 TIMEOUT = 60
-DIGESTS = {32: "md5", 64: "sha256"}
+MAGIC = b"PGDMP"
 
 
 class FetchError(Exception):
@@ -27,11 +26,13 @@ def version(text):
     return tuple(int(part) for part in re.findall(r"\d+", text)[:3])
 
 
-def open_url(request):
+def open_url(what, url, data=None, headers=()):
+    # Cloudflare refuses Python's default client name with error 1010.
+    request = urllib.request.Request(url, data, {"User-Agent": "netbox-mirror", **dict(headers)})
     try:
         return urllib.request.urlopen(request, timeout=TIMEOUT)
     except urllib.error.HTTPError as error:
-        raise FetchError(f"HTTP {error.code} from NetBox Cloud") from None
+        raise FetchError(f"HTTP {error.code} from NetBox Cloud for {what}") from None
 
 
 class Cloud:
@@ -41,7 +42,7 @@ class Cloud:
 
     def call(self, path, body=None):
         data = None if body is None else json.dumps(body).encode()
-        with open_url(urllib.request.Request(f"{self.root}/{path}", data, self.headers)) as response:
+        with open_url(path, f"{self.root}/{path}", data, self.headers) as response:
             return json.load(response)
 
     def list(self, kind):
@@ -57,18 +58,19 @@ class Cloud:
         return self.call(f"{kind}/", body)["id"]
 
 
-def download(url, checksum, dest):
-    if len(checksum) not in DIGESTS:
-        raise FetchError(f"unknown checksum of {len(checksum)} characters")
-    digest = hashlib.new(DIGESTS[len(checksum)])
+def download(url, dest):
+    # NetBox Cloud publishes a checksum and a size, but of its own stored form,
+    # not of this file. pg_restore and prepare.py judge the content.
     partial = f"{dest}.tmp"
     try:
-        with open_url(url) as response, open(partial, "wb") as file:
-            while chunk := response.read(1 << 20):
-                digest.update(chunk)
-                file.write(chunk)
-        if digest.hexdigest() != checksum.lower():
-            raise FetchError("the dump does not match its checksum")
+        with open_url("the dump", url) as response, open(partial, "wb") as file:
+            shutil.copyfileobj(response, file)
+            expected = int(response.headers["Content-Length"])
+        if os.path.getsize(partial) != expected:
+            raise FetchError("the download was cut short")
+        with open(partial, "rb") as file:
+            if file.read(len(MAGIC)) != MAGIC:
+                raise FetchError("the download is not a PostgreSQL dump")
         os.replace(partial, dest)
     finally:
         if os.path.exists(partial):
@@ -78,29 +80,28 @@ def download(url, checksum, dest):
 def fetch(cloud, instance, image_version, dest, clock=time.monotonic, sleep=time.sleep):
     deadline = clock() + DEADLINE
 
-    def wait(what, find):
-        while not (found := find()):
+    def wait(what, look):
+        while not (found := look()):
             if clock() >= deadline:
                 raise FetchError(f"{what} not complete after {DEADLINE} s")
             sleep(POLL)
         return found
 
-    def completed(kind, id):
-        return next((item for item in cloud.list(kind) if item["id"] == id and item["completed"]), None)
+    def find(kind, field, id):
+        return next((item for item in cloud.list(kind) if item[field] == id), None)
 
-    def newest_since(started):
-        ours = [item for item in cloud.list("backups") if item["obj_id"] == instance
-                and datetime.fromisoformat(item["created"]) >= datetime.fromisoformat(started)]
-        return max(ours, key=lambda item: datetime.fromisoformat(item["created"]), default=None)
+    def completed(kind, id):
+        item = find(kind, "id", id)
+        return item if item and item["completed"] else None
 
     request = cloud.create("backup-requests", {"obj_id": instance, "obj_type": "netbox"})
-    started = wait("backup", lambda: completed("backup-requests", request))["started"]
-    backup = wait("backup listing", lambda: newest_since(started))
+    wait("backup", lambda: completed("backup-requests", request))
+    backup = wait("backup listing", lambda: find("backups", "trigger_id", request))
     if version(backup["obj_version"]) > version(image_version):
         raise FetchError(f"NetBox Cloud runs {backup['obj_version']}, newer than this image's {image_version}")
     retrieval = cloud.create("backup-retrieved", {"backup_id": backup["id"]})
     ready = wait("retrieval", lambda: completed("backup-retrieved", retrieval))
-    download(ready["presigned_url"], backup["checksum"], dest)
+    download(ready["presigned_url"], dest)
     print(f"downloaded a NetBox {backup['obj_version']} backup from {backup['created']}")
 
 
