@@ -1,0 +1,28 @@
+# The NetBox mirror (docs/design/netbox-mirror.md): no pod before the
+# metadata deny, the issuer before the Certificate, Traefik before the
+# IngressRoute, SOPS for its Secret, and DOMAIN substituted.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: netbox
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./kubernetes/clusters/skylab/netbox/app
+  prune: true
+  dependsOn:
+    - name: cilium-policies
+    - name: cert-manager-issuers
+    - name: cluster-secrets
+    - name: traefik
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets

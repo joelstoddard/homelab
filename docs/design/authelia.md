@@ -275,7 +275,7 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 | Immich | yes (#163) | mobile redirect URI `app.immich:///oauth-callback`; settings are `IMMICH_CONFIG_OAUTH_*` env vars, locked in the UI |
 | Open WebUI | #166 | `ENABLE_OAUTH_SIGNUP`; roles from `groups` |
 | Guacamole | #171 | implicit flow only: a public client, no PKCE |
-| NetBox | #148 | client ID and secret must hold no characters needing URL escaping |
+| NetBox mirror | yes (#148) | client ID and secret must hold no characters needing URL escaping; NetBox sends no PKCE challenge; NetBox creates no accounts, so only the linked admin gets in |
 
 **Forward-auth, no usable login of their own:**
 

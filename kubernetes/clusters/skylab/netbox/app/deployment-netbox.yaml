@@ -1,0 +1,185 @@
+# NetBox, read-only unless NETBOX_ROLE is primary: docs/design/netbox-mirror.md
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netbox
+  labels:
+    app.kubernetes.io/name: netbox
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: netbox
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: netbox
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # The OIDC back-channel, under the issuer's own name, which no resolver on
+      # skylab answers.
+      hostAliases:
+        - ip: 10.96.0.200
+          hostnames:
+            - auth.${DOMAIN}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: plugins
+          image: docker.io/netboxcommunity/netbox:v4.7.8-5.1.2@sha256:47211a3e66519a48262ad8260457cc9b873d1d64bbf841922c5d77296c75e716
+          command: ["sh", "/config/install-plugins.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: plugin-pins
+              mountPath: /config
+              readOnly: true
+            - name: data
+              mountPath: /plugins
+              subPath: plugins
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      containers:
+        - name: netbox
+          image: docker.io/netboxcommunity/netbox:v4.7.8-5.1.2@sha256:47211a3e66519a48262ad8260457cc9b873d1d64bbf841922c5d77296c75e716
+          envFrom:
+            - configMapRef:
+                name: netbox-env
+            - secretRef:
+                name: netbox
+          env:
+            - name: DB_NAME
+              value: netbox
+          ports:
+            - name: http
+              containerPort: 8080
+          # An empty database runs every migration before the first answer.
+          startupProbe:
+            httpGet:
+              path: /login/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /login/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /login/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 30
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/netbox/config/plugins.py
+              subPath: plugins.py
+              readOnly: true
+            - name: config
+              mountPath: /etc/netbox/config/mirror.py
+              subPath: mirror.py
+              readOnly: true
+            - name: data
+              mountPath: /plugins
+              subPath: plugins
+              readOnly: true
+            - name: data
+              mountPath: /opt/netbox/netbox/media
+              subPath: media
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+        - name: worker
+          image: docker.io/netboxcommunity/netbox:v4.7.8-5.1.2@sha256:47211a3e66519a48262ad8260457cc9b873d1d64bbf841922c5d77296c75e716
+          command: ["/usr/bin/tini", "--", "sh", "/worker.sh"]
+          envFrom:
+            - configMapRef:
+                name: netbox-env
+            - secretRef:
+                name: netbox
+          env:
+            - name: DB_NAME
+              value: netbox
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /worker.sh
+              subPath: worker.sh
+              readOnly: true
+            - name: config
+              mountPath: /etc/netbox/config/plugins.py
+              subPath: plugins.py
+              readOnly: true
+            - name: config
+              mountPath: /etc/netbox/config/mirror.py
+              subPath: mirror.py
+              readOnly: true
+            - name: data
+              mountPath: /plugins
+              subPath: plugins
+              readOnly: true
+            - name: data
+              mountPath: /opt/netbox/netbox/media
+              subPath: media
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: config
+          configMap:
+            name: netbox-config
+        - name: plugin-pins
+          configMap:
+            name: netbox-plugins
+        - name: data
+          persistentVolumeClaim:
+            claimName: netbox
+        - name: tmp
+          emptyDir: {}

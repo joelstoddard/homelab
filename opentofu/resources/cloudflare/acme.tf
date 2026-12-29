@@ -21,3 +21,14 @@ resource "cloudflare_dns_record" "auth_acme" {
   ttl     = 1
   comment = "opentofu"
 }
+
+# The NetBox mirror's, the same delegation (docs/design/netbox-mirror.md).
+resource "cloudflare_dns_record" "netbox_mirror_acme" {
+  zone_id = var.lan_zone_id
+  name    = "_acme-challenge.netbox-mirror.${var.lan_zone}"
+  type    = "CNAME"
+  content = "_acme-challenge.netbox-mirror.${var.acme_zone}"
+  proxied = false
+  ttl     = 1
+  comment = "opentofu"
+}

@@ -230,6 +230,12 @@
       prBodyNotes: ['Check that the running Immich release supports this VectorChord version before merging.'],
     },
     {
+      description: 'NetBox tags are v<NetBox version>-<netbox-docker version>; the default versioning reads the second part as a variant',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['docker.io/netboxcommunity/netbox'],
+      versioning: 'regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)\\.(?<revision>\\d+)\\.\\d+$',
+    },
+    {
       matchDatasources: ['custom.proxmox-lxc-templates'],
       prBodyNotes: ['Set `template_checksum` in each changed file to the SHA-512 from the GPG-signed aplinfo index before merging (docs/design/renovate.md). With the old checksum the download fails.'],
     },
@@ -256,11 +262,20 @@
     {
       description: 'ansible/requirements.txt is a full freeze: one PR, majors included, because a minor can need another pin\'s major (wcmatch 10.2 needs bracex 3)',
       matchManagers: ['pip_requirements'],
+      matchFileNames: ['ansible/requirements.txt'],
       groupName: 'ansible python deps',
       separateMajorMinor: false,
       prBodyNotes: [
         'Check the set installs: `make -C ansible build` then `make -C ansible lint`.',
       ],
+    },
+    {
+      description: 'A plugin supports a range of NetBox versions, so the mirror\'s image and plugins move together (docs/design/netbox-mirror.md)',
+      matchFileNames: ['kubernetes/clusters/skylab/netbox/**'],
+      matchPackageNames: ['docker.io/netboxcommunity/netbox', 'netboxlabs-*', 'certifi', 'grpcio', 'packaging', 'protobuf', 'setuptools', 'typing-extensions', 'wheel'],
+      groupName: 'netbox mirror',
+      separateMajorMinor: false,
+      prBodyNotes: ['Merge only when NetBox Cloud is not newer than this image, and both plugins support it: docs/design/netbox-mirror.md, "Versions".'],
     },
     {
       description: 'passlib 1.9.5 on PyPI comes from the libpass fork with no announced name transfer; hold until the transfer is confirmed (docs/design/renovate.md)',

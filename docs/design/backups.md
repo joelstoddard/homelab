@@ -86,8 +86,9 @@ alerts, and its log names the database. An empty Volume fails at once: it means 
 is missing.
 
 **An app on PostgreSQL is not covered by this alone.** It must write a dump to
-its own directory before 01:00 UTC. The planned NetBox mirror (#148) is the
-first.
+its own directory before 01:00 UTC. The NetBox mirror does
+(`docs/design/netbox-mirror.md`), and restic leaves its live PostgreSQL
+directory out.
 
 The job is root, because every app's files have their own owner, so its egress
 policy allows only cluster DNS and the home ingest device.
@@ -132,6 +133,7 @@ two volumes at a time.
 
 | Time | Job |
 | --- | --- |
+| 00:00 | NetBox mirror's import, or its dump once promoted |
 | 01:00 | Skylab's restic backup |
 | 01:30 | Longhorn backup |
 | 02:00 | Immich's database dump |

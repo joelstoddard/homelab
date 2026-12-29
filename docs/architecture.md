@@ -239,7 +239,7 @@ deadlocks). Anything once-bootstrapped *could* migrate inward later.
 
 | Service | Used for | Why off-lab |
 | --- | --- | --- |
-| **NetBox** | Inventory source of truth for Ansible + OpenTofu. | Required to bootstrap *any* host. If NetBox lived inside the lab it couldn't help bring its own hypervisor up. Currently a managed NetBox Cloud instance. |
+| **NetBox** | Inventory source of truth for Ansible + OpenTofu. | Required to bootstrap *any* host. If NetBox lived inside the lab it couldn't help bring its own hypervisor up. A managed NetBox Cloud instance, mirrored nightly to skylab, which does not depend on the lab (`docs/design/netbox-mirror.md`). |
 | **GitHub** | Git remote + Flux source (`GitRepository/flux-system` polls `main` over anonymous HTTPS). | Needs to be reachable from a fresh node before that node is configured. Self-hosting Gitea or similar would create the same chicken-and-egg problem as NetBox. |
 | **deb.debian.org** | Debian netinstall kernel/initrd + apt packages during PXE install (`00-pxe`) and Proxmox conversion (`proxmox/debian-to-pve`). | Upstream OS provider; not something we'd ever mirror locally for a personal lab. |
 | **download.proxmox.com** | Proxmox VE no-subscription apt repo, used by `proxmox/debian-to-pve.yaml`. | Same as Debian — upstream provider. |

@@ -1,0 +1,46 @@
+# NetBox's subdirectory of the application-data Volume, on Authelia's pattern
+# (docs/design/skylab-forgejo.md, "Storage"). Each pod mounts its own directories
+# by subPath. They must exist with their owners before the first pod, and no pod
+# may set fsGroup, which would re-own the whole tree: docs/design/netbox-mirror.md.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: netbox-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: netbox
+spec:
+  capacity:
+    storage: 2Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: netbox-local
+  local:
+    path: /var/mnt/application-data/netbox
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - skylab
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: netbox
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: netbox-local
+  volumeName: netbox
+  resources:
+    requests:
+      storage: 2Gi

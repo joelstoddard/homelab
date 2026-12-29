@@ -142,6 +142,11 @@ device's tailnet address on 443/tcp (`docs/design/skylab-monitoring.md`).
 `authelia` allows kube-dns alone: its store, users file and notifier are
 local files (`docs/design/authelia.md`).
 
+`netbox` denies everything by default. NetBox itself reaches kube-dns, its
+database and cache, Traefik (the OIDC back-channel) and PyPI's two names on
+443/tcp; the nightly job reaches NetBox Cloud's names in place of PyPI
+(`docs/design/netbox-mirror.md`).
+
 `backup` allows kube-dns and the ingest device's tailnet address on 443/tcp.
 Its nightly job is the most privileged pod on skylab after Cilium: it is root
 over the whole `application-data` Volume, so it can read and write every app's

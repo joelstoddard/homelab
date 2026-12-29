@@ -116,6 +116,7 @@ when something breaks.
   | PostGIS | `17-3.5-alpine` | PostgreSQL major, then PostGIS version |
   | Immich PostgreSQL | `19-vectorchord1.5.0` | PostgreSQL major, then VectorChord version |
   | Jellyfin | `12.4.20261026-211555` | version, then build date and time |
+  | NetBox | `v4.7.8-5.1.2` | NetBox version, then netbox-docker major and minor |
 
   A new image needs a check of its tag shape: the Dependency Dashboard lists
   such a pin as detected and never shows an update. LinuxServer can restart
@@ -166,6 +167,10 @@ when something breaks.
   indentation before the pinned name, because the workflow's pin is a step
   `env:` key. `make -C kubernetes lint-offline` fails when a `*_VERSION` in
   `versions.env` has no annotation.
+
+- **The NetBox mirror's image and plugins share one PR.** The plugins are in
+  requirements files whose hashes Renovate updates too. Each merge has two
+  checks: `docs/design/netbox-mirror.md`, "Versions".
 
 - **Pins with their own custom manager.** The digest-pinned
   `dns_lancache_image`, the Grafana NetBox plugin, `alloy_version`, the

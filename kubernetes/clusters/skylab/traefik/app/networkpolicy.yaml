@@ -47,6 +47,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: metachat
             app.kubernetes.io/name: metachat
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: netbox
+            app.kubernetes.io/name: netbox
       toPorts:
         - ports:
             - port: "8080"
@@ -110,6 +113,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: forgejo
             app.kubernetes.io/name: forgejo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: netbox
+            app.kubernetes.io/name: netbox
       toPorts:
         - ports:
             - port: "8443"
