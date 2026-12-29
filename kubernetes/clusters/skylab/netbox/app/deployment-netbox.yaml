@@ -126,7 +126,8 @@ spec:
               cpu: 50m
               memory: 512Mi
             limits:
-              memory: 1Gi
+              # Building an empty database takes more than 1Gi.
+              memory: 2Gi
         - name: worker
           image: docker.io/netboxcommunity/netbox:v4.7.8-5.1.2@sha256:47211a3e66519a48262ad8260457cc9b873d1d64bbf841922c5d77296c75e716
           command: ["/usr/bin/tini", "--", "sh", "/worker.sh"]

@@ -26,6 +26,8 @@ class CloudStandIn(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         state = self.server.state
         path, _, query = self.path.partition("?")
+        if self.blocked():
+            return
         state["seen"].append(("GET", path, self.headers.get("Authorization")))
         if path == "/file":
             return self.reply(200, state["dump"])
@@ -37,7 +39,16 @@ class CloudStandIn(http.server.BaseHTTPRequestHandler):
                 "metadata": {"pagination": {"total_pages": max(len(items), 1)}}}
         self.reply(200, json.dumps(body).encode())
 
+    def blocked(self):
+        # Cloudflare, in front of the real API, refuses Python's default client name.
+        if self.headers["User-Agent"].startswith("Python-urllib"):
+            self.reply(403, b"error code: 1010")
+            return True
+        return False
+
     def do_POST(self):
+        if self.blocked():
+            return
         state = self.server.state
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         kind = self.path.rstrip("/").rsplit("/", 1)[1]
@@ -126,7 +137,7 @@ class FetchTest(unittest.TestCase):
 
     def test_a_server_error_fails(self):
         self.state["fail"] = True
-        with self.assertRaisesRegex(fetch.FetchError, "HTTP 500"):
+        with self.assertRaisesRegex(fetch.FetchError, "HTTP 500 .* backup-requests"):
             self.fetch()
 
     def test_the_presigned_url_gets_no_key(self):

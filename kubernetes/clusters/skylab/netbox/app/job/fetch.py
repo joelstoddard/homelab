@@ -27,11 +27,13 @@ def version(text):
     return tuple(int(part) for part in re.findall(r"\d+", text)[:3])
 
 
-def open_url(request):
+def open_url(what, url, data=None, headers=()):
+    # Cloudflare refuses Python's default client name with error 1010.
+    request = urllib.request.Request(url, data, {"User-Agent": "netbox-mirror", **dict(headers)})
     try:
         return urllib.request.urlopen(request, timeout=TIMEOUT)
     except urllib.error.HTTPError as error:
-        raise FetchError(f"HTTP {error.code} from NetBox Cloud") from None
+        raise FetchError(f"HTTP {error.code} from NetBox Cloud for {what}") from None
 
 
 class Cloud:
@@ -41,7 +43,7 @@ class Cloud:
 
     def call(self, path, body=None):
         data = None if body is None else json.dumps(body).encode()
-        with open_url(urllib.request.Request(f"{self.root}/{path}", data, self.headers)) as response:
+        with open_url(path, f"{self.root}/{path}", data, self.headers) as response:
             return json.load(response)
 
     def list(self, kind):
@@ -63,7 +65,7 @@ def download(url, checksum, dest):
     digest = hashlib.new(DIGESTS[len(checksum)])
     partial = f"{dest}.tmp"
     try:
-        with open_url(url) as response, open(partial, "wb") as file:
+        with open_url("the dump", url) as response, open(partial, "wb") as file:
             while chunk := response.read(1 << 20):
                 digest.update(chunk)
                 file.write(chunk)

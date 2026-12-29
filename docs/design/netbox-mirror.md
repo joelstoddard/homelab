@@ -39,8 +39,8 @@ A failure before the swap leaves yesterday's data in service. restic takes
 `dumps/netbox.dump` to Voyager at 01:00 (`docs/design/backups.md`) and leaves
 `postgres/` out, because a copy of a live data directory is not a backup.
 
-The API key can request and retrieve backups. It must not have the Restore
-permission, which could overwrite NetBox Cloud.
+The API key can list, request and retrieve backups. It must not have the
+Restore permission, which could overwrite NetBox Cloud.
 
 ### Logins
 
@@ -211,10 +211,11 @@ starts empty. As a `mirror`, run the job once:
 
 ### Replace the NetBox Cloud API key
 
-Create the key at https://app.netboxlabs.com/settings/api-keys with Request
-Backups and Retrieve Backups, read and write, and nothing for Restore Backups.
+Create the key at https://app.netboxlabs.com/settings/api-keys with List Backups,
+read, and Request Backups and Retrieve Backups, read and write. Give it nothing
+for Restore Backups. A key's permissions cannot be changed later.
 Put it in `secret-cloud.sops.yaml` with `sops`. An expired key fails the
-nightly job.
+nightly job, and its log names the refused call.
 
 ## Rejected
 
