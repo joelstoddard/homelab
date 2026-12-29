@@ -1,4 +1,3 @@
-import hashlib
 import http.server
 import json
 import os
@@ -18,8 +17,9 @@ class CloudStandIn(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def reply(self, status, body):
+    def reply(self, status, body, length=None):
         self.send_response(status)
+        self.send_header("Content-Length", str(length or len(body)))
         self.end_headers()
         self.wfile.write(body)
 
@@ -30,7 +30,7 @@ class CloudStandIn(http.server.BaseHTTPRequestHandler):
             return
         state["seen"].append(("GET", path, self.headers.get("Authorization")))
         if path == "/file":
-            return self.reply(200, state["dump"])
+            return self.reply(200, state["dump"], state["length"])
         if state["fail"]:
             return self.reply(500, b"{}")
         items = state[path.rstrip("/").rsplit("/", 1)[1]]
@@ -62,9 +62,8 @@ class CloudStandIn(http.server.BaseHTTPRequestHandler):
         self.reply(201, b'{"id": "ret"}')
 
 
-def backup(id, created="2026-01-02T00:00:30Z", instance="nb-1", version="4.7.7", dump=DUMP):
-    return {"id": id, "obj_id": instance, "obj_version": version, "created": created,
-            "checksum": hashlib.sha256(dump).hexdigest()}
+def backup(id, trigger="req", version="4.7.7"):
+    return {"id": id, "trigger_id": trigger, "obj_version": version, "created": "2026-01-02T00:00:30Z"}
 
 
 class FetchTest(unittest.TestCase):
@@ -72,7 +71,7 @@ class FetchTest(unittest.TestCase):
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), CloudStandIn)
         self.base = f"http://127.0.0.1:{self.server.server_port}"
         self.state = self.server.state = {
-            "seen": [], "fail": False, "dump": DUMP, "base": self.base,
+            "seen": [], "fail": False, "dump": DUMP, "length": None, "base": self.base,
             "completed": "2026-01-02T00:01:00Z",
             "backups": [backup("new")], "backup-requests": [], "backup-retrieved": []}
         threading.Thread(target=self.server.serve_forever, args=(0.01,), daemon=True).start()
@@ -101,9 +100,8 @@ class FetchTest(unittest.TestCase):
             ("backup-requests", {"obj_id": "nb-1", "obj_type": "netbox"}),
             ("backup-retrieved", {"backup_id": "new"})])
 
-    def test_ignores_other_instances_and_backups_from_before_the_request(self):
-        self.state["backups"] = [backup("old", created="2026-01-01T00:00:00Z"),
-                                 backup("other", instance="nb-2"), backup("new")]
+    def test_takes_no_backup_that_something_else_triggered(self):
+        self.state["backups"] = [backup("scheduled", trigger=""), backup("other", trigger="req-2"), backup("new")]
         self.fetch()
         self.assertEqual(self.posts()[1][1], {"backup_id": "new"})
 
@@ -118,16 +116,17 @@ class FetchTest(unittest.TestCase):
         self.fetch(image="4.7.10")
         self.assertTrue(os.path.exists(self.dest))
 
-    def test_a_wrong_checksum_leaves_no_dump(self):
-        self.state["dump"] = DUMP[:-1]
-        with self.assertRaisesRegex(fetch.FetchError, "checksum"):
+    def test_a_download_cut_short_leaves_no_dump(self):
+        self.state["length"] = len(DUMP) + 1
+        with self.assertRaisesRegex(fetch.FetchError, "cut short"):
             self.fetch()
         self.assertEqual(os.listdir(self.dir.name), [])
 
-    def test_an_unknown_checksum_kind_is_refused(self):
-        self.state["backups"][0]["checksum"] = "abc"
-        with self.assertRaisesRegex(fetch.FetchError, "checksum of 3 characters"):
+    def test_a_file_that_is_no_dump_is_refused(self):
+        self.state["dump"] = b"<html>expired</html>"
+        with self.assertRaisesRegex(fetch.FetchError, "not a PostgreSQL dump"):
             self.fetch()
+        self.assertEqual(os.listdir(self.dir.name), [])
 
     def test_a_backup_that_never_completes_times_out(self):
         self.state["completed"] = None
@@ -147,7 +146,7 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(sent["/v2/organization/org/backups/"], f"Bearer {KEY}")
 
     def test_errors_name_neither_the_key_nor_the_presigned_url(self):
-        self.state["dump"] = b""
+        self.state["dump"] = b"no dump"
         with self.assertRaises(fetch.FetchError) as caught:
             self.fetch()
         self.assertNotIn("sentinel", str(caught.exception))

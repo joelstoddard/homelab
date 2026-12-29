@@ -25,7 +25,9 @@ because skylab is a public host and the data is the whole LAN's inventory.
 At 00:00 UTC the `nightly` CronJob:
 
 1. **`fetch.py`** requests an on-demand backup from the NetBox Cloud API, waits
-   for it, downloads it and verifies its checksum. It refuses a backup from a
+   for it and downloads it. NetBox Cloud's published checksum is not of the
+   downloaded file, so the length and the dump header are checked here, and the
+   content by the next two steps. It refuses a backup from a
    newer NetBox than the image, because a database cannot be migrated backwards.
 2. **`restore.sh`** restores it into `netbox_next`, beside the live database.
 3. **`prepare.py`** refuses a schema newer than the installed plugins, runs the
