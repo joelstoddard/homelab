@@ -84,6 +84,18 @@ prometheus.scrape "authelia" {
 	scrape_interval = "60s"
 }
 
+// ---------------------------------------------------------------- netbox --
+
+prometheus.scrape "netbox" {
+	targets = [{
+		__address__ = "netbox.netbox.svc.cluster.local:8080",
+		instance    = "skylab",
+	}]
+	forward_to      = [prometheus.remote_write.home.receiver]
+	job_name        = "netbox"
+	scrape_interval = "60s"
+}
+
 // ---------------------------------------------------- kube-state-metrics --
 
 // Its series keep the object's namespace, pod and node rather than renaming

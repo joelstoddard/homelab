@@ -114,6 +114,32 @@ groups:
         for: 5m
         annotations:
           summary: 'No fully successful skylab backup for two days; its log names a database that would not copy'
+      - uid: infra-netbox-mirror-missed
+        title: NetBox mirror missed for two days
+        condition: C
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: A
+              instant: true
+              expr: 'time() - max(kube_cronjob_status_last_successful_time{cluster="skylab", namespace="netbox", cronjob="nightly"} or kube_cronjob_created{cluster="skylab", namespace="netbox", cronjob="nightly"})'
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions: [{evaluator: {type: gt, params: [180000]}}]
+        noDataState: Alerting
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: 'The NetBox mirror has completed no nightly job for two days, so it holds old data; the job log says why (docs/design/netbox-mirror.md)'
       - uid: infra-backup-check-missed
         title: Skylab backup check failing
         condition: C

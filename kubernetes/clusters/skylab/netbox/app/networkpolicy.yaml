@@ -156,14 +156,6 @@ spec:
         - ports:
             - port: "5432"
               protocol: TCP
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: alloy
-            app.kubernetes.io/name: alloy
-      toPorts:
-        - ports:
-            - port: "9187"
-              protocol: TCP
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

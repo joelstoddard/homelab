@@ -85,7 +85,8 @@ It collects:
    Kubernetes dashboards select nodes by `node` and count skylab among them
    under their `cluster` variable's All.
 4. Authelia's telemetry endpoint, port 9959, as `job="authelia"`
-   (`docs/design/authelia.md`).
+   (`docs/design/authelia.md`), and the NetBox mirror's `/metrics`, port 8080,
+   as `job="netbox"` (`docs/design/netbox-mirror.md`).
 5. kube-state-metrics from its own layer, as `job="kube-state-metrics"`
    with `honor_labels`, as at home: restarts, readiness, limits and
    `gotk_resource_info`, so the home Kubernetes and Flux alerts cover skylab.
@@ -129,7 +130,7 @@ The `alloy` namespace carries a default-deny egress policy that allows only:
 1. kube-dns on 53/udp and 53/tcp.
 2. The `kube-apiserver` entity on 6443/tcp, for pod discovery.
 3. Each scraped pod on its metrics port: metachat 8080, Forgejo 3000,
-   Authelia 9959, kube-state-metrics 8080, joelst 8080, Traefik 9100,
+   Authelia 9959, NetBox 8080, kube-state-metrics 8080, joelst 8080, Traefik 9100,
    cert-manager 9402, cloudflared 2000, Flux 8080 and CrowdSec 6060. Where a namespace has
    an ingress policy, it admits Alloy on that port.
 4. `INGEST_TAILNET_IP` on 443/tcp.
