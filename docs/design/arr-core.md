@@ -89,9 +89,10 @@ Both live in Prowlarr's database, not in git. A new indexer with a daily limit
 needs the same two settings, set from the limit its account page states.
 
 altHUB also limits how many addresses one account uses at a time ("IP slot
-limit exceeded"). It sees two: Prowlarr searches through the VPN, while the
-applications download each NZB from the home address, because Prowlarr forces
-Redirect for Usenet indexers. A burst of downloads can trip it.
+limit exceeded"), and a search from one address with a download from another is
+enough to trip it. Prowlarr therefore reaches altHUB from the home address, as
+the applications' NZB downloads do, and not through the VPN
+(`docs/design/media-egress.md`, "altHUB is direct").
 
 ## Traps
 
@@ -106,7 +107,7 @@ Redirect for Usenet indexers. A burst of downloads can trip it.
   Jellyfin's existing library paths.
 - **"Prowlarr can't reach an indexer" may be the VPN egress label, not the
   indexer.** Prowlarr's pod carries `egress.homelab/via: media-egress`, which puts it
-  into default-deny egress outside DNS, `media` and the SOCKS5 proxy — see
+  into default-deny egress outside DNS, `media`, the SOCKS5 proxy and altHUB — see
   `docs/design/media-egress.md`, "Egress by label".
 - **Setting `<AllowedHosts>` to an application's public FQDN breaks it two
   ways, and neither is obvious.** The kubelet's probe uses the pod IP as the

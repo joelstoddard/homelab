@@ -808,7 +808,7 @@ hourly, as NFS has no inotify. It keeps its own login, with no Authelia and no
 `ND_EXTAUTH_*`: Subsonic apps cannot follow the redirect, and a trusted header
 would let other pods sign in as any user. The first visitor becomes the admin, so
 a rebuilt `/data` needs its route removed first. See `docs/design/navidrome.md`.
-`media-egress/` (`dependsOn: cilium, media-downloads`) is two cluster-scoped
+`media-egress/` (`dependsOn: cilium, media-downloads`) is cluster-scoped
 `CiliumClusterwideNetworkPolicy` resources gating the label
 `egress.homelab/via: media-egress`: any labelled pod, in any namespace — qBittorrent
 and Prowlarr both carry it — gets default-deny egress limited to DNS, the
@@ -816,8 +816,9 @@ and Prowlarr both carry it — gets default-deny egress limited to DNS, the
 `:1055` — the label enforces that boundary on *direct* egress only (the third
 rule admits the whole `media` namespace, not just the proxy) and does not
 configure an app's own proxy setting. Prowlarr is the first consumer outside
-`media-downloads` itself; see `docs/design/media-egress.md`, "Egress by
-label".
+`media-downloads` itself, and its searches of altHUB alone go direct, through
+`media-egress-althub` and its proxy bypass list; see
+`docs/design/media-egress.md`, "Egress by label".
 `lancache/` (`dependsOn: cilium, cilium-lb, cluster-secrets`, substituted, no
 `decryption`) is the LANCache HTTP cache the DNS chain's lancache-dns sends
 game CDN names to: one `lancachenet/monolithic` replica, `Recreate`,

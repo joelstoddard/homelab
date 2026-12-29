@@ -1,13 +1,13 @@
 # Cluster-wide policies for the label `egress.homelab/via: media-egress`: which pods may
 # use the SOCKS5 proxy in media-downloads, and the fact that those pods may
-# not reach the internet directly any other way. Its own layer because both
-# objects are cluster-scoped and every namespaced layer would stamp a
+# not reach the internet directly, altHUB from Prowlarr excepted. Its own layer
+# because its objects are cluster-scoped and every namespaced layer would stamp a
 # namespace on them.
 #
 # No decryption and no substitution: nothing here is secret and nothing here
 # interpolates.
 #
-# `dependsOn: cilium` for the same reason `cilium-lb/ks.yaml` does: both
+# `dependsOn: cilium` for the same reason `cilium-lb/ks.yaml` does: the
 # objects here are Cilium CRs, and the CRDs must be registered before they
 # apply. The guarantee already holds transitively through `media-downloads`,
 # but that chain isn't this layer's to rely on if someone rewires it.
