@@ -134,7 +134,44 @@ spec:
             limits:
               cpu: 100m
               memory: 64Mi
+        # Guacamole's own counts, read from its tables over loopback.
+        - name: metrics
+          image: docker.io/burningalchemist/sql_exporter:0.22.0@sha256:b26f31a070b418606176fcbff312fa8d28634160d39e35de2be1261ee6310a6b
+          args:
+            - -config.file=/etc/sql_exporter/sql_exporter.yml
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: guacamole-db
+                  key: POSTGRES_PASSWORD
+            # $(POSTGRES_PASSWORD) is the kubelet's expansion of the variable
+            # above, which Flux's substitution leaves alone.
+            - name: SQLEXPORTER_TARGET_DSN
+              value: postgres://guacamole:$(POSTGRES_PASSWORD)@127.0.0.1:5432/guacamole?sslmode=disable
+          ports:
+            - name: guacamole
+              containerPort: 9399
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: metrics-config
+              mountPath: /etc/sql_exporter
+              readOnly: true
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
       volumes:
+        - name: metrics-config
+          configMap:
+            name: guacamole-metrics
         - name: data
           persistentVolumeClaim:
             claimName: postgres-data

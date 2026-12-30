@@ -39,3 +39,6 @@ spec:
     - name: postgres
       port: 5432
       targetPort: postgres
+    - name: guacamole
+      port: 9399
+      targetPort: guacamole

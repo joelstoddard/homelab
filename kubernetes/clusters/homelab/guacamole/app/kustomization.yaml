@@ -11,3 +11,9 @@ resources:
   - service.yaml
   - ingressroute.yaml
   - cnp.yaml
+# No disableNameSuffixHash: the exporter reads the file at startup, so the
+# hash in the name is what makes an edit roll the pod.
+configMapGenerator:
+  - name: guacamole-metrics
+    files:
+      - config/sql_exporter.yml

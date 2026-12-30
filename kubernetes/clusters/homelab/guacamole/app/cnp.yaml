@@ -99,7 +99,7 @@ spec:
         - ${LANCACHE_01_IP}/32
         - ${LANCACHE_02_IP}/32
 ---
-# Only Guacamole reaches the database, and only alloy-cluster its exporter.
+# Only Guacamole reaches the database, and only alloy-cluster its exporters.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -123,4 +123,6 @@ spec:
       toPorts:
         - ports:
             - port: "9187"
+              protocol: TCP
+            - port: "9399"
               protocol: TCP
