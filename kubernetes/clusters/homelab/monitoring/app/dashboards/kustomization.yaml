@@ -202,6 +202,9 @@ configMapGenerator:
   - name: dashboard-spliit
     files: [Services/spliit.json]
     options: {annotations: {grafana_folder: Services}}
+  - name: dashboard-guacamole
+    files: [Services/guacamole.json]
+    options: {annotations: {grafana_folder: Services}}
   - name: dashboard-sure
     files: [Services/sure.json]
     options: {annotations: {grafana_folder: Services}}
