@@ -72,6 +72,11 @@ pages:
                   - title: Tailscale
                     url: https://login.tailscale.com/admin
                     icon: /assets/tailscale.svg
+                  # A link, not a monitor tile: Guacamole's policy admits no
+                  # probe from this pod (docs/design/guacamole.md, "Login").
+                  - title: Guacamole
+                    url: https://guacamole.${DOMAIN}
+                    icon: auto-invert /assets/web.svg
 
       - size: full
         widgets:
