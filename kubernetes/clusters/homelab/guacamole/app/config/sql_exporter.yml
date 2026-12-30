@@ -1,0 +1,77 @@
+# Guacamole exports no metrics. These read its own tables
+# (docs/design/guacamole.md, "Metrics").
+global:
+  scrape_timeout: 10s
+  max_connections: 2
+  max_idle_connections: 2
+target:
+  # No name: a named target adds an `up` series that shadows Prometheus's.
+  # The exporter refuses a file with no DSN; SQLEXPORTER_TARGET_DSN replaces
+  # this one, which carries no password.
+  data_source_name: postgres://guacamole@127.0.0.1:5432/guacamole?sslmode=disable
+  collectors: [guacamole]
+collectors:
+  - collector_name: guacamole
+    metrics:
+      - metric_name: guacamole_sessions_active
+        type: gauge
+        help: Desktop sessions with no end time, by connection.
+        key_labels: [connection]
+        values: [active]
+        query_ref: sessions
+      - metric_name: guacamole_sessions_started_total
+        type: counter
+        help: Desktop sessions in the history, by connection.
+        key_labels: [connection]
+        values: [started]
+        query_ref: sessions
+      - metric_name: guacamole_session_seconds_total
+        type: counter
+        help: Time spent in ended desktop sessions, by connection.
+        key_labels: [connection]
+        values: [seconds]
+        query_ref: sessions
+      - metric_name: guacamole_last_session_start_timestamp_seconds
+        type: gauge
+        help: Start of the newest desktop session, 0 with none.
+        values: [started_at]
+        query: |
+          SELECT coalesce(extract(epoch FROM max(start_date)), 0)::float AS started_at
+          FROM guacamole_connection_history
+      - metric_name: guacamole_logins_active
+        type: gauge
+        help: Sign-ins with no end time.
+        values: [active]
+        query_ref: logins
+      - metric_name: guacamole_logins_total
+        type: counter
+        help: Sign-ins in the history.
+        values: [total]
+        query_ref: logins
+      - metric_name: guacamole_connections
+        type: gauge
+        help: Defined connections, by protocol.
+        key_labels: [protocol]
+        values: [connections]
+        query: |
+          SELECT protocol, count(*)::float AS connections
+          FROM guacamole_connection GROUP BY protocol
+      - metric_name: guacamole_users
+        type: gauge
+        help: User accounts.
+        values: [users]
+        query: |
+          SELECT count(*)::float AS users FROM guacamole_user
+    queries:
+      - query_name: sessions
+        query: |
+          SELECT connection_name AS connection,
+                 count(*)::float AS started,
+                 (count(*) FILTER (WHERE end_date IS NULL))::float AS active,
+                 coalesce(sum(extract(epoch FROM end_date - start_date)), 0)::float AS seconds
+          FROM guacamole_connection_history GROUP BY connection_name
+      - query_name: logins
+        query: |
+          SELECT count(*)::float AS total,
+                 (count(*) FILTER (WHERE end_date IS NULL))::float AS active
+          FROM guacamole_user_history

@@ -1,0 +1,128 @@
+# Part of Guacamole's login: it signs in whoever Remote-User names, so this
+# list decides who can sign in. Glance is left out on purpose
+# (docs/design/guacamole.md, "Login").
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: guacamole
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: guacamole
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # The pod's own node, for the kubelet's probes.
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: guacd
+      toPorts:
+        - ports:
+            - port: "4822"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+---
+# guacd connects wherever a connection points it, so it reaches the desktop
+# ports on the LAN and nothing else: no DNS, no internet, no cluster.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: guacd
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: guacd
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: guacamole
+      toPorts:
+        - ports:
+            - port: "4822"
+              protocol: TCP
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "4822"
+              protocol: TCP
+  egress:
+    - toCIDR:
+        - ${LAN_PREFIX}
+      toPorts:
+        - ports:
+            - port: "3389"
+              protocol: TCP
+            - port: "5900"
+              protocol: TCP
+  egressDeny:
+    # The servers: Proxmox serves VM consoles from 5900 up.
+    - toCIDR:
+        - ${RUMBA_IP}/32
+        - ${TANGO_IP}/32
+        - ${SALSA_IP}/32
+        - ${SAMBA_IP}/32
+        - ${VOYAGER_IP}/32
+        - ${ROUTER_IP}/32
+        - ${PIHOLE_01_IP}/32
+        - ${PIHOLE_02_IP}/32
+        - ${PIHOLE_VIP}/32
+        - ${BIND9_01_IP}/32
+        - ${BIND9_02_IP}/32
+        - ${LANCACHE_01_IP}/32
+        - ${LANCACHE_02_IP}/32
+---
+# Only Guacamole reaches the database, and only alloy-cluster its exporters.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: postgres-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: guacamole
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: alloy
+            app.kubernetes.io/instance: alloy-cluster
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP
+            - port: "9399"
+              protocol: TCP

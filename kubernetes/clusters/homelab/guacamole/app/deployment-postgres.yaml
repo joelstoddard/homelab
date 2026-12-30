@@ -1,0 +1,183 @@
+# One PostgreSQL for Guacamole alone, until the HA database (#173). uid 70 is the
+# Alpine image's postgres user; the exporter reads it over loopback.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  labels:
+    app.kubernetes.io/name: postgres
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9187"
+    spec:
+      securityContext:
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      # The schema ships in the Guacamole image. PostgreSQL loads this
+      # directory on an empty data directory only.
+      initContainers:
+        - name: schema
+          image: docker.io/guacamole/guacamole:1.6.0@sha256:f344085e618bb05e22b964b0208dbd06d3468275bac70206f93805245e067b40
+          command:
+            - sh
+            - -c
+            - /opt/guacamole/bin/initdb.sh --postgresql > /initdb/001-schema.sql
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: initdb
+              mountPath: /initdb
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+          env:
+            - name: POSTGRES_USER
+              value: guacamole
+            - name: POSTGRES_DB
+              value: guacamole
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: guacamole-db
+                  key: POSTGRES_PASSWORD
+          ports:
+            - name: postgres
+              containerPort: 5432
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "guacamole", "-d", "guacamole", "-h", "127.0.0.1"]
+            periodSeconds: 10
+          # The first start loads the schema before it listens on TCP; a
+          # liveness kill there leaves a database with no tables.
+          startupProbe:
+            exec:
+              command: ["pg_isready", "-U", "guacamole", "-d", "guacamole", "-h", "127.0.0.1"]
+            periodSeconds: 10
+            failureThreshold: 60
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "guacamole", "-d", "guacamole", "-h", "127.0.0.1"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+            - name: run
+              mountPath: /var/run/postgresql
+            - name: initdb
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+        - name: exporter
+          image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615
+          env:
+            - name: DATA_SOURCE_URI
+              value: 127.0.0.1:5432/guacamole?sslmode=disable
+            - name: DATA_SOURCE_USER
+              value: guacamole
+            - name: DATA_SOURCE_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: guacamole-db
+                  key: POSTGRES_PASSWORD
+          ports:
+            - name: metrics
+              containerPort: 9187
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+        # Guacamole's own counts, read from its tables over loopback.
+        - name: metrics
+          image: docker.io/burningalchemist/sql_exporter:0.22.0@sha256:b26f31a070b418606176fcbff312fa8d28634160d39e35de2be1261ee6310a6b
+          args:
+            - -config.file=/etc/sql_exporter/sql_exporter.yml
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: guacamole-db
+                  key: POSTGRES_PASSWORD
+            # $(POSTGRES_PASSWORD) is the kubelet's expansion of the variable
+            # above, which Flux's substitution leaves alone.
+            - name: SQLEXPORTER_TARGET_DSN
+              value: postgres://guacamole:$(POSTGRES_PASSWORD)@127.0.0.1:5432/guacamole?sslmode=disable
+          ports:
+            - name: guacamole
+              containerPort: 9399
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: metrics-config
+              mountPath: /etc/sql_exporter
+              readOnly: true
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+      volumes:
+        - name: metrics-config
+          configMap:
+            name: guacamole-metrics
+        - name: data
+          persistentVolumeClaim:
+            claimName: postgres-data
+        - name: run
+          emptyDir: {}
+        - name: initdb
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

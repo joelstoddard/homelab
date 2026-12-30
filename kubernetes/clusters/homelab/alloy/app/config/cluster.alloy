@@ -697,6 +697,21 @@ prometheus.scrape "immich" {
 	scrape_interval = "60s"
 }
 
+// --------------------------------------------------- cluster-wide: Guacamole --
+
+// The postgres pod's annotation names its postgres-exporter port; the SQL
+// exporter beside it serves Guacamole's own counts (docs/design/guacamole.md).
+prometheus.scrape "guacamole" {
+	targets = [{
+		"__address__" = "postgres.guacamole.svc:9399",
+		"namespace"   = "guacamole",
+		"instance"    = "guacamole",
+	}]
+	forward_to      = [prometheus.remote_write.prometheus.receiver]
+	job_name        = "guacamole"
+	scrape_interval = "60s"
+}
+
 // -------------------------------------------- cluster-wide: Home Assistant --
 
 // Home Assistant's /api/prometheus needs a bearer token, which the

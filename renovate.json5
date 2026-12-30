@@ -278,6 +278,12 @@
       prBodyNotes: ['Merge only when NetBox Cloud is not newer than this image, and both plugins support it: docs/design/netbox-mirror.md, "Versions".'],
     },
     {
+      description: 'The web app and guacd are one release, and a release can change the database schema (docs/design/guacamole.md, "Schema")',
+      matchPackageNames: ['docker.io/guacamole/guacamole', 'docker.io/guacamole/guacd'],
+      groupName: 'guacamole',
+      prBodyNotes: ['Apply any `upgrade-pre-VERSION.sql` for this release before merging: docs/design/guacamole.md, "Schema".'],
+    },
+    {
       description: 'passlib 1.9.5 on PyPI comes from the libpass fork with no announced name transfer; hold until the transfer is confirmed (docs/design/renovate.md)',
       matchManagers: ['pip_requirements'],
       matchPackageNames: ['passlib'],

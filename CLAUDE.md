@@ -389,7 +389,7 @@ full list is `flux-system`, `cilium`, `cilium-lb`, `descheduler`, `cluster-secre
 `cert-manager-issuers`, `traefik`, `traefik-middlewares`, `lan-services`,
 `tailscale`, `longhorn`, `longhorn-jobs`, `monitoring`, `alloy`,
 `host-monitoring`, `searxng`, `media`, `media-downloads`, `media-egress`, `glance`,
-`home-assistant`, `actual`, `uptime-kuma`, `ntfy`, `it-tools`, `bentopdf`, `changedetection`, `spliit`, `sure`, `dawarich`, `paperless`, `metube`, `immich`, `orb-agent`, `lancache`, `nebula-sync`, `restic-server`).
+`home-assistant`, `actual`, `uptime-kuma`, `ntfy`, `it-tools`, `bentopdf`, `changedetection`, `spliit`, `sure`, `dawarich`, `paperless`, `metube`, `immich`, `guacamole`, `orb-agent`, `lancache`, `nebula-sync`, `restic-server`).
 `cluster-secrets/` is one SOPS Secret in `flux-system` holding `DOMAIN`,
 `TRAEFIK_LB_IP` and `ACME_EMAIL`. Its 19 address keys are a copy of NetBox,
 because Flux cannot query it: `cluster-secrets/netbox.json` names the NetBox
@@ -481,7 +481,7 @@ kubelet/cAdvisor, exporting node metrics in-process and tailing
 `/var/log/pods` (`alloy/app/config/config.alloy`); one `alloy-cluster`
 replica scraping every cluster-wide target — pods and Services annotated
 `prometheus.io/scrape` + `prometheus.io/port`, the control plane, Longhorn,
-SearXNG, Home Assistant, Dawarich, the descheduler — on a Pi by preferred (not required) arm64
+SearXNG, Home Assistant, Dawarich, Guacamole, the descheduler — on a Pi by preferred (not required) arm64
 affinity (`cluster.alloy`); a one-replica `alloy-events`; and a privileged `smartctl-exporter` DaemonSet on the arm64 nodes (`/dev/sda;sntrealtek`, `job="smartctl"`). No Prometheus
 Operator, no CRDs: those two River files are the only place scrape config
 lives. `alloy-cluster` is an ordinary pod, so a NetworkPolicy-protected
@@ -739,6 +739,24 @@ locked in the UI. The route is also on `uploads`, so the mobile app uses
 Deployments (`IMMICH_WORKERS_INCLUDE`), so a job burst cannot starve or
 OOM-kill the API. `alloy-cluster` scrapes both metrics ports
 (8081, 8082) explicitly. See `docs/design/immich.md`.
+`guacamole/` (`dependsOn: traefik, traefik-middlewares, longhorn,
+cluster-secrets`, substituted, `decryption`) is Apache Guacamole on
+`guacamole.${DOMAIN}`: VNC and RDP desktops of personal computers in the
+browser, no SSH by decision. Three workloads: the web app, `guacd` and its own
+PostgreSQL (Spliit's pattern, schema loaded by an init container from the
+Guacamole image). The header extension signs in whoever `Remote-User` names,
+so the route carries `forward-auth` and the `guacamole` policy, which admits
+Traefik and the pod's node and not Glance, is part of the login, with a required anti-affinity against the
+`hostNetwork` workloads Home Assistant and orb-agent; `guacadmin` is
+reachable by `kubectl port-forward` only. `guacd` reaches TCP 3389 and 5900 on
+`${LAN_PREFIX}` and nothing else, with the servers in `cluster-secrets`
+denied, and has no DNS, so a connection names an address. Connections are UI
+state in the database, stored passwords in plain text. Guacamole exports no
+metrics: a `sql_exporter` sidecar in the `postgres` pod serves `guacamole_*`
+counts from its history tables on 9399, scraped explicitly by `alloy-cluster`
+(`job="guacamole"`), never through the REST API, which needs ingress to the
+web app. Pin the release tag:
+`latest` is an amd64-only nightly. See `docs/design/guacamole.md`.
 `orb-agent/` (`decryption`, no `dependsOn`, not substituted) is the LAN
 discovery agent for NetBox Assurance: one `netboxlabs/orb-agent` replica,
 `Recreate`, Fleet-managed, on `hostNetwork` in a PodSecurity `privileged`
