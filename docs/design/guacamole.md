@@ -119,7 +119,8 @@ queries in `app/config/sql_exporter.yml` over loopback and serves them on
 | `guacamole_sessions_started_total` | history rows, per connection |
 | `guacamole_session_seconds_total` | length of ended sessions, per connection |
 | `guacamole_last_session_start_timestamp_seconds` | newest session start |
-| `guacamole_logins_active`, `guacamole_logins_total` | sign-in history |
+| `guacamole_users_signed_in` | users with an open sign-in record |
+| `guacamole_logins_total` | sign-in records; Guacamole writes many per browser session |
 | `guacamole_connections` | defined connections, per protocol |
 | `guacamole_users` | accounts |
 

@@ -38,9 +38,11 @@ collectors:
         query: |
           SELECT coalesce(extract(epoch FROM max(start_date)), 0)::float AS started_at
           FROM guacamole_connection_history
-      - metric_name: guacamole_logins_active
+      # Guacamole records a sign-in for many of a browser's requests, so
+      # the open rows count requests; distinct names count people.
+      - metric_name: guacamole_users_signed_in
         type: gauge
-        help: Sign-ins with no end time.
+        help: Users with a sign-in that has no end time.
         values: [active]
         query_ref: logins
       - metric_name: guacamole_logins_total
@@ -73,5 +75,5 @@ collectors:
       - query_name: logins
         query: |
           SELECT count(*)::float AS total,
-                 (count(*) FILTER (WHERE end_date IS NULL))::float AS active
+                 (count(DISTINCT username) FILTER (WHERE end_date IS NULL))::float AS active
           FROM guacamole_user_history
