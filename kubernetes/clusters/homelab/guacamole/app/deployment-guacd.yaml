@@ -24,6 +24,18 @@ spec:
           type: RuntimeDefault
       # Preferred, not required: the Pis hold the cluster's spare memory.
       affinity:
+        # Required: the policy admits the pod's node, so the pod keeps off
+        # the nodes of the hostNetwork workloads (docs/design/guacamole.md,
+        # "Login"). The scheduler holds those pods off this node in turn.
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              namespaces: ["home-assistant", "orb-agent"]
+              labelSelector:
+                matchExpressions:
+                  - key: app.kubernetes.io/name
+                    operator: In
+                    values: ["home-assistant", "orb-agent"]
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100

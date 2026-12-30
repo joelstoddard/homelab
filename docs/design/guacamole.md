@@ -25,11 +25,14 @@ header with Authelia's answer, so a browser cannot set it.
 
 A pod that reaches port 8080 directly can set it. The `guacamole` policy in
 `app/cnp.yaml` is therefore part of the login: it admits Traefik, and the pod's
-own node for the kubelet's probes. The node is trusted not to send the header.
-Glance is left out, unlike Houndarr's
-policy, because a sign-in here reaches stored desktop passwords. The start page
-carries a plain link with no health check. Never remove the policy while the
-header extension is on.
+own node for the kubelet's probes. The node is trusted not to send the header,
+and a required anti-affinity keeps the web app and `guacd` off the nodes that
+run Home Assistant and orb-agent, the `hostNetwork` workloads the scheduler
+can place.
+
+Glance is left out, unlike Houndarr's policy, because a sign-in here reaches
+stored desktop passwords. The start page carries a plain link with no health
+check. Never remove the policy while the header extension is on.
 
 `POSTGRESQL_AUTO_CREATE_ACCOUNTS` creates a database account at a user's first
 sign-in, with no rights. An administrator grants them.

@@ -746,7 +746,8 @@ browser, no SSH by decision. Three workloads: the web app, `guacd` and its own
 PostgreSQL (Spliit's pattern, schema loaded by an init container from the
 Guacamole image). The header extension signs in whoever `Remote-User` names,
 so the route carries `forward-auth` and the `guacamole` policy, which admits
-Traefik and the pod's node and not Glance, is part of the login; `guacadmin` is
+Traefik and the pod's node and not Glance, is part of the login, with a required anti-affinity against the
+`hostNetwork` workloads Home Assistant and orb-agent; `guacadmin` is
 reachable by `kubectl port-forward` only. `guacd` reaches TCP 3389 and 5900 on
 `${LAN_PREFIX}` and nothing else, with the servers in `cluster-secrets`
 denied, and has no DNS, so a connection names an address. Connections are UI
