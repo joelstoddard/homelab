@@ -165,8 +165,8 @@ Current implementation:
   and the two LB addresses come from NetBox (`group_vars/dns.yaml`; the tags
   `pihole-vip`, `traefik-lb`, `lancache-lb`); the domain, the web password and
   the passthrough names are in `group_vars/dns.sops.yaml`, with skylab's
-  tailnet address (`dns_skylab_tailnet_ip`), the target of the one static
-  record, `forgejo`, which shadows the wildcard. See `roles/dns/README.md`.
+  tailnet address (`dns_skylab_tailnet_ip`), the target of the two static
+  records, `forgejo` and `netbox-mirror`, which shadow the wildcard. See `roles/dns/README.md`.
 - `netbox` — one task file, `tagged-ips.yaml`: sets a fact to the address of
   the one NetBox IP carrying a tag, for the floating addresses no host owns,
   and fails unless exactly one record carries it. NetBox is the only source
@@ -251,9 +251,9 @@ token data source as a sensitive output, and one proxied record per hostname
 in `hostnames.tf`, each marked `comment = "opentofu"`. Zones and IDs are in
 `secrets.env`, and the Makefile refuses to run the directory without it. Never move a proxied
 record into `resources/skylab/`: the gate closing deletes it.
-`acme.tf` holds Forgejo's and Authelia's permanent DNS-only `_acme-challenge`
-CNAMEs from the LAN domain's zone into the challenge zone
-(`docs/design/skylab-forgejo.md`, `docs/design/authelia.md`).
+`acme.tf` holds Forgejo's, Authelia's and the NetBox mirror's permanent
+DNS-only `_acme-challenge` CNAMEs from the LAN domain's zone into the challenge
+zone (`docs/design/skylab-forgejo.md`, `docs/design/authelia.md`).
 See `docs/design/skylab-ingress.md`.
 
 ### Kubernetes (kubernetes/)
@@ -322,7 +322,7 @@ setting it back to `mirror` discards every edit at the next import; unmodified
 community image, with the plugins installed to the Volume by an init container,
 never built into an image, as their licence forbids distribution; no pod may set
 `fsGroup`; `docs/design/netbox-mirror.md`), plus `alloy` (one
-pod-network Alloy pushing metachat's, Forgejo's and Authelia's metrics, the
+pod-network Alloy pushing metachat's, Forgejo's, Authelia's and NetBox's metrics, the
 annotated pods of `traefik`, `cert-manager`, `cloudflared` and `flux-system`
 (only those namespaces, which its egress policy opens), a joelst probe,
 `kube-state-metrics` (its own layer, no Secret or ConfigMap collectors),
