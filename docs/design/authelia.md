@@ -274,7 +274,6 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 | Proxmox VE | yes (#703) | the redirect URI is the page's origin, so every NUC name is listed with and without `:8443`; the realm lives in `/etc/pve`, outside git |
 | Immich | yes (#163) | mobile redirect URI `app.immich:///oauth-callback`; settings are `IMMICH_CONFIG_OAUTH_*` env vars, locked in the UI |
 | Open WebUI | #166 | `ENABLE_OAUTH_SIGNUP`; roles from `groups` |
-| Guacamole | #171 | implicit flow only: a public client, no PKCE |
 | NetBox mirror | yes (#148) | client ID and secret must hold no characters needing URL escaping; NetBox sends no PKCE challenge; NetBox creates no accounts, so only the linked admin gets in |
 
 **Forward-auth, no usable login of their own:**
@@ -290,6 +289,7 @@ guide** (https://www.authelia.com/integration/openid-connect/clients/):
 | Uptime Kuma | yes (#701); its built-in auth is disabled in its UI |
 | MeTube | yes (#164) |
 | Houndarr | yes (#783); it reads `Remote-User`, and its own login is off |
+| Guacamole | yes (#171); it reads `Remote-User`. Its OIDC is the implicit flow only, so it is not used |
 | Shlink web client | #168; its API key is exposed to anyone who reaches it |
 | netboot.xyz web UI | #152 |
 
