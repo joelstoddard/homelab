@@ -23,7 +23,7 @@ spec:
         kubernetes.io/arch: amd64
       containers:
         - name: sabnzbd
-          image: lscr.io/linuxserver/sabnzbd:5.2.0-ls289
+          image: lscr.io/linuxserver/sabnzbd:5.2.1-ls290
           env:
             - name: PUID
               value: "1000"
