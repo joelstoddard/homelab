@@ -481,7 +481,7 @@ kubelet/cAdvisor, exporting node metrics in-process and tailing
 `/var/log/pods` (`alloy/app/config/config.alloy`); one `alloy-cluster`
 replica scraping every cluster-wide target — pods and Services annotated
 `prometheus.io/scrape` + `prometheus.io/port`, the control plane, Longhorn,
-SearXNG, Home Assistant, Dawarich, the descheduler — on a Pi by preferred (not required) arm64
+SearXNG, Home Assistant, Dawarich, Guacamole, the descheduler — on a Pi by preferred (not required) arm64
 affinity (`cluster.alloy`); a one-replica `alloy-events`; and a privileged `smartctl-exporter` DaemonSet on the arm64 nodes (`/dev/sda;sntrealtek`, `job="smartctl"`). No Prometheus
 Operator, no CRDs: those two River files are the only place scrape config
 lives. `alloy-cluster` is an ordinary pod, so a NetworkPolicy-protected
@@ -751,7 +751,11 @@ Traefik and the pod's node and not Glance, is part of the login, with a required
 reachable by `kubectl port-forward` only. `guacd` reaches TCP 3389 and 5900 on
 `${LAN_PREFIX}` and nothing else, with the servers in `cluster-secrets`
 denied, and has no DNS, so a connection names an address. Connections are UI
-state in the database, stored passwords in plain text. Pin the release tag:
+state in the database, stored passwords in plain text. Guacamole exports no
+metrics: a `sql_exporter` sidecar in the `postgres` pod serves `guacamole_*`
+counts from its history tables on 9399, scraped explicitly by `alloy-cluster`
+(`job="guacamole"`), never through the REST API, which needs ingress to the
+web app. Pin the release tag:
 `latest` is an amd64-only nightly. See `docs/design/guacamole.md`.
 `orb-agent/` (`decryption`, no `dependsOn`, not substituted) is the LAN
 discovery agent for NetBox Assurance: one `netboxlabs/orb-agent` replica,

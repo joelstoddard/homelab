@@ -104,12 +104,46 @@ The entrypoint loads the schema only into a data directory it creates. A
 `postgres` pod that is Ready with no `guacamole_user` table lost its first
 start: delete the claim and the pod, and the next start loads it.
 
+## Metrics
+
+Guacamole exports none, and its one third-party exporter reads the REST API,
+which means a pod admitted to the web app's port: the thing the login policy
+exists to prevent. The counts come from the database instead. A `metrics`
+sidecar in the `postgres` pod, `burningalchemist/sql_exporter`, runs the
+queries in `app/config/sql_exporter.yml` over loopback and serves them on
+9399:
+
+| Series | Reads |
+| --- | --- |
+| `guacamole_sessions_active` | history rows with no end time, per connection |
+| `guacamole_sessions_started_total` | history rows, per connection |
+| `guacamole_session_seconds_total` | length of ended sessions, per connection |
+| `guacamole_last_session_start_timestamp_seconds` | newest session start |
+| `guacamole_logins_active`, `guacamole_logins_total` | sign-in history |
+| `guacamole_connections` | defined connections, per protocol |
+| `guacamole_users` | accounts |
+
+The pod's scrape annotation names the postgres-exporter port, so
+`alloy-cluster` scrapes 9399 explicitly, as `job="guacamole"`
+(`alloy/app/config/cluster.alloy`). The dashboard is
+`Services/guacamole.json`.
+
+The counts are only as true as the history tables. A session cut off by a
+crash of the web app keeps its empty end time and stays active in the series.
+
+The exporter refuses a config file with no DSN, so the file carries one with
+no password and `SQLEXPORTER_TARGET_DSN` replaces it. The target has no name:
+a named target adds an `up` series of the exporter's own.
+
 ## Resources
 
 | Workload | Port | CPU req/limit | Memory req/limit |
 | --- | --- | --- | --- |
 | `guacamole` | 8080 | 20m / 1 | 288Mi / 768Mi |
 | `guacd` | 4822 | 10m / 1 | 32Mi / 512Mi |
+| `postgres` | 5432 | 20m / 500m | 64Mi / 256Mi |
+| its `exporter` | 9187 | 5m / 100m | 16Mi / 64Mi |
+| its `metrics` | 9399 | 5m / 100m | 16Mi / 64Mi |
 
 Idle, the web app holds 250 MiB and `guacd` 11 MiB. Both run on a read-only
 root with `/tmp` as their only writable path, as uid 1001 and uid 1000.
