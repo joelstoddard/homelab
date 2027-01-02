@@ -2,7 +2,7 @@ ansible-compat==26.11.1
 ansible-core==2.22.1
 ansible-lint==26.11.1
 argcomplete==3.9.3
-attrs==26.1.0
+attrs==26.2.0
 black==26.12.0
 bracex==3.4
 certifi==2026.11.20
@@ -32,7 +32,7 @@ passlib==1.7.4
 pathspec==1.1.1
 platformdirs==4.16.0
 pluggy==1.7.0
-pycparser==3.12
+pycparser==3.13
 Pygments==2.21.1
 # netbox.netbox.nb_inventory imports pytz directly; nothing pulls it in
 # transitively.
@@ -46,6 +46,6 @@ rpds-py==0.30.0
 ruamel.yaml==0.19.1
 subprocess-tee==0.4.2
 urllib3==2.8.1
-wcmatch==13.0.2
+wcmatch==13.0.3
 yamllint==1.38.0
 zipp==4.1.2
