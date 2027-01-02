@@ -136,7 +136,7 @@ spec:
               memory: 64Mi
         # Guacamole's own counts, read from its tables over loopback.
         - name: metrics
-          image: docker.io/burningalchemist/sql_exporter:0.22.0@sha256:b26f31a070b418606176fcbff312fa8d28634160d39e35de2be1261ee6310a6b
+          image: docker.io/burningalchemist/sql_exporter:0.25.1@sha256:21cf06c86f50b742ba43e2230d7c7f01c528a730ac8ce144cc0e007c3f43c83c
           args:
             - -config.file=/etc/sql_exporter/sql_exporter.yml
           env:
