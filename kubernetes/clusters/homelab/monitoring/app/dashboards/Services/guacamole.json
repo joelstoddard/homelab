@@ -242,7 +242,7 @@
         "x": 6,
         "y": 4
       },
-      "description": "Sign-ins with no end time. A browser tab left open counts until its session expires.",
+      "description": "Users with an open sign-in record, guacadmin included. A browser tab left open counts until its session expires.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -250,7 +250,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(guacamole_logins_active{namespace=\"guacamole\"})"
+          "expr": "max(guacamole_users_signed_in{namespace=\"guacamole\"})"
         }
       ],
       "fieldConfig": {
